@@ -898,3 +898,12 @@ Kütüphaneyi büyütelim hadi"
   - Gelişimde en ağır ve en uzun tutuş; planda süre aralığı.
 - **Son yapılanlar:** oturum seçicisi, plan editörü ve Lab › Hareketler'de daha önce yapılan hareketler son yapılandan eskiye en üstte, sonra normal sıra.
 - Commit: `fc0a8d7`. Kontroller: `npm test` (201), lint, `tsc -b`, build, `test:layout` geçti.
+
+### 2026-11-29 · Claude (claude.ai, PERFORMANCE projesi · Claude Code)
+**Kullanıcı:** "pekii şeyi merak ediom böyle kaslar sekmesi yapıp oraya 3 d bir insan figürü koyup onu böyle tüm kaslarını seçecek bir hareketler seçecek bişi yapabilir miyiz"
+**Cevap:** Evet, yapılabilir. Seçenekler:
+- **Piksel 3D** (önerilen): kendi yaptığımız düşük poligonlu figür. Three.js düşük çözünürlükte çizer, keskin büyütülür, böylece 8-bit görünür; parmakla döndürülür. Lisans derdi yok, dosya küçük.
+- **Gerçek anatomik 3D:** ör. Z-Anatomy, CC BY-SA 4.0 (atıf + paylaş-aynı-lisans), ağır ve gerçekçi; piksel stile uymaz. Ya da ücretli telifsiz model.
+- **2D piksel ön/arka:** en ucuzu.
+
+Dokunarak birden çok kas seçilir (19 grup ve V39 ayrıntıları: üst göğüs, yan omuz …); altta o kaslara vuran hareketler pay sırasıyla listelenir, oturuma ya da plana eklenir. İstenirse figür bu haftanın setleriyle renklenir. Yer önerisi: Lab içinde "Kaslar" sekmesi ve hareket seçicide "kasa göre seç"; 5. alt sekme 320 px'te sıkışır. Kullanıcıya hangi yolla başlanacağı soruldu.
