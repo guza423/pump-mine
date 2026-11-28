@@ -658,7 +658,9 @@ describe('ana ekran akışları', () => {
   });
 
   it('ana akışları hatasız tamamlar', async () => {
-    await db.programs.put(hipertrofiProgram());
+    // V38'den beri plan oluşturulduğu günden sayılır: pazar günü "bugün" oluşturulan plan bu haftaya gün katmazdı.
+    // Haftalık plan yükü adımı için plan iki hafta önce oluşturulmuş sayılır.
+    await db.programs.put({ ...hipertrofiProgram(), createdAt: Date.now() - 14 * 864e5 });
     const { container } = render(<App />);
 
     const click = (selector: string) => {
@@ -1249,5 +1251,30 @@ describe('ana ekran akışları', () => {
     expect(container.querySelector('.st .st-main').textContent).toContain('31sn');
     expect(container.querySelector('.px-sets-sum').textContent).toContain('31 sn');
     expect(container.querySelector('.px-sets-sum').textContent).not.toContain('tonaj');
+  });
+  it('V43 · Lab › Kaslar: listeden kas seçilir, o kasa vuran hareketler pay sırasıyla çıkar; derin kas çip olur', async () => {
+    const { container } = render(<App />);
+    const click = selector => fireEvent.click(container.querySelector(selector));
+    await waitFor(() => expect(container.querySelector('.skeleton')).toBeNull());
+    click('#tab-lab');
+    click('#lab-part-kas');
+    await waitFor(() => expect(container.querySelector('.ks-svg')).toBeTruthy());
+    expect(container.querySelector('.ks-svg').getAttribute('aria-label')).toBe('Vücut önden');
+    click('#ks-back');
+    expect(container.querySelector('.ks-svg').getAttribute('aria-label')).toBe('Vücut arkadan');
+    expect(container.querySelector('.ks-list')).toBeNull();
+    click('#ks-m-GU');
+    await waitFor(() => expect(container.querySelector('.ks-list')).toBeTruthy());
+    expect(container.querySelector('#ksex-egimli-bench').textContent).toContain('Üst göğüs (klaviküler) 1');
+    expect(container.querySelector('.ks-svg path[data-code="GU"]')).toBeNull(); // arkadan üst göğüs görünmez
+    click('#ks-front');
+    const gu = [...container.querySelectorAll('.ks-svg path[data-code="GU"]')].map((p) => p.getAttribute('fill'));
+    expect(gu.length).toBeGreaterThan(0);
+    expect(gu.every((f) => ['#e8a33a', '#ffd166', '#6b3f0c'].includes(f))).toBe(true);
+    expect([...container.querySelectorAll('.ks-svg path[data-code="RA"]')].every((p) => !['#e8a33a', '#ffd166', '#6b3f0c'].includes(p.getAttribute('fill')))).toBe(true);
+    click('#ks-deep-PM');
+    expect(container.querySelector('#ks-m-PM').getAttribute('aria-pressed')).toBe('true');
+    click('#ksex-egimli-bench');
+    await waitFor(() => expect(document.querySelector('.sheet')).toBeTruthy());
   });
 });

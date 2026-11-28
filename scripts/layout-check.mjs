@@ -439,6 +439,27 @@ async function flow(viewport, scale = 1, tablet = false, safeArea = false) {
     await page.locator('.sheet-wrap .facts').waitFor();
     await check(page, label, screen);
     await closeSheet(page);
+    // V43 · Lab › Kaslar: figüre dokunarak (üst göğüs) ve listeden (ön deltoid) seçim, derin kas çipi, hareketler
+    screen = 'lab-kaslar';
+    await page.locator('#lab-part-kas').click();
+    await page.locator('.ks-svg').waitFor();
+    await check(page, label, screen);
+    const ksb = await page.locator('.ks-svg').boundingBox();
+    const guCell = await page.evaluate(() => {
+      const p = document.querySelector('.ks-svg path[data-code="GU"]');
+      const m = p && /M(\d+) (\d+)h(\d+)/.exec(p.getAttribute('d'));
+      return m ? [Number(m[1]) + Number(m[3]) / 2, Number(m[2]) + 0.5] : null;
+    });
+    if (guCell) await page.mouse.click(ksb.x + (guCell[0] / 60) * ksb.width, ksb.y + (guCell[1] / 130) * ksb.height);
+    await page.locator('.ks-sel').waitFor();
+    await page.locator('#ks-all').click();
+    await page.locator('#ks-m-ODO').click();
+    await page.locator('#ksex-egimli-bench').waitFor();
+    screen = 'lab-kaslar-secili';
+    await check(page, label, screen);
+    await page.locator('#ks-back').click();
+    screen = 'lab-kaslar-arka';
+    await check(page, label, screen);
     screen = 'hesap';
     await page.locator('#tab-bugun').click();
     await page.locator('#account-btn').click();

@@ -53,6 +53,7 @@ import { pixelFx, readFxSettings } from '../lib/native/fx';
 import { LiveStrip, ModeAmbient, ModeFrame, ModeTransition } from './ModeLayer';
 import { TR_MS, motionAllowed, screenMode, tabTransition } from './modes';
 import { dbMultiplier } from '../lib/models/session';
+import { MusclesPart } from '../features/kaslar/MusclesPart';
 import { lastDoneMap, recentFirst } from '../lib/models/recent';
 import { PX_ISO_EFFORT, PX_SPEED, PX_SPEED_COLORS } from '../features/antrenman/pixelHelpers';
 import { HoldButton } from './HoldButton';
@@ -2065,9 +2066,10 @@ function LabScreen({ openSheet, sessions }) {
       <div className="segmented seg3 labseg" role="tablist" aria-label={t('Lab bölümleri')}>
         <button type="button" role="tab" id="lab-part-temel" aria-selected={part === 'temel'} className={part === 'temel' ? 'on' : ''} onClick={() => setPart('temel')}><b className="mono">01</b> {t('Temeller')}</button>
         <button type="button" role="tab" id="lab-part-hareket" aria-selected={part === 'hareket'} className={part === 'hareket' ? 'on' : ''} onClick={() => setPart('hareket')}><b className="mono">02</b> {t('Hareketler')} <small className="mono">{EX_LIB.length}</small></button>
+        <button type="button" role="tab" id="lab-part-kas" aria-selected={part === 'kas'} className={part === 'kas' ? 'on' : ''} onClick={() => setPart('kas')}><b className="mono">03</b> {t('Kaslar')}</button>
       </div>
       <div className="scr">
-        {part === 'temel' ? <section className="labsec">
+        {part === 'kas' ? <MusclesPart openSheet={openSheet} sessions={sessions} /> : part === 'temel' ? <section className="labsec">
           <ol className="lablist">
             {LAB_BASICS.map((x, i) => (
               <li key={x.id}>
