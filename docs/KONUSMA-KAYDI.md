@@ -912,4 +912,4 @@ Dokunarak birden çok kas seçilir (19 grup ve V39 ayrıntıları: üst göğüs
 **Cevap / yapılan:**
 - Anatomide ~600 kas var; çoğu (yüz, el, iç kulak) ayrı çalıştırılmaz. Uygulamanın takip ettiği 52 ayrıntılı kasın hepsi seçilebilir yapıldı: 41'i figürde, 11 derin kas üstteki kas seçilince çip.
 - **V43** (`docs/gorevler/V43-kaslar-sekmesi-piksel-figur.md`): Lab › 03 Kaslar. 2D piksel figür (ön / arka), dokunarak birden çok kas seçilir; altında o kaslara vuran hareketler pay sırasıyla ("Üst göğüs 1 · Ön deltoid ½"). Önizleme görseli kullanıcıya gönderildi.
-- Commit: `COMMIT`. Kontroller: `npm test` (206), lint, `tsc -b`, build, `test:layout` geçti.
+- Commit: `14bced4`. Kontroller: `npm test` (206), lint, `tsc -b`, build, `test:layout` geçti.
