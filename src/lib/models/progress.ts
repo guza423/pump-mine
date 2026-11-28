@@ -8,9 +8,9 @@ const DAY = 864e5;
 /** "Son 20 gün" listesi (kullanıcı kararı): daha eski hareketler soluk, son yapıldığı tarihle. */
 export const RECENT_DAYS = 20;
 
-export type ProgKind = 'e1' | 'reps' | 'plyo' | 'skill' | 'fight';
+export type ProgKind = 'e1' | 'reps' | 'plyo' | 'skill' | 'fight' | 'iso';
 
-type AnySet = { kg?: number; reps: number; rir?: number; rom?: number; plyo?: boolean; skill?: boolean; fight?: boolean; warm?: boolean; q?: number; hold?: number; dur?: number; z?: number; at?: number };
+type AnySet = { kg?: number; reps: number; rir?: number; rom?: number; plyo?: boolean; skill?: boolean; fight?: boolean; iso?: boolean; warm?: boolean; q?: number; hold?: number; dur?: number; z?: number; at?: number };
 type AnyItem = { exId?: string | null; name: string; muscle?: string; sets: AnySet[] };
 type AnySession = { id: string; status: string; ready?: boolean; startedAt: number; items: AnyItem[] };
 
@@ -46,6 +46,8 @@ export interface ProgPoint {
   hold?: number; clean?: number; attempts?: number;
   // dövüş (V39): raund, toplam dakika, seans-RPE yükü (dk × CR-10), en sert raund yoğunluğu
   rounds?: number; mins?: number; load?: number; maxZ?: number;
+  // izometrik (V42): en ağır tutuşun kilosu ve süresi, en uzun tutuş (`hold`) ve kilosu, seansta toplam süre
+  isoKg?: number; isoKgHold?: number; holdKg?: number; holdTot?: number;
 }
 
 export interface ProgEntry {
@@ -63,6 +65,7 @@ export function kindOf(exId: string | null | undefined, name: string, sets: AnyS
   const lib = libOf(exId, name);
   if ((lib && lib.kind === 'dovus') || sets.some((s) => s.fight)) return 'fight';
   if ((lib && lib.kind === 'plyo') || sets.some((s) => s.plyo)) return 'plyo';
+  if ((lib && lib.kind === 'izometrik') || sets.some((s) => s.iso)) return 'iso';
   if ((lib && lib.kind === 'beceri') || sets.some((s) => s.skill)) return 'skill';
   return sets.some((s) => !s.plyo && !s.skill && Number(s.kg) > 0) ? 'e1' : 'reps';
 }
@@ -94,6 +97,16 @@ export function pointFor(kind: ProgKind, exId: string | null | undefined, name: 
     p.bestReps = best ? best.reps : 0;
     p.bestQ = best ? best.q ?? 0 : 0;
     p.bestKg = best ? Number(best.kg) || 0 : 0;
+  } else if (kind === 'iso') {
+    // V42 · izometrik: kilo × süre. En ağır tutuş (eşitse uzun olan) ve en uzun tutuş (eşitse ağır olan).
+    const is = sets.filter((s) => s.iso);
+    const heavy = is.reduce<AnySet | null>((b, s) => (!b || Number(s.kg) > Number(b.kg) || (Number(s.kg) === Number(b.kg) && Number(s.hold) > Number(b.hold)) ? s : b), null);
+    const long = is.reduce<AnySet | null>((b, s) => (!b || Number(s.hold) > Number(b.hold) || (Number(s.hold) === Number(b.hold) && Number(s.kg) > Number(b.kg)) ? s : b), null);
+    p.isoKg = heavy ? Number(heavy.kg) || 0 : 0;
+    p.isoKgHold = heavy ? Number(heavy.hold) || 0 : 0;
+    p.hold = long ? Number(long.hold) || 0 : 0;
+    p.holdKg = long ? Number(long.kg) || 0 : 0;
+    p.holdTot = is.reduce((a, s) => a + (Number(s.hold) || 0), 0);
   } else if (kind === 'fight') {
     const fs = sets.filter((s) => s.fight);
     p.rounds = fs.length;
@@ -148,6 +161,7 @@ export const METRICS: Record<ProgKind, Array<keyof ProgPoint>> = {
   plyo: ['score', 'contacts'],
   skill: ['hold', 'clean'],
   fight: ['load', 'mins'],
+  iso: ['isoKg', 'hold'],
 };
 export function seriesOf(entry: ProgEntry, metric: keyof ProgPoint) {
   return entry.points.map((p) => ({ t: p.t, v: Number(p[metric]) || 0 })).filter((p) => p.v > 0);

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { EX_LIB, PLYO_W, SKILL_W, FIGHT_RPE, isPlyo, isSkill, isWarmEx, isFight, fightSetTxt, skillSetTxt, sessionStats, bestE1, hasNum, nf } from "../../features/antrenman/core";
+import { EX_LIB, PLYO_W, SKILL_W, FIGHT_RPE, isPlyo, isSkill, isWarmEx, isFight, fightSetTxt, skillSetTxt, isoSetTxt, sessionStats, bestE1, hasNum, nf } from "../../features/antrenman/core";
 import { weekProgram } from "../../features/plan/plans";
 import { addShares } from "../data/exlib";
 import { clamp } from "./training";
@@ -371,7 +371,7 @@ export function prevPerf(sessions, item, beforeTs) {
     .find((x) => x.items.some((it) => (item.exId && it.exId === item.exId) || it.name === item.name));
   if (!s) return null;
   const it = s.items.find((i) => (item.exId && i.exId === item.exId) || i.name === item.name);
-  return it && it.sets.length ? it.sets.map((z) => z.fight ? fightSetTxt(z) : z.skill ? skillSetTxt(z) : z.plyo ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps : nf(Number(z.kg)) + '×' + z.reps).join(', ') : null;
+  return it && it.sets.length ? it.sets.map((z) => z.fight ? fightSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps : nf(Number(z.kg)) + '×' + z.reps).join(', ') : null;
 }
 
 // Antrenmana başlarken ve bitirirken yorgunluk (o günün uykusu dahil)

@@ -3,7 +3,7 @@
    Yorgunluk maliyeti (fat): 3 = ağır, eksenel yüklü ya da çok büyük kas kütlesi çalıştıran serbest ağırlık;
    2 = çok eklemli makine / dumbbell; 1 = tek eklem (izolasyon). Pliometrikte yorgunluk temas sayısı × yoğunluktan gelir.
    Direnç profili (prof): a = kas uzunken en zor, u = kas kısalırken en zor, o = hareketin ortasında en zor, d = boyunca benzer.
-   Ek: k = 'o' olimpik, 'p' pliometrik, 'b' beceri, 'w' antrenman öncesi ısınma (V33) · i = pliometrik yoğunluk 1–4 · r = dinlenme (sn)
+   Ek: k = 'o' olimpik, 'p' pliometrik, 'b' beceri, 'w' antrenman öncesi ısınma (V33), 's' izometrik (V42: kilo × süre) · i = pliometrik yoğunluk 1–4 · r = dinlenme (sn)
    · bio = biyomekanik modeli · not = kısa not
    Mevcut kayıtların id'leri korunur.
    V35 · Kas başına set payı (haftalık set hesabı, exShare): bir zor set ana kasa 1 set, her yardımcı kasa 0,5 set sayılır
@@ -20,12 +20,12 @@ const EQ = byLang('eq', {
   tr: { bb: 'Barbell', db: 'Dumbbell', kb: 'Kettlebell', ez: 'EZ bar', tb: 'Trap bar', sm: 'Smith', cb: 'Kablo', mk: 'Makine', bw: 'Vücut ağırlığı', bd: 'Band', lm: 'Landmine', mb: 'Sağlık topu', pl: 'Plaka', sb: 'Özel bar', kz: 'Kızak', kt: 'Kutu / engel', sg: 'Strongman', dg: 'Diğer' },
   en: { bb: 'Barbell', db: 'Dumbbell', kb: 'Kettlebell', ez: 'EZ bar', tb: 'Trap bar', sm: 'Smith', cb: 'Cable', mk: 'Machine', bw: 'Bodyweight', bd: 'Band', lm: 'Landmine', mb: 'Medicine ball', pl: 'Plate', sb: 'Specialty bar', kz: 'Sled', kt: 'Box / hurdle', sg: 'Strongman', dg: 'Other' },
 });
-const KIND = byLang('kind', { tr: { k: 'Kuvvet', o: 'Olimpik', p: 'Pliometrik', b: 'Beceri', w: 'Isınma', d: 'Dövüş' }, en: { k: 'Strength', o: 'Olympic', p: 'Plyometric', b: 'Skill', w: 'Warm-up', d: 'Combat' } });
+const KIND = byLang('kind', { tr: { k: 'Kuvvet', o: 'Olimpik', p: 'Pliometrik', b: 'Beceri', w: 'Isınma', d: 'Dövüş', s: 'İzometrik' }, en: { k: 'Strength', o: 'Olympic', p: 'Plyometric', b: 'Skill', w: 'Warm-up', d: 'Combat', s: 'Isometric' } });
 const PLYO_INT = byLang('plyoint', { tr: ['', 'Düşük', 'Orta', 'Yüksek', 'Şok (reaktif)'], en: ['', 'Low', 'Moderate', 'High', 'Shock (reactive)'] });
-type Extra = { k?: 'o' | 'p' | 'b' | 'w' | 'd'; i?: 1 | 2 | 3 | 4; h?: 1; r?: number; bio?: 'bench' | 'rdl' | 'yanaacis'; not?: string };
+type Extra = { k?: 'o' | 'p' | 'b' | 'w' | 'd' | 's'; i?: 1 | 2 | 3 | 4; h?: 1; r?: number; bio?: 'bench' | 'rdl' | 'yanaacis'; not?: string };
 export interface LibraryExercise {
   id: string; name: string; en: string; muscle: string; sec: string[];
-  eq: keyof typeof EQ; kind: 'kuvvet' | 'olimpik' | 'plyo' | 'beceri' | 'isinma' | 'dovus'; fat: 1 | 2 | 3;
+  eq: keyof typeof EQ; kind: 'kuvvet' | 'olimpik' | 'plyo' | 'beceri' | 'isinma' | 'dovus' | 'izometrik'; fat: 1 | 2 | 3;
   prof: 'a' | 'u' | 'o' | 'd'; rest: number; int?: 1 | 2 | 3 | 4; h?: 1;
   bio?: Extra['bio']; not?: string;
 }
@@ -276,7 +276,7 @@ const EX_ROWS: Row[] = [
   ['tek-bacak-leg-extension', 'Tek bacak leg extension', 'Single-leg leg extension', 'Q', '', 'mk', 1, 'u'],
   ['ters-nordic', 'Ters nordic (reverse nordic)', 'Reverse Nordic', 'Q', '', 'bw', 1, 'a'],
   ['ispanyol-squat', 'İspanyol squat (bantlı)', 'Spanish squat', 'Q', '', 'bd', 1, 'o'],
-  ['duvar-oturusu', 'Duvar oturuşu (wall sit)', 'Wall sit', 'Q', '', 'bw', 1, 'd'],
+  ['duvar-oturusu', 'Duvar oturuşu (wall sit)', 'Wall sit', 'Q', '', 'bw', 1, 'd', { k: 's' }],
   ['kizak-itme', 'Kızak itme (sled push)', 'Sled push', 'Q', 'KA,BA', 'kz', 2, 'd', { not: 'Tekrar = tur (ör. 20 m)' }],
   ['kizak-geri-cekme', 'Geri yürüyerek kızak çekme', 'Backward sled drag', 'Q', '', 'kz', 2, 'd', { not: 'Tekrar = tur (ör. 20 m)' }],
 
@@ -302,7 +302,7 @@ const EX_ROWS: Row[] = [
   /* ---------- ADDUKTOR ---------- */
   ['adduksiyon-mk', 'Kalça adduksiyon makinesi (içe kapama)', 'Hip adduction machine', 'AD', '', 'mk', 1, 'd'],
   ['kablo-adduksiyon', 'Kablo içe kapama', 'Cable hip adduction', 'AD', '', 'cb', 1, 'd'],
-  ['copenhagen-plank', 'Copenhagen plank', 'Copenhagen plank', 'AD', 'K', 'bw', 1, 'd'],
+  ['copenhagen-plank', 'Copenhagen plank', 'Copenhagen plank', 'AD', 'K', 'bw', 1, 'd', { k: 's' }],
   ['sumo-db-squat', 'Sumo squat (dumbbell)', 'Dumbbell sumo squat', 'AD', 'Q,KA', 'db', 2, 'a'],
   ['kazak-squat', 'Kazak squat (cossack)', 'Cossack squat', 'AD', 'Q,KA', 'kb', 1, 'a'],
 
@@ -371,7 +371,7 @@ const EX_ROWS: Row[] = [
   ['ters-bilek-curl', 'Ters bilek curl', 'Reverse wrist curl', 'OK', '', 'bb', 1, 'd'],
   ['arkadan-bilek-curl', 'Arkadan barbell bilek curl', 'Behind-the-back wrist curl', 'OK', '', 'bb', 1, 'd'],
   ['bilek-cevirme', 'Bilek çevirme (wrist roller)', 'Wrist roller', 'OK', '', 'dg', 1, 'd'],
-  ['dead-hang', 'Barda asılı durma (dead hang)', 'Dead hang', 'OK', 'S', 'bw', 1, 'd'],
+  ['dead-hang', 'Barda asılı durma (dead hang)', 'Dead hang', 'OK', 'S', 'bw', 1, 'd', { k: 's' }],
   ['plaka-sikistirma', 'Plaka sıkıştırma (pinch)', 'Plate pinch', 'OK', '', 'pl', 1, 'd'],
   ['tek-kol-tasima', 'Tek kol taşıma (suitcase carry)', 'Suitcase carry', 'K', 'OK,T', 'kb', 1, 'd', { not: 'Tekrar = tur (ör. 20 m)' }],
 
@@ -392,10 +392,10 @@ const EX_ROWS: Row[] = [
   ['ab-wheel', 'Ab wheel (tekerlek)', 'Ab wheel rollout', 'K', 'S', 'dg', 1, 'a'],
   ['bb-rollout', 'Barbell rollout', 'Barbell rollout', 'K', 'S', 'bb', 1, 'a'],
   ['dragon-flag', 'Dragon flag', 'Dragon flag', 'K', '', 'bw', 1, 'a'],
-  ['plank', 'Plank', 'Plank', 'K', '', 'bw', 1, 'd'],
-  ['agirlikli-plank', 'Ağırlıklı plank', 'Weighted plank', 'K', '', 'pl', 1, 'd'],
-  ['yan-plank', 'Yan plank', 'Side plank', 'K', 'KA', 'bw', 1, 'd'],
-  ['hollow-hold', 'Hollow hold', 'Hollow body hold', 'K', '', 'bw', 1, 'd'],
+  ['plank', 'Plank', 'Plank', 'K', '', 'bw', 1, 'd', { k: 's' }],
+  ['agirlikli-plank', 'Ağırlıklı plank', 'Weighted plank', 'K', '', 'pl', 1, 'd', { k: 's' }],
+  ['yan-plank', 'Yan plank', 'Side plank', 'K', 'KA', 'bw', 1, 'd', { k: 's' }],
+  ['hollow-hold', 'Hollow hold', 'Hollow body hold', 'K', '', 'bw', 1, 'd', { k: 's' }],
   ['l-sit', 'L-sit', 'L-sit', 'K', 'TR', 'bw', 1, 'd'],
   ['dead-bug', 'Dead bug', 'Dead bug', 'K', '', 'bw', 1, 'd'],
   ['pallof-press', 'Pallof press', 'Pallof press', 'K', '', 'cb', 1, 'd'],
@@ -548,11 +548,28 @@ const EX_ROWS: Row[] = [
   ['capraz-pogo', 'Çapraz pogo sıçrama (criss-cross)', 'Criss-cross hops', 'BA', 'AD,KA:.25', 'bw', 1, 'd', { k: 'p', i: 1 }],
   ['capraz-squat-jump', 'Çapraz squat sıçrama (criss-cross)', 'Criss-cross squat jumps', 'Q', 'KA,AD,BA', 'bw', 1, 'd', { k: 'p', i: 2 }],
   /* ---------- V39 eklemeleri: exlib-v39.ts ---------- */
-  ...V39_ROWS,
+  ...V39_ROWS,  /* ---------- V42 · İZOMETRİK: kilo × süre (sn) girilir; efor, ne kadar yandığına göre. Tutuşlar zor sete sayılır,
+     tonaja ve 1RM'ye girmez. Plank, duvar oturuşu, asılı durma gibi mevcut tutuşlar da bu türe taşındı (id'leri aynı). ---------- */
+  ['smith-izometrik-curl', 'Smith makinede izometrik curl (supine)', 'Smith machine isometric curl (supinated)', 'BI', 'OK', 'sm', 1, 'd', { k: 's', r: 90 }],
+  ['smith-izometrik-ters-curl', 'Smith makinede izometrik ters curl (pronasyon)', 'Smith machine isometric reverse curl (pronated)', 'OK', 'BI', 'sm', 1, 'd', { k: 's', r: 90 }],
+  ['db-izometrik-curl', 'Dumbbell izometrik curl (90° tutuş)', 'Dumbbell isometric curl hold', 'BI', 'OK', 'db', 1, 'd', { k: 's', r: 90 }],
+  ['kablo-izometrik-curl', 'Kabloda izometrik curl', 'Cable isometric curl hold', 'BI', 'OK', 'cb', 1, 'd', { k: 's', r: 90 }],
+  ['smith-izometrik-bench', 'Smith makinede izometrik bench tutuşu', 'Smith machine isometric bench press hold', 'G', 'OO,TR', 'sm', 2, 'd', { k: 's' }],
+  ['izometrik-kablo-fly', 'Kabloda izometrik fly tutuşu', 'Isometric cable fly hold', 'G', 'OO:.25', 'cb', 1, 'd', { k: 's' }],
+  ['izometrik-yana-acis', 'İzometrik yana açış tutuşu', 'Isometric lateral raise hold', 'OY', 'T', 'db', 1, 'd', { k: 's' }],
+  ['izometrik-pushdown', 'Kabloda izometrik triceps tutuşu', 'Isometric cable pushdown hold', 'TR', '', 'cb', 1, 'd', { k: 's' }],
+  ['izometrik-kablo-row', 'Kabloda izometrik row tutuşu', 'Isometric cable row hold', 'S', 'OA,BI', 'cb', 1, 'd', { k: 's' }],
+  ['izometrik-barfiks', 'Barfikste yukarıda tutuş (izometrik)', 'Isometric pull-up hold', 'S', 'BI,OK', 'bw', 1, 'd', { k: 's' }],
+  ['smith-izometrik-squat', 'Smith makinede izometrik squat tutuşu', 'Smith machine isometric squat hold', 'Q', 'KA,AD', 'sm', 2, 'd', { k: 's' }],
+  ['izometrik-split-squat', 'İzometrik split squat tutuşu', 'Isometric split squat hold', 'Q', 'KA', 'db', 1, 'd', { k: 's' }],
+  ['izometrik-leg-extension', 'İzometrik leg extension tutuşu', 'Isometric leg extension hold', 'Q', '', 'mk', 1, 'd', { k: 's' }],
+  ['izometrik-leg-curl', 'İzometrik leg curl tutuşu', 'Isometric lying leg curl hold', 'H', 'BA:.25', 'mk', 1, 'd', { k: 's' }],
+  ['smith-izometrik-hip-thrust', 'Smith makinede izometrik hip thrust tutuşu', 'Smith machine isometric hip thrust hold', 'KA', 'H:.25', 'sm', 1, 'd', { k: 's' }],
+  ['smith-izometrik-calf', 'Smith makinede izometrik baldır tutuşu', 'Smith machine isometric calf raise hold', 'BA', '', 'sm', 1, 'd', { k: 's' }],
 ];
 const EX_LIB: LibraryExercise[] = EX_ROWS.map(([id, name, en, mus, sec, eq, fat, prof, x]) => {
   const o = x || {};
-  const kind = o.k === 'o' ? 'olimpik' : o.k === 'p' ? 'plyo' : o.k === 'b' ? 'beceri' : o.k === 'w' ? 'isinma' : o.k === 'd' ? 'dovus' : 'kuvvet';
+  const kind = o.k === 'o' ? 'olimpik' : o.k === 'p' ? 'plyo' : o.k === 'b' ? 'beceri' : o.k === 'w' ? 'isinma' : o.k === 'd' ? 'dovus' : o.k === 's' ? 'izometrik' : 'kuvvet';
   const rest = o.r || (kind === 'dovus' ? 60 : kind === 'beceri' ? 90 : kind === 'plyo' ? ((o.i || 2) >= 4 ? 180 : 120) : kind === 'olimpik' ? 150 : fat === 3 ? 180 : fat === 2 ? 120 : 75);
   const e: LibraryExercise = { id, name, en, muscle: MUS_CODE[mus], sec: sec ? sec.split(',').map((c) => MUS_CODE[c.split(':')[0] as keyof typeof MUS_CODE]) : [], eq, kind, fat, prof, rest };
   if (o.i) e.int = o.i;

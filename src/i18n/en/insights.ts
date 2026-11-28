@@ -120,4 +120,7 @@ export const insights: Record<string, Entry> = {
   "Seans yükü (seans-RPE) = raund dakikası × yoğunluk (Teknik 2 · Hafif 4 · Orta 6 · Sert 8 · Maç 10). Dövüş raundları zor sete ve tonaja girmez, yorgunluğa bu yükle girer.": "Session load (session RPE) = round minutes × intensity (Technical 2 · Light 4 · Medium 6 · Hard 8 · Fight 10). Combat rounds aren't counted in hard sets or tonnage; they count toward fatigue with this load.",
   "Bu güne antrenman kaydet": "Log a workout for this day",
   "Geçmişe kayıt için önce süren antrenmanı bitir.": "Finish the current workout before logging a past one.",
+  "En ağır tutuş": "Heaviest hold",
+  "Seansta toplam süre": "Total time in session",
+  "İzometrikte performans kilo × süredir: aynı kiloda daha uzun ya da aynı sürede daha ağır tutuş gelişimdir. Tutuşlar zor sete sayılır, tonaja ve 1RM'ye girmez.": "For isometrics, performance is load × time: holding longer at the same load, or heavier for the same time, is progress. Holds count as hard sets but not toward tonnage or 1RM.",
 };

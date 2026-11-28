@@ -25,7 +25,8 @@ export function freeEntry(item: SessionItem | undefined, sessions: Session[]) {
   return {
     kg: lib?.kind === 'beceri' ? 0 : last ? Number(last.kg) || 0 : lib?.kind !== 'plyo' && lib?.eq === 'bb' ? 20 : 0,
     reps: last ? last.reps : lib?.kind === 'beceri' ? 3 : lib?.kind === 'plyo' ? 5 : lib?.kind === 'olimpik' ? 3 : 10,
-    hold: last && last.hold != null ? Number(last.hold) : lib?.h ? 5 : 0,
+    // V42 · izometrikte süre (sn); geçmiş yoksa 30 sn
+    hold: last && last.hold != null ? Number(last.hold) : lib?.h ? 5 : lib?.kind === 'izometrik' ? 30 : 0,
     lvl: last?.lvl ?? 1, q: 0, rpe: null,
   };
 }

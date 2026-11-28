@@ -101,7 +101,7 @@ export function useIdleWatch(active: any, st: any, put: (kind: string, obj: any)
         setAsk({ sid: s.id, from: idleFrom(s, li), last: lastActivity(s, li) });
         const fx = readFxSettings(ref.current.st.settings);
         pixelFx.unlock(fx);
-        pixelFx.chime(fx);
+        pixelFx.idleAlert(fx);
         pixelFx.buzz({ ...fx, haptic: true }, [500, 200, 500, 200, 500]);
       }
     }

@@ -121,7 +121,7 @@ export const PixelSummaryScreen: React.FC<Props> = ({ session, st, put, del, ope
             const skill = isSkill(it.exId) || it.sets.some((z: any) => z.skill);
             const plyo = isPlyo(it.exId) || it.sets.some((z: any) => z.plyo);
             const fight = isFight(it.exId) || it.sets.some((z: any) => z.fight);
-            const ton = it.sets.reduce((a: number, x: any) => a + (x.plyo || x.skill ? 0 : (Number(x.kg) || 0) * x.reps * mult), 0);
+            const ton = it.sets.reduce((a: number, x: any) => a + (x.plyo || x.skill || x.iso ? 0 : (Number(x.kg) || 0) * x.reps * mult), 0);
             const best = bestE1(it.sets);
             const rightStat = fight
               ? minTxt(it.sets.reduce((a: number, z: any) => a + (Number(z.dur) || 0), 0))

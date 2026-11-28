@@ -14,12 +14,12 @@ const round1 = (v) => Math.round(v * 10) / 10;
 const halfKg = (v) => Math.round(v * 2) / 2;
 const tonTxt = (kg) => (kg >= 10000 ? nf(Math.round(kg / 100) / 10) + ' t' : nf(Math.round(kg)) + ' kg');
 
-const kindTag = (k) => ({ e1: t('1RM'), reps: t('Tekrar'), plyo: t('Pliometrik'), skill: t('Beceri'), fight: t('Dövüş') })[k];
+const kindTag = (k) => ({ e1: t('1RM'), reps: t('Tekrar'), plyo: t('Pliometrik'), skill: t('Beceri'), fight: t('Dövüş'), iso: t('İzometrik') })[k];
 // Ölçü adları ve biçimleri; ad okunduğu an etkin dilde.
 const metricLabel = (k) => ({
   e1: t('Tahmini 1RM'), ton: t('Seans tonajı'), cap: t('Tekrar kapasitesi'), totReps: t('Seansta toplam tekrar'),
   score: t('Pliometrik puan'), contacts: t('Seansta temas'), hold: t('En uzun tutuş'), clean: t('Temiz deneme'),
-  load: t('Seans yükü'), mins: t('Seansta dakika'),
+  load: t('Seans yükü'), mins: t('Seansta dakika'), isoKg: t('En ağır tutuş'),
 })[k];
 const METRIC_FMT = {
   e1: (v) => nf(halfKg(v)) + ' kg',
@@ -32,6 +32,7 @@ const METRIC_FMT = {
   clean: (v) => pct(Math.round(v)),
   load: (v) => nf(Math.round(v)) + ' AU',
   mins: (v) => t('{n} dk', { n: nf(v) }),
+  isoKg: (v) => nf(halfKg(v)) + ' kg',
 };
 
 function agoTxt(ts, now) {
@@ -173,6 +174,17 @@ export function ProgressDetailBody({ exKey, st }) {
       </React.Fragment>
     );
     note = t('Puan, seanstaki en iyi set: temas × kalite (korundu 1 · biraz düştü 0,75 · belirgin düştü 0,5) × yük (1 + ek kg / {kg}). Vücut ağırlığı tutulmadığı için {kg} kg referans alınır; puan yalnızca kendi seanslarını karşılaştırmak içindir. Seansta 80–140 temas önerilir (NSCA).', { kg: PLYO_REF_KG });
+  } else if (entry.kind === 'iso') {
+    const h = at('isoKg'), l = at('hold');
+    stats = (
+      <React.Fragment>
+        <Stat k={t('En ağır tutuş')} v={h && h.isoKg ? nf(h.isoKg) + ' kg' : '–'} sub={h && h.isoKg ? t('{n} sn', { n: nf(h.isoKgHold || 0) }) + ' · ' + dateTxt(h.t) : t('ek yük yok')} />
+        <Stat k={t('En uzun tutuş')} v={l && l.hold ? t('{n} sn', { n: nf(l.hold) }) : '–'} sub={l && l.hold ? (l.holdKg ? nf(l.holdKg) + ' kg' : t('ek yük yok')) + ' · ' + dateTxt(l.t) : null} />
+        <Stat k={t('Seansta toplam süre')} v={t('{n} sn', { n: nf(lastP.holdTot || 0) })} sub={t('son seans · en çok {n}', { n: nf(bestOf(entry, 'holdTot')) })} />
+        <Stat k={t('Seans')} v={entry.n} sub={dateTxt(lastP.t)} />
+      </React.Fragment>
+    );
+    note = t('İzometrikte performans kilo × süredir: aynı kiloda daha uzun ya da aynı sürede daha ağır tutuş gelişimdir. Tutuşlar zor sete sayılır, tonaja ve 1RM\'ye girmez.');
   } else if (entry.kind === 'fight') {
     stats = (
       <React.Fragment>

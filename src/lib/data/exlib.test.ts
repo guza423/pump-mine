@@ -4,19 +4,24 @@ import { DET, DET_BY_GROUP, exDetail, addDetail } from './exdetail';
 import referenceSource from '../../../reference/v09/exlib.js?raw';
 
 describe('hareket kütüphanesi', () => {
-  it('438 referans kaydını değiştirmeden taşır; 28 beceri, ısınma, V35 ve V39 eklemeleri (toplam 782)', () => {
+  it('438 referans kaydını değiştirmeden taşır; 28 beceri, ısınma, V35, V39 ve V42 eklemeleri (toplam 798)', () => {
     const reference = JSON.parse(new Function(referenceSource + ';return JSON.stringify(EX_LIB)')());
-    expect(EX_LIB.slice(0, 438)).toEqual(reference);
-    expect(EX_LIB).toHaveLength(782);
+    // V42: saf tutuşlar izometrik türüne taşındı; kimlik, ad, kas ve dinlenme aynı kalır
+    const MOVED = new Set(['duvar-oturusu', 'copenhagen-plank', 'dead-hang', 'plank', 'agirlikli-plank', 'yan-plank', 'hollow-hold']);
+    expect(EX_LIB.slice(0, 438).map(ex => (MOVED.has(ex.id) ? { ...ex, kind: 'kuvvet' } : ex))).toEqual(reference);
+    expect(EX_LIB.filter(ex => MOVED.has(ex.id)).every(ex => ex.kind === 'izometrik')).toBe(true);
+    expect(EX_LIB).toHaveLength(798);
     // V39 öncesi 470 kaydın sırası değişmez (eski kimlikler aynı yerde)
     expect(EX_LIB[469].id).toBe('capraz-squat-jump');
-    expect(['kuvvet', 'olimpik', 'plyo', 'beceri', 'isinma', 'dovus'].map(kind => EX_LIB.filter(ex => ex.kind === kind).length)).toEqual([575, 56, 91, 31, 1, 28]);
+    expect(['kuvvet', 'olimpik', 'plyo', 'beceri', 'isinma', 'dovus', 'izometrik'].map(kind => EX_LIB.filter(ex => ex.kind === kind).length)).toEqual([560, 56, 91, 31, 1, 28, 31]);
+    expect(EX_LIB.find(ex => ex.id === 'smith-izometrik-curl')).toMatchObject({ kind: 'izometrik', eq: 'sm', muscle: 'Biceps', rest: 90 });
+    expect(EX_LIB.find(ex => ex.id === 'smith-izometrik-ters-curl')).toMatchObject({ kind: 'izometrik', eq: 'sm', muscle: 'Ön kol' });
   });
 
   it('benzersiz kimlik, ad ve geçerli kas/ekipman kullanır', () => {
-    expect(new Set(EX_LIB.map(ex => ex.id)).size).toBe(782);
-    expect(new Set(EX_LIB.map(ex => ex.name.toLocaleLowerCase('tr'))).size).toBe(782);
-    expect(new Set(EX_LIB.map(ex => ex.en.toLowerCase())).size).toBe(782);
+    expect(new Set(EX_LIB.map(ex => ex.id)).size).toBe(798);
+    expect(new Set(EX_LIB.map(ex => ex.name.toLocaleLowerCase('tr'))).size).toBe(798);
+    expect(new Set(EX_LIB.map(ex => ex.en.toLowerCase())).size).toBe(798);
     const muscles = Object.values(MUS_CODE);
     expect(muscles).toHaveLength(19);
     for (const ex of EX_LIB) {

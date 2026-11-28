@@ -36,6 +36,8 @@ const LIB_MAP = new Map(EX_LIB.map((e) => [e.id, e]));
 const libById = (id) => (id ? LIB_MAP.get(id) : undefined);
 const isPlyo = (exId) => { const e = libById(exId); return !!(e && e.kind === 'plyo'); };
 const isSkill = (exId) => { const e = libById(exId); return !!(e && e.kind === 'beceri'); };
+// V42 · izometrik tutuş: planda tekrar yerine süre (sn) aralığı
+const isIso = (exId) => { const e = libById(exId); return !!(e && e.kind === 'izometrik'); };
 // V33 · antrenman öncesi ısınma (kardiyo): yalnızca süre ve yoğunluk skalası; yorgunluk, zor set, tonaj ve gelişime girmez.
 const isWarmEx = (exId) => { const e = libById(exId); return !!(e && e.kind === 'isinma'); };
 // Nabız skalası: sayı değil, konuşma testiyle tarif edilen 5 kademe (renkler pixel paletten, mavi → kırmızı).
@@ -185,6 +187,8 @@ function repVelocities(reps, rir, vl) {
 const e1rm = (kg, reps, rir) => Number(kg) * (1 + (reps + rir) / 30);
 const rpeLabel = (rpe, rir) => (rpe <= 6 && rir > 4 ? '≤6' : nf(Number(rpe)));
 const vlColor = (vl) => (vl < 0.2 ? 'var(--neuro)' : vl < 0.35 ? 'var(--amber)' : vl < 0.5 ? 'var(--fire)' : 'var(--burn)');
+// V42 · izometrik tutuş: kilo × süre (ek yük yoksa yalnız süre)
+const isoSetTxt = (z) => (Number(z.kg) ? nf(Number(z.kg)) + '×' : '') + t('{n} sn', { n: nf(Number(z.hold) || 0) });
 const skillSetTxt = (z) => t('{n} deneme', { n: z.reps }) + ' · ' + (SKILL_Q[z.q || 0] ? SKILL_Q[z.q || 0].k : SKILL_Q[0].k) + (Number(z.hold) > 0 ? ' · ' + t('{n} sn', { n: nf(Number(z.hold)) }) : '');
 
 function blankProgram() {
@@ -213,6 +217,7 @@ function itemFromEx(ex) {
   if (lib && lib.kind === 'beceri') return { ...base, rest: ex.rest || 90, sets: 5, repMin: 3, repMax: 3, rpeMin: null, rpeMax: null };
   if (lib && lib.kind === 'plyo') return { ...base, sets: 3, repMin: 5, repMax: 5, rpeMin: null, rpeMax: null };
   if (lib && lib.kind === 'olimpik') return { ...base, sets: 4, repMin: 2, repMax: 3, rpeMin: 7, rpeMax: 8 };
+  if (lib && lib.kind === 'izometrik') return { ...base, sets: 3, repMin: 20, repMax: 30, rpeMin: 8, rpeMax: 9 };
   return { ...base, sets: 3, repMin: 8, repMax: 12, rpeMin: 7, rpeMax: 9 };
 }
 function repTxt(a, b) { return !hasNum(b) || Number(a) === Number(b) ? String(a) : a + '–' + b; }
@@ -222,7 +227,7 @@ function targetTxt(tg, exId) {
   if (isFight(exId)) return t('{n} raund', { n: Number(tg.sets) || 1 }) + ' × ' + minTxt(fightDur(tg.dur)) + ' · ' + fightZ(tg.z).k;
   const plyo = isPlyo(exId);
   const skill = isSkill(exId);
-  const parts = [tg.sets + ' × ' + repTxt(tg.repMin, tg.repMax) + (plyo ? ' ' + t('temas') : skill ? ' ' + t('deneme') : '')];
+  const parts = [tg.sets + ' × ' + repTxt(tg.repMin, tg.repMax) + (plyo ? ' ' + t('temas') : skill ? ' ' + t('deneme') : isIso(exId) ? ' ' + t('sn') : '')];
   // V33 · ek yüksüz yapılabilen harekette 0 kg = vücut ağırlığı
   if (!skill && hasNum(tg.kg)) parts.push(Number(tg.kg) === 0 && canBodyweight(libById(exId)) ? t('vücut ağırlığı') : kgTxt(tg.kg));
   const r = skill ? null : rpeTxt(tg.rpeMin, tg.rpeMax);
@@ -237,7 +242,7 @@ function sessionStats(s) {
     it.sets.forEach((x) => {
       sets.push({ ...x, muscle: it.muscle, rest: it.target?.rest });
       // V33 · ısınma setleri tonaja girmez
-      if (!x.plyo && !x.skill && !x.warm) tonnage += (Number(x.kg) || 0) * x.reps * mult;
+      if (!x.plyo && !x.skill && !x.warm && !x.iso) tonnage += (Number(x.kg) || 0) * x.reps * mult;
     });
   });
   const hard = sets.filter((x) => !x.plyo && !x.skill && !x.warm && x.rir <= 4);
@@ -360,14 +365,17 @@ function ItemEditor({ it, idx, n, onChange, onMove, onRemove, fx = { sound: true
       </div>
     );
   }
-  const repWord = plyo ? t('Temas') : skill ? t('Deneme') : t('Tekrar');
-  const rMin = hasNum(it.repMin) ? Number(it.repMin) : 8;
+  const iso = isIso(it.exId);
+  const repWord = plyo ? t('Temas') : skill ? t('Deneme') : iso ? t('Süre') : t('Tekrar');
+  const rMin = hasNum(it.repMin) ? Number(it.repMin) : iso ? 20 : 8;
   const rMax = hasNum(it.repMax) ? Number(it.repMax) : rMin;
+  // V42 · izometrikte süre aralığı (sn): 5 sn adımla 5–120
+  const repStair = iso ? { min: 5, max: 120, step: 5, unit: t('sn'), marks: [5, 30, 60, 90, 120] } : { min: 1, max: 30, step: 1, unit: undefined, marks: [1, 5, 10, 15, 20, 25, 30] };
   return (
     <div className="item-ed">
       <div className="ied-drag">
         <PxStair id={pid + '-sets'} label={t('Set')} min={1} max={12} lo={Number(it.sets) || 3} onChange={(a) => onChange({ ...it, sets: a })} fx={fx} marks={[1, 4, 8, 12]} />
-        <PxStair id={pid + '-reps'} label={repWord} min={1} max={30} range lo={rMin} hi={rMax} onChange={(a, b) => onChange({ ...it, repMin: a, repMax: b })} fx={fx} marks={[1, 5, 10, 15, 20, 25, 30]} loLabel={t('En az {x}', { x: lower(repWord) })} hiLabel={t('En çok {x}', { x: lower(repWord) })} />
+        <PxStair id={pid + '-reps'} label={repWord} min={repStair.min} max={repStair.max} step={repStair.step} unit={repStair.unit} range lo={rMin} hi={rMax} onChange={(a, b) => onChange({ ...it, repMin: a, repMax: b })} fx={fx} marks={repStair.marks} loLabel={t('En az {x}', { x: lower(repWord) })} hiLabel={t('En çok {x}', { x: lower(repWord) })} />
         {skill ? null : <PxKgTape id={pid + '-kg'} label={plyo ? t('Ek yük') : t('Kilo')} value={hasNum(it.kg) ? Number(it.kg) : null} onChange={(x) => onChange({ ...it, kg: x })} fx={fx} min={kgMin} start={kgMin || 20} bw={bw} plus={!!lib && (lib.eq === 'bw' || lib.eq === 'pl')} />}
         {plyo || skill ? null : <PxStair id={pid + '-rpe'} label="RPE" min={5} max={10} step={0.5} range lo={hasNum(it.rpeMin) ? Number(it.rpeMin) : 7} hi={hasNum(it.rpeMax) ? Number(it.rpeMax) : hasNum(it.rpeMin) ? Number(it.rpeMin) : 9} onChange={(a, b) => onChange({ ...it, rpeMin: a, rpeMax: b })} fx={fx} marks={[5, 6, 7, 8, 9, 10]} loLabel={t('En düşük RPE')} hiLabel={t('En yüksek RPE')} />}
       </div>
@@ -542,7 +550,7 @@ function RestBar({ rest, now, onAdd, onClose }) {
 /* ---------- sekme ---------- */
 export {
   WD_LONG, WD_SHORT, WEEK_ORDER, MONTHS, MUSCLES, REST_OPTS,
-  EX_LIB, EQ, PLYO_INT, isPlyo, isSkill, PLYO_W, PLYO_Q, SKILL_W, SKILL_Q, skillSetTxt, PROF, FAT, libById, clone, rid, newId, nf, hasNum,
+  EX_LIB, EQ, PLYO_INT, isPlyo, isSkill, isIso, PLYO_W, PLYO_Q, SKILL_W, SKILL_Q, skillSetTxt, isoSetTxt, PROF, FAT, libById, clone, rid, newId, nf, hasNum,
   kgTxt, restTxt, mmss, durTxt, dateTxt, sameDay, normTr,
   SPEED, rirTxt, rirFromSpeed, animVl, BENCH_IDS, rpeFromRir, repVelocities,
   e1rm, rpeLabel, e1Ok, bestE1, setE1, vlColor,

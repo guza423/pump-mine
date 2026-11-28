@@ -13,7 +13,7 @@ import { acceptanceCurrent } from '../legal/acceptance';
 import { BiomechTab, Tile } from '../features/lab/Biomekanik';
 import { CompactCtx, Icon, NeedleGauge, Range, STAGES, StageFatigue, StageRate, StageRecruit, StageSignal, Switch, clamp } from '../features/lab/Cns';
 import {
-  BENCH_IDS, EX_LIB, FAT, EQ, PLYO_INT, isPlyo, isSkill, PLYO_W, PLYO_Q, SKILL_W, SKILL_Q, skillSetTxt, libById, MONTHS, MUSCLES, PROF, SPEED,
+  BENCH_IDS, EX_LIB, FAT, EQ, PLYO_INT, isPlyo, isSkill, PLYO_W, PLYO_Q, SKILL_W, SKILL_Q, skillSetTxt, isoSetTxt, libById, MONTHS, MUSCLES, PROF, SPEED,
   WD_LONG, WD_SHORT, WEEK_ORDER, ItemEditor, SetReplay, Stepper, noteLabel,
   bestE1, clone, dateTxt, durTxt, e1Ok, e1rm, setE1,
   hasNum, itemFromEx, newId, nextPlanned, nf, normTr,
@@ -53,7 +53,8 @@ import { pixelFx, readFxSettings } from '../lib/native/fx';
 import { LiveStrip, ModeAmbient, ModeFrame, ModeTransition } from './ModeLayer';
 import { TR_MS, motionAllowed, screenMode, tabTransition } from './modes';
 import { dbMultiplier } from '../lib/models/session';
-import { PX_SPEED, PX_SPEED_COLORS } from '../features/antrenman/pixelHelpers';
+import { lastDoneMap, recentFirst } from '../lib/models/recent';
+import { PX_ISO_EFFORT, PX_SPEED, PX_SPEED_COLORS } from '../features/antrenman/pixelHelpers';
 import { HoldButton } from './HoldButton';
 import { byLang, clock, getLang, lower, muscleName, num, pct, t, tc, upper, useLang } from '../i18n';
 import { dayLabel, exName } from '../i18n/names';
@@ -258,18 +259,18 @@ function FactChips({ ex }) {
       <span className="fact" title={t('Bir zor set kaslara bu paylarla sayılır')}><b>{muscleName(ex.muscle)}</b>{shareTxt(ex)}</span>
       {ex.id && exDetail(ex).length ? <span className="fact det" title={t('Ayrıntılı kaslar')}>{exDetail(ex).map(([c, f]) => detName(c) + (f < 1 ? ' ' + fracTxt(f) : '')).join(', ')}</span> : null}
       {ex.eq ? <span className="fact">{EQ[ex.eq]}</span> : null}
-      {ex.kind && ex.kind !== 'kuvvet' ? <span className={'fact ' + (ex.kind === 'beceri' ? 'skill' : 'kind')}>{ex.kind === 'plyo' ? t('Pliometrik') : ex.kind === 'beceri' ? t('Beceri') : ex.kind === 'dovus' ? t('Dövüş · raund × süre') : ex.kind === 'isinma' ? t('Isınma') : t('Olimpik')}</span> : null}
+      {ex.kind && ex.kind !== 'kuvvet' ? <span className={'fact ' + (ex.kind === 'beceri' ? 'skill' : 'kind')}>{ex.kind === 'plyo' ? t('Pliometrik') : ex.kind === 'beceri' ? t('Beceri') : ex.kind === 'dovus' ? t('Dövüş · raund × süre') : ex.kind === 'isinma' ? t('Isınma') : ex.kind === 'izometrik' ? t('İzometrik · kilo × süre') : t('Olimpik')}</span> : null}
       {ex.kind === 'beceri' && ex.h ? <span className="fact skill">{t('Süreyle tutulur')}</span> : null}
       {ex.kind === 'plyo'
         ? <span className={'fact fat' + Math.min(3, ex.int || 2)}>{t('Yoğunluk: {x}', { x: PLYO_INT[ex.int || 2] })}</span>
         : <span className={'fact fat' + ex.fat}>{t('Yorgunluk: {x}', { x: FAT[ex.fat] })}</span>}
-      {ex.kind !== 'plyo' && ex.kind !== 'beceri' && ex.kind !== 'dovus' && ex.prof ? <span className="fact prof" title={PROF[ex.prof].d}>{PROF[ex.prof].k}</span> : null}
+      {ex.kind !== 'plyo' && ex.kind !== 'beceri' && ex.kind !== 'dovus' && ex.kind !== 'izometrik' && ex.prof ? <span className="fact prof" title={PROF[ex.prof].d}>{PROF[ex.prof].k}</span> : null}
     </div>
   );
 }
 // V33 · antrenman öncesi ısınma listelerin başında
 const LIB_WARM_FIRST = warmFirst(EX_LIB);
-const EX_KINDS = [['all', 'Tümü'], ['kuvvet', 'Kuvvet'], ['olimpik', 'Olimpik'], ['plyo', 'Pliometrik'], ['beceri', 'Beceri'], ['dovus', 'Dövüş'], ['isinma', 'Isınma']]; // etiketler gösterimde t() ile
+const EX_KINDS = [['all', 'Tümü'], ['kuvvet', 'Kuvvet'], ['izometrik', 'İzometrik'], ['olimpik', 'Olimpik'], ['plyo', 'Pliometrik'], ['beceri', 'Beceri'], ['dovus', 'Dövüş'], ['isinma', 'Isınma']]; // etiketler gösterimde t() ile
 function useExFilter(all, initGrp) {
   const [q, setQ0] = useState('');
   const [kind, setKind0] = useState('all');
@@ -771,6 +772,29 @@ function SetDetailBody({ set, idx, exId, name, onDelete, onClose }) {
       </div>
     );
   }
+  if (set.iso) {
+    // V42 · izometrik tutuş: kilo × süre, efor (ne kadar yandı); tonaja ve 1RM'ye girmez
+    const lv = set.lvl != null && PX_ISO_EFFORT[set.lvl] ? set.lvl : null;
+    return (
+      <div className="setd">
+        <div className="setd-top">
+          <span className="setd-n mono">{t('Set')} {idx + 1}</span>
+          <span className="setd-v mono">{isoSetTxt(set)}</span>
+          <span className="setd-t mono">{hm(set.at)}</span>
+        </div>
+        <div className="setd-grid">
+          <div><small>{t('Kilo')}</small><b className="mono">{Number(set.kg) ? nf(Number(set.kg)) + ' kg' : '–'}</b></div>
+          <div><small>{t('Süre')}</small><b className="mono">{t('{n} sn', { n: nf(Number(set.hold) || 0) })}</b></div>
+          <div><small>{t('Efor')}</small><b style={{ color: lv != null ? PX_SPEED_COLORS[lv] : undefined }}>{lv != null ? PX_ISO_EFFORT[lv].k : '–'}</b></div>
+          <div><small>{t('Zor set')}</small><b className="mono" style={{ color: set.rir <= 4 ? 'var(--ok)' : 'var(--faint)' }}>{set.rir <= 4 ? t('evet') : t('hayır')}</b></div>
+        </div>
+        <p className="sd-note">{t('İzometrik tutuş tonaja ve 1RM\'ye girmez.')}</p>
+        {set.tags && set.tags.length ? <div className="chips-wrap">{set.tags.map((x) => <span key={x} className="fchip on">{t(x)}</span>)}</div> : null}
+        {set.note ? <p className="sd-note">{set.note}</p> : null}
+        {onDelete ? <HoldButton id="set-del" className="btn ghost sm danger-t setd-del" onHold={() => { onDelete(); onClose(); }}><Icon name="trash" size={13} /> {t('Seti sil')}</HoldButton> : null}
+      </div>
+    );
+  }
   const e1 = setE1(set);
   return (
     <div className="setd">
@@ -908,6 +932,8 @@ function SummaryBody({ session, st, put, del, openSheet, onDelete, onClose }) {
                         ? t('ısn')
                         : z.skill
                         ? skillSetTxt(z)
+                        : z.iso
+                        ? isoSetTxt(z)
                         : z.plyo
                           ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' + z.reps : t('{n} temas', { n: z.reps }))
                           : nf(Number(z.kg)) + '×' + z.reps}
@@ -1578,13 +1604,14 @@ function ItemSheetBody({ it: it0, idx, n, onChange, onMove, onRemove, onClose, o
   );
 }
 
-function PickerBody({ custom, addCustom, onPick, onClose, low, openSheet }) {
+function PickerBody({ custom, sessions, addCustom, onPick, onClose, low, openSheet }) {
   const [newMuscle, setNewMuscle] = useState(null);
   const [showNew, setShowNew] = useState(false);
-  const all = useMemo(() => [
+  // V42 · daha önce yapılan hareketler en üstte (son yapılandan eskiye)
+  const all = useMemo(() => recentFirst([
     ...warmFirst(EX_LIB.map((e) => ({ ...e, exId: e.id, src: 'lib' }))),
     ...custom.map((c) => ({ id: c.id, exId: c.id, name: c.name, muscle: c.muscle, rest: 90, kind: 'kuvvet', src: 'custom' })),
-  ], [custom]);
+  ], lastDoneMap(sessions)), [custom, sessions]);
   const f = useExFilter(all);
   const exact = all.some((e) => normTr(e.name) === normTr(f.q));
   const pick = (e) => { onPick(e); onClose(); };
@@ -1787,7 +1814,7 @@ function ExerciseBody({ exId, name, st }) {
   const latKind = m && m.id === 'band-yana-acis' ? 'band' : m && m.id === 'kablo-yana-acis' ? 'cable' : 'db';
   const plyo = m && m.kind === 'plyo';
   const skill = m && m.kind === 'beceri';
-  const setTxt = (z) => (z.dur ? warmSetTxt(z) : z.skill ? skillSetTxt(z) : z.plyo ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps : (z.warm ? t('ısn') : nf(Number(z.kg)) + '×' + z.reps));
+  const setTxt = (z) => (z.dur ? warmSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps : (z.warm ? t('ısn') : nf(Number(z.kg)) + '×' + z.reps));
   return (
     <div className="exsheet">
       <FactChips ex={m} />
@@ -2028,8 +2055,9 @@ const LAB_BASICS = [
   { id: 'fatigue', t: 'Merkezi ve periferik yorgunluk', d: 'Set içinde ve sonrasında ne yorulur', sheet: ['lesson', { stage: 3 }] },
   { id: 'meter', t: 'Toparlanma ve yorgunluk ölçer', d: 'Yük, RPE, hacim ve uykuyu kendin dene', sheet: ['fatigue', {}] },
 ];
-function LabScreen({ openSheet }) {
-  const f = useExFilter(LIB_WARM_FIRST);
+function LabScreen({ openSheet, sessions }) {
+  const lib = useMemo(() => recentFirst(LIB_WARM_FIRST, lastDoneMap(sessions)), [sessions]);
+  const f = useExFilter(lib);
   const [part, setPart] = useState('temel');
   return (
     <div className="screen pxt lab-screen">
@@ -2377,7 +2405,7 @@ function App() {
       case 'lesson': return <LessonBody stage={p.stage} />;
       case 'measure': return <MeasureBody openSheet={openSheet} />;
       case 'exercise': return <ExerciseBody exId={p.exId} name={p.name} st={st} />;
-      case 'picker': return <PickerBody custom={st.custom} addCustom={addCustom} onPick={p.onPick} onClose={close} low={p.low} openSheet={openSheet} />;
+      case 'picker': return <PickerBody custom={st.custom} sessions={st.sessions} addCustom={addCustom} onPick={p.onPick} onClose={close} low={p.low} openSheet={openSheet} />;
       case 'item': return <ItemSheetBody {...p} fx={readFxSettings(st.settings)} onClose={close} openSheet={openSheet} />;
       case 'note': return <NoteSheetBody init={p.init} onSave={p.onSave} onClose={close} />;
       case 'setattr': return <SetAttrSheetBody init={p.init} onSave={p.onSave} onClose={close} />;
@@ -2458,7 +2486,7 @@ function App() {
     if (tab === 'gozlem') {
       screen = <GozlemScreen st={st} put={put} openSheet={openSheet} startSession={startSession} editPlan={editPlan} />;
     }
-    if (tab === 'lab') screen = <LabScreen openSheet={openSheet} />;
+    if (tab === 'lab') screen = <LabScreen openSheet={openSheet} sessions={st.sessions} />;
   }
 
   return (

@@ -57,6 +57,24 @@ const PX_SPEED_EN = [
   { ...PX_SPEED_TR[4], k: 'Grind', d: 'Barely got it · failure' },
 ] as const;
 export const PX_SPEED = byLang<readonly (typeof PX_SPEED_TR)[number][]>('pxspeed', { tr: PX_SPEED_TR, en: PX_SPEED_EN as never });
+/* V42 · İzometrik: bar hareket etmediği için son tekrar hızı yerine efor (ne kadar yandı). Aynı beş basamak ve aynı
+   RIR/RPE sayıları: "Rahat" zor sete sayılmaz (RIR 5), diğerleri sayılır. */
+export const PX_ISO_EFFORT = byLang<readonly { k: string; d: string }[]>('pxiso', {
+  tr: [
+    { k: 'Rahat', d: 'Rahat tuttum · çok daha tutardım' },
+    { k: 'Hafif', d: 'Hafif yandı · rahat devam ederdim' },
+    { k: 'Belirgin', d: 'Belirgin yandı · biraz daha tutardım' },
+    { k: 'Çok', d: 'Çok yandı · birkaç saniye kaldı' },
+    { k: 'Tükeniş', d: 'Daha fazla tutamadım · bıraktım' },
+  ],
+  en: [
+    { k: 'Easy', d: 'Easy hold · could go much longer' },
+    { k: 'Light', d: 'Light burn · could keep going' },
+    { k: 'Clear', d: 'Clear burn · a bit more left' },
+    { k: 'Hard', d: 'Heavy burn · a few seconds left' },
+    { k: 'Failure', d: "Couldn't hold longer · let go" },
+  ],
+});
 
 export const PX_PLYO_Q = byLang('pxplyoq', {
   tr: [

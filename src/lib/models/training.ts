@@ -53,15 +53,15 @@ export function repVelocities(reps: number, rir: number, velocityLoss: number): 
 
 export const animVl = (reps: number, rir: number) => velocityLossFor(Math.max(1, reps), rir);
 
-// V33 · ısınma setleri (warm) 1RM'e girmez.
-export const e1Ok = (set: { kg: number; reps: number; rir: number; plyo?: boolean; skill?: boolean; warm?: boolean; rom?: number }) =>
-  !set.plyo && !set.skill && !set.warm && (set.rom ?? 100) >= 90 && Number(set.kg) > 0 && isE1rmEligible(set.reps, set.rir);
+// V33 · ısınma setleri (warm) 1RM'e girmez. V42 · izometrik tutuş (iso: kilo × süre) da girmez.
+export const e1Ok = (set: { kg: number; reps: number; rir: number; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; rom?: number }) =>
+  !set.plyo && !set.skill && !set.warm && !set.iso && (set.rom ?? 100) >= 90 && Number(set.kg) > 0 && isE1rmEligible(set.reps, set.rir);
 
 // V34 · Setin kendi 1RM tahmini her zaman gösterilir. `ok`: gelişim ve 1RM serisine giren güvenilir aralık
 // (RIR ≤ 4, tekrar + RIR ≤ 12, ROM ≥ %90). Dışındaysa yaklaşık (≈): yüksek tekrarda ya da kalan tekrar belirsizken
 // (hız "Aynı" = RIR 5+, 5 alınır) formüller sapar; kısmi tekrarda tam hareketin 1RM'si olmaz.
-export function setE1(set: { kg: number; reps: number; rir?: number | null; plyo?: boolean; skill?: boolean; warm?: boolean; rom?: number }): { v: number; ok: boolean } | null {
-  if (!set || set.plyo || set.skill || set.warm) return null;
+export function setE1(set: { kg: number; reps: number; rir?: number | null; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; rom?: number }): { v: number; ok: boolean } | null {
+  if (!set || set.plyo || set.skill || set.warm || set.iso) return null;
   const kg = Number(set.kg);
   const reps = Number(set.reps);
   if (!(kg > 0) || !(reps > 0)) return null;
@@ -70,7 +70,7 @@ export function setE1(set: { kg: number; reps: number; rir?: number | null; plyo
   return { v, ok: e1Ok({ ...set, rir }) && rir <= 4 };
 }
 
-export const bestE1 = (sets: Array<{ kg: number; reps: number; rir: number; plyo?: boolean; skill?: boolean; warm?: boolean; rom?: number }>) =>
+export const bestE1 = (sets: Array<{ kg: number; reps: number; rir: number; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; rom?: number }>) =>
   sets.filter(e1Ok).reduce((best, set) => Math.max(best, e1rm(set.kg, set.reps, set.rir)), 0);
 
 export function e1Series(sessions: any[], exId?: string | null, name?: string) {

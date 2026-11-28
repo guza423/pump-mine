@@ -9,6 +9,7 @@ import {
 import { PxStair } from './PxDrag';
 import { dbMultiplier, freeEntry, isFree, sessionName } from '../../lib/models/session';
 import { searchAlias } from '../../lib/data/exlib';
+import { lastDoneMap, recentFirst } from '../../lib/models/recent';
 import { detailSearch } from '../../lib/data/exdetail';
 import { changeRest, restDuration } from '../../lib/models/rest';
 import { startRest, stopRest } from '../../lib/native/restTimer';
@@ -19,7 +20,7 @@ import { pixelFx, readFxSettings } from '../../lib/native/fx';
 import { PixelWeightVisual } from './PixelWeightVisual';
 import { HoldButton } from '../../app/HoldButton';
 import {
-  dragRate, eqConfig, eqLabel, fk, hms, P_ALL, P_UP, par, PX_PLYO_Q, PX_SKILL_Q, PX_SPEED, PX_SPEED_COLORS, upTr,
+  dragRate, eqConfig, eqLabel, fk, hms, P_ALL, P_UP, par, PX_ISO_EFFORT, PX_PLYO_Q, PX_SKILL_Q, PX_SPEED, PX_SPEED_COLORS, upTr,
 } from './pixelHelpers';
 import { readGoals, matchesSkillGoal, skillStats, SKILL_STAGES } from '../bugun/goals';
 import { clock, locale, lower, muscleName, num, pct, t, upper } from '../../i18n';
@@ -29,12 +30,16 @@ import { exName as exLabel } from '../../i18n/names';
 const EX_KINDS: Array<[string, string]> = [
   ['all', 'Tümü'],
   ['kuvvet', 'Kuvvet'],
+  ['izometrik', 'İzometrik'],
   ['olimpik', 'Olimpik'],
   ['plyo', 'Pliometrik'],
   ['beceri', 'Beceri'],
   ['dovus', 'Dövüş'],
   ['isinma', 'Isınma'],
 ];
+
+// V42 · izometrik set metni: kilo × süre (ek yük yoksa yalnız süre)
+const isoChip = (x: any) => (Number(x.kg) ? fk(Number(x.kg)) + '×' : '') + t('{n}sn', { n: Number(x.hold) || 0 });
 
 const exMeta = (exId: string | null, name?: string) =>
   EX_LIB.find((e) => e.id === exId) || EX_LIB.find((e) => e.name === name) || null;
@@ -94,7 +99,7 @@ export const FreePixelSession: React.FC<Props> = ({
   useEffect(() => { prefsRef.current = prefsSource || {}; }, [prefsSource]);
 
   // Set ekranı giriş durumu
-  const curVals = useRef({ kg: 20, lo: 0, reps: 10, lvl: 1, rom: 100 });
+  const curVals = useRef({ kg: 20, lo: 0, reps: 10, lvl: 1, rom: 100, hold: 30 });
   const [kg, setKgState] = useState(20);
   const [lo, setLoState] = useState(0);
   const [reps, setRepsState] = useState(10);
@@ -157,6 +162,7 @@ export const FreePixelSession: React.FC<Props> = ({
   const setListRef = useRef<HTMLDivElement | null>(null);
   const kgD = useRef<{ r: DOMRect; f: number; n: number; x: number; acc: number; rate: number } | null>(null);
   const repD = useRef<{ r: DOMRect; x: number; acc: number; rate: number } | null>(null);
+  const holdD = useRef<{ r: DOMRect; x: number; acc: number; rate: number } | null>(null);
   const lvD = useRef<{ r: DOMRect } | null>(null);
   const romD = useRef<{ r: DOMRect; x: number; w: number; acc: number; rate: number } | null>(null);
   const rtD = useRef<{ r: DOMRect; x: number; w: number; acc: number; done: number; rate: number } | null>(null);
@@ -204,6 +210,7 @@ export const FreePixelSession: React.FC<Props> = ({
 
     kgD.current = null;
     repD.current = null;
+    holdD.current = null;
     lvD.current = null;
     romD.current = null;
     if (edgeT.current) { clearTimeout(edgeT.current); edgeT.current = null; }
@@ -222,8 +229,12 @@ export const FreePixelSession: React.FC<Props> = ({
     const initReps = clamp(Math.round(rg ? rg.hi : init.reps || 10), 1, lib?.kind === 'plyo' || lib?.kind === 'beceri' ? 60 : 30);
     const initLvl = (clamp(init.lvl ?? 1, 0, 4)) as 0 | 1 | 2 | 3 | 4;
     const initLo = centerKg(snappedKg, cfg);
+    // V42 · izometrik: süre (sn). Planlıda ilk set hedefin üst ucundan, sonra son tutuştan; yoksa 30 sn.
+    const initHold = lib?.kind === 'izometrik'
+      ? clamp(Math.round(!isFree(sRef.current) && !target.sets.length && hasNum(tg.repMax) ? Number(tg.repMax) : Number(init.hold) || 30), 1, 300)
+      : init.hold || 0;
 
-    curVals.current = { kg: snappedKg, lo: initLo, reps: initReps, lvl: initLvl, rom: 100 };
+    curVals.current = { kg: snappedKg, lo: initLo, reps: initReps, lvl: initLvl, rom: 100, hold: initHold };
     setCur(idx);
     setKgState(snappedKg);
     setLoState(initLo);
@@ -231,7 +242,7 @@ export const FreePixelSession: React.FC<Props> = ({
     setLvlState(initLvl);
     setRomState(100);
     setQQuality(0);
-    setHold(init.hold || 0);
+    setHold(initHold);
     setWarm(false);
     setRangeOpen(false);
     {
@@ -308,7 +319,7 @@ export const FreePixelSession: React.FC<Props> = ({
         setRestOpen(false);
         setFxReady((n) => n + 1);
         setNow(t);
-        pixelFx.chime(fxRef.current);
+        pixelFx.restDone(fxRef.current);
       } else if (Math.floor(t / 1000) !== Math.floor(lastSec.current / 1000)) {
         // sayaç saniye gösterir; animasyonlar sırasında gereksiz yeniden çizim olmasın
         lastSec.current = t;
@@ -398,6 +409,7 @@ export const FreePixelSession: React.FC<Props> = ({
   const isSkillEx = !!(itemLib && itemLib.kind === 'beceri');
   const isWarmupEx = !!(itemLib && itemLib.kind === 'isinma');
   const isFightEx = !!(itemLib && itemLib.kind === 'dovus');
+  const isIsoEx = !!(itemLib && itemLib.kind === 'izometrik');
   const bwOk = canBodyweight(itemLib);
   const cfg = eqConfig(itemLib?.eq);
   cfgRef.current = cfg;
@@ -655,6 +667,40 @@ export const FreePixelSession: React.FC<Props> = ({
     setRepsVal(curVals.current.reps + d);
   };
 
+  // V42 · izometrik süre barı: 30 kare × 5 sn (5–150 sn) sürüklenir; − / + ve ok tuşları 1 sn
+  const HOLD_STEP = 5;
+  const HOLD_SEGS = 30;
+  const setHoldVal = (v: number) => {
+    const n = Math.min(300, Math.max(1, Math.round(v)));
+    if (n === curVals.current.hold) return;
+    curVals.current.hold = n;
+    setHold(n);
+    setFxRep((x) => x + 1);
+    pixelFx.setReps(fxRef.current, Math.min(30, Math.ceil(n / HOLD_STEP)));
+  };
+  const holdDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = grab(e);
+    pixelFx.unlock(fxRef.current);
+    holdD.current = { r, x: e.clientX, acc: curVals.current.hold / HOLD_STEP, rate: 1 };
+  };
+  const holdMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = holdD.current;
+    if (!d) return;
+    d.rate = dragRate(e.clientY, d.r, d.rate);
+    d.acc = Math.min(HOLD_SEGS + 0.49, Math.max(0.5, d.acc + ((e.clientX - d.x) * d.rate * HOLD_SEGS) / (d.r.width || barWRef.current || 354)));
+    d.x = e.clientX;
+    setHoldVal(Math.round(d.acc) * HOLD_STEP);
+  };
+  const holdUp = () => { holdD.current = null; };
+  const holdKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const k = e.key;
+    const d = (k === 'ArrowRight' || k === 'ArrowUp') ? 1 : (k === 'ArrowLeft' || k === 'ArrowDown') ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    pixelFx.unlock(fxRef.current);
+    setHoldVal(curVals.current.hold + d);
+  };
+
   const setLvlVal = (v: number) => {
     const l = Math.min(4, Math.max(0, Math.round(v))) as 0 | 1 | 2 | 3 | 4;
     setWarm(false);
@@ -810,7 +856,22 @@ export const FreePixelSession: React.FC<Props> = ({
       ? { kg: 0, reps: 1, dur: wDur, z: wZ, fight: true, lvl: null, vl: 0, rpe: null, rir: 9, at: nowTs }
       : warm && !isSkillEx && !isPlyoEx
       // V33 · ısınma seti: kilo ve tekrar kayda geçer ama 1RM, yorgunluk, zor set, tonaj ve gelişime girmez
-      ? { kg: curVals.current.kg, reps: curVals.current.reps, warm: true, lvl: null, vl: 0, rpe: null, rir: 9, rom: 100, at: nowTs }
+      ? { kg: curVals.current.kg, reps: curVals.current.reps, ...(isIsoEx ? { reps: 1, hold: curVals.current.hold, iso: true } : {}), warm: true, lvl: null, vl: 0, rpe: null, rir: 9, rom: 100, at: nowTs }
+      : isIsoEx
+      // V42 · izometrik tutuş: kilo × süre; efor beş basamağı hızla aynı RIR/RPE sayılarını kullanır
+      ? {
+          kg: curVals.current.kg,
+          reps: 1,
+          hold: curVals.current.hold,
+          iso: true,
+          lvl: curVals.current.lvl,
+          vl: PX_SPEED[curVals.current.lvl].vl,
+          rpe: null,
+          rir: PX_SPEED[curVals.current.lvl].rir,
+          rirEst: PX_SPEED[curVals.current.lvl].rir,
+          rom: 100,
+          at: nowTs,
+        }
       : isSkillEx
       ? {
           kg: 0,
@@ -911,7 +972,7 @@ export const FreePixelSession: React.FC<Props> = ({
     const h = fr ? fr.height : 34;
     const x = (fr ? fr.left : gr.left + (parseFloat(cs.paddingLeft) || 0)) - rr.left;
     const y = (fr ? fr.top : gr.top + (parseFloat(cs.paddingTop) || 0)) - rr.top;
-    const txt = isWarmupEx ? t('{n} dk', { n: set.dur }) : set.fight ? minTxt(set.dur) : set.warm ? t('ISN') : isSkillEx ? t('{n}d', { n: set.reps }) : isPlyoEx ? t('{n}t', { n: set.reps }) : `${fk(Number(set.kg))}×${set.reps}`;
+    const txt = isWarmupEx ? t('{n} dk', { n: set.dur }) : set.fight ? minTxt(set.dur) : set.warm ? t('ISN') : set.iso ? isoChip(set) : isSkillEx ? t('{n}d', { n: set.reps }) : isPlyoEx ? t('{n}t', { n: set.reps }) : `${fk(Number(set.kg))}×${set.reps}`;
     setFly({ n: nowTs, x, y, w, h, dx: br.left + br.width / 2 - (rr.left + x + w / 2), dy: br.top + br.height / 2 - (rr.top + y + h / 2), txt });
     pixelFx.land(fxRef.current);
     if (landT.current) clearTimeout(landT.current);
@@ -975,10 +1036,11 @@ export const FreePixelSession: React.FC<Props> = ({
   };
 
   // Seçici (scrPick) için veri
-  const allPickerExercises = useMemo(() => [
+  // V42 · daha önce yapılan hareketler en üstte (son yapılandan eskiye), sonra kütüphane sırası
+  const allPickerExercises = useMemo(() => recentFirst([
     ...warmFirst(EX_LIB.map((e) => ({ ...e, exId: e.id, src: 'lib' }))),
     ...(st.custom || []).map((c: any) => ({ id: c.id, exId: c.id, name: c.name, en: '', muscle: c.muscle, eq: 'dg', rest: 90, kind: 'kuvvet', src: 'custom' })),
-  ], [st.custom]);
+  ], lastDoneMap(st.sessions)), [st.custom, st.sessions]);
 
   const pickerFiltered = useMemo(() => {
     const toks = normTr(pickQ).split(/\s+/).filter(Boolean);
@@ -1195,9 +1257,10 @@ export const FreePixelSession: React.FC<Props> = ({
               const plyo = !!(lib && lib.kind === 'plyo');
               const skill = !!(lib && lib.kind === 'beceri');
               const n = it.sets.length;
-              const ton = it.sets.reduce((a: number, x: any) => a + (x.plyo || x.skill || x.warm ? 0 : (Number(x.kg) || 0) * x.reps * mult), 0);
+              const ton = it.sets.reduce((a: number, x: any) => a + (x.plyo || x.skill || x.warm || x.iso ? 0 : (Number(x.kg) || 0) * x.reps * mult), 0);
               const wu = !!(lib && lib.kind === 'isinma');
               const fi = !!(lib && lib.kind === 'dovus');
+              const iso = !!(lib && lib.kind === 'izometrik');
               const tgSets = planned && it.target && !wu ? Number(it.target.sets) || 0 : 0;
               const nWork = it.sets.filter((x: any) => !x.warm).length;
               const sum = wu
@@ -1205,14 +1268,16 @@ export const FreePixelSession: React.FC<Props> = ({
                 : fi
                 ? (tgSets ? t('{d}/{n} raund', { d: n, n: tgSets }) : t('{n} raund', { n })) + (n ? ' · ' + minTxt(it.sets.reduce((a: number, x: any) => a + (Number(x.dur) || 0), 0)) : '')
                 : tgSets
-                ? t('{d}/{n} set', { d: nWork, n: tgSets }) + (n && !plyo && !skill ? ' · ' + num(Math.round(ton)) + ' kg' : '')
+                ? t('{d}/{n} set', { d: nWork, n: tgSets }) + (n && !plyo && !skill && !iso ? ' · ' + num(Math.round(ton)) + ' kg' : '')
                 : !n
                 ? t('set yok')
                 : plyo
                   ? t('{n} set', { n }) + ' · ' + t('{n} temas', { n: it.sets.reduce((a: number, x: any) => a + x.reps, 0) })
                   : skill
                     ? t('{n} set', { n }) + ' · ' + t('{n} deneme', { n: it.sets.reduce((a: number, x: any) => a + x.reps, 0) })
-                    : t('{n} set', { n }) + ' · ' + num(Math.round(ton)) + ' kg';
+                    : iso
+                      ? t('{n} set', { n }) + ' · ' + t('{n} sn', { n: it.sets.reduce((a: number, x: any) => a + (x.warm ? 0 : Number(x.hold) || 0), 0) })
+                      : t('{n} set', { n }) + ' · ' + num(Math.round(ton)) + ' kg';
               const recent = it.sets.slice(-4).reverse();
 
               return (
@@ -1260,6 +1325,8 @@ export const FreePixelSession: React.FC<Props> = ({
                             ? t('{n} dk', { n: x.dur })
                             : x.warm
                             ? t('ISN')
+                            : x.iso
+                            ? isoChip(x)
                             : x.skill
                             ? t('{n}d', { n: x.reps })
                             : x.plyo
@@ -1491,7 +1558,7 @@ export const FreePixelSession: React.FC<Props> = ({
     : tgt ? t('{d}/{n} set', { d: workN, n: tgt.sets }) : t('{n} set', { n: workN });
   const planNote = planned ? (item.memo || noteLabel(item.note) || '') : '';
   const mult = dbMultiplier(item.exId, item.name);
-  const vol = sets.reduce((a: number, x: any) => a + (x.plyo || x.skill || x.warm ? 0 : (Number(x.kg) || 0) * x.reps * mult), 0);
+  const vol = sets.reduce((a: number, x: any) => a + (x.plyo || x.skill || x.warm || x.iso ? 0 : (Number(x.kg) || 0) * x.reps * mult), 0);
   const range = !planned && item.range ? item.range : null;
   const eqNameUpper = upper(itemLib ? eqLabel(itemLib.eq) : t('Özel'));
   const hasNote = !!item.memo;
@@ -1510,7 +1577,7 @@ export const FreePixelSession: React.FC<Props> = ({
   // V34 · kutucukta "SET n · 60 kg" üstte, "8–12 tekrar" altta
   const slotKg = tgt && hasNum(tgt.kg) && Number(tgt.kg) > 0 ? fk(Number(tgt.kg)) + ' kg' : '';
   const slotReps = tgt ? repTxt(tgt.repMin, tgt.repMax) : '';
-  const slotUnit = isPlyoEx ? t('temas') : isSkillEx ? t('deneme') : t('tekrar');
+  const slotUnit = isPlyoEx ? t('temas') : isSkillEx ? t('deneme') : isIsoEx ? t('sn') : t('tekrar');
 
   // Kuvvet / Olimpik hesapları
   // Bant, ekipmanın en düşük değerinden başlar (V33: barbell 20 kg); ek yüksüz yapılabilen harekette 0 = VA.
@@ -1535,7 +1602,7 @@ export const FreePixelSession: React.FC<Props> = ({
   const curSp = PX_SPEED[lvl];
   const rir = curSp.rir;
   // V34 · setin 1RM tahmini her zaman yazılır; güvenilir aralığın dışında ≈ ile ve soluk (gelişime girmez)
-  const e1L = warm ? null : setE1({ kg, reps, rir, rom });
+  const e1L = warm || isIsoEx ? null : setE1({ kg, reps, rir, rom });
   const e1okLive = !!(e1L && e1L.ok);
   const e1Live = e1L ? (e1L.ok ? '' : '≈') + fk(e1L.v) : '—';
 
@@ -1618,6 +1685,8 @@ export const FreePixelSession: React.FC<Props> = ({
                   ? setCount + ' · ' + t('{n} temas', { n: sets.reduce((a: number, x: any) => a + x.reps, 0) })
                   : isSkillEx
                     ? setCount + ' · ' + t('{n} deneme', { n: sets.reduce((a: number, x: any) => a + x.reps, 0) })
+                    : isIsoEx
+                    ? setCount + ' · ' + t('{n} sn', { n: sets.reduce((a: number, x: any) => a + (x.warm ? 0 : Number(x.hold) || 0), 0) })
                     : isWarmupEx
                       ? t('{n} dk', { n: sets.reduce((a: number, x: any) => a + (Number(x.dur) || 0), 0) })
                       : isFightEx
@@ -1649,6 +1718,8 @@ export const FreePixelSession: React.FC<Props> = ({
                     ? t('{n} dk', { n: x.dur })
                     : x.warm
                     ? t('ISN')
+                    : x.iso
+                    ? isoChip(x)
                     : x.skill
                     ? t('{n}d', { n: x.reps }) + (Number(x.hold) > 0 ? '·' + x.hold + 's' : '')
                     : x.plyo
@@ -1671,6 +1742,8 @@ export const FreePixelSession: React.FC<Props> = ({
                     ? t('Isınma seti. Ayrıntı')
                     : x.skill
                     ? t('Set {n}: {x}. Ayrıntı', { n: i + 1, x: skillSetTxt(x) })
+                    : x.iso
+                    ? t('Set {n}: {x}, RPE {rpe}. Ayrıntı için dokun.', { n: i + 1, x: isoChip(x), rpe: rightBadge })
                     : x.plyo
                       ? t('Set {n}: {r} temas. Ayrıntı', { n: i + 1, r: x.reps })
                       : t('Set {n}: {kg} kilo, {r} tekrar, RPE {rpe}. Ayrıntı için dokun.', { n: i + 1, kg: fk(Number(x.kg)), r: x.reps, rpe: rightBadge });
@@ -1709,7 +1782,7 @@ export const FreePixelSession: React.FC<Props> = ({
                       onClick={() => { setSelIdx(i); setConfirmDelSet(false); pixelFx.openSel(fxRef.current); }}
                     >
                       <span className="st-no">{t('SET')} {k + 1}</span>
-                      <span className="nm st-main">{x.skill ? t('{n}d', { n: x.reps }) : x.plyo ? (Number(x.kg) ? '+' + fk(Number(x.kg)) + '×' : '') + t('{n}t', { n: x.reps }) : `${fk(Number(x.kg))}×${x.reps}`}</span>
+                      <span className="nm st-main">{x.iso ? isoChip(x) : x.skill ? t('{n}d', { n: x.reps }) : x.plyo ? (Number(x.kg) ? '+' + fk(Number(x.kg)) + '×' : '') + t('{n}t', { n: x.reps }) : `${fk(Number(x.kg))}×${x.reps}`}</span>
                       <span className="nm st-rpe" style={{ background: x.plyo ? PX_PLYO_Q[x.q || 0].c : x.skill ? PX_SKILL_Q[x.q || 0].c : PX_SPEED_COLORS[x.lvl ?? 1] }}>{x.skill ? PX_SKILL_Q[x.q || 0].k.slice(0, 3) : x.plyo ? (x.q === 0 ? '✓' : x.q === 1 ? '~' : '!') : rpeForSet(x)}</span>
                       {(x.tags && x.tags.length) || x.note ? <i className="st-attr" aria-hidden="true" /> : null}
                     </button>
@@ -1984,7 +2057,55 @@ export const FreePixelSession: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* Tekrar barı */}
+              {/* Tekrar barı (V42: izometrikte süre barı) */}
+              {isIsoEx ? (
+              /* V42 · İzometrik: tekrar yerine süre (sn). 30 kare × 5 sn sürüklenir, −1 / +1 ince ayar. */
+              <div className="px-rep-sec px-hold-sec">
+                <div className="px-rep-head">
+                  <span className="lbl">{t('SÜRE (SN)')}</span>
+                  <span className="px-hold-adj">
+                    <button type="button" id="hold-dec" className="px-sens" aria-label={t('Süre azalt')} onClick={() => { pixelFx.unlock(fxRef.current); setHoldVal(curVals.current.hold - 1); }}>−1</button>
+                    <button type="button" id="hold-inc" className="px-sens" aria-label={t('Süre artır')} onClick={() => { pixelFx.unlock(fxRef.current); setHoldVal(curVals.current.hold + 1); }}>+1</button>
+                  </span>
+                  <span className={'num px-rep-num ' + repPop}>{hold}</span>
+                </div>
+                <div
+                  id={'hold-' + item.id}
+                  className="ctl pxb px-rep-bar"
+                  role="slider"
+                  tabIndex={0}
+                  aria-label={t('Süre (sn)')}
+                  aria-valuemin={1}
+                  aria-valuemax={300}
+                  aria-valuenow={hold}
+                  aria-valuetext={t('{n} saniye', { n: hold })}
+                  onPointerDown={holdDown}
+                  onPointerMove={holdMove}
+                  onPointerUp={holdUp}
+                  onPointerCancel={holdUp}
+                  onLostPointerCapture={holdUp}
+                  onKeyDown={holdKey}
+                >
+                  <div className="px-rep-segs">
+                    {Array.from({ length: HOLD_SEGS }, (_, i) => {
+                      const lit = Math.min(HOLD_SEGS, Math.ceil(hold / HOLD_STEP));
+                      const on = i < lit;
+                      const top = i === lit - 1;
+                      const h = Math.round(14 + (38 * i) / (HOLD_SEGS - 1));
+                      const cls = 'sg' + ((i + 1) % 6 === 0 ? ' five' : '') + (on ? ' on' : '') + (top ? ' top ' + repPop : '');
+                      return <i key={i} className={cls} style={{ height: h }} />;
+                    })}
+                  </div>
+                </div>
+                <div className="px-rep-scale" aria-hidden="true">
+                  {[5, 30, 60, 90, 120, 150].map((v) => (
+                    <span key={v} className={'sc' + (v === hold ? ' cur' : '')} style={{ left: `${((v / HOLD_STEP - 0.5) / HOLD_SEGS) * 100}%` }}>
+                      {v}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              ) : (
               <div className="px-rep-sec">
                 <div className="px-rep-head">
                   <span className="lbl">{t('TEKRAR')}</span>
@@ -2038,11 +2159,13 @@ export const FreePixelSession: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* Son tekrarın hızı; solunda ısınma seti (V33) */}
+              )}
+
+              {/* Son tekrarın hızı; solunda ısınma seti (V33). V42: izometrikte efor (ne kadar yandı) */}
               <div className="px-spd-sec">
                 <div className="px-spd-head">
-                  <span className="lbl">{warm ? t('ISINMA SETİ') : t('SON TEKRARIN HIZI')}</span>
-                  <span className="px-spd-desc" style={{ color: warm ? WARM_Z_COLORS[0] : PX_SPEED_COLORS[lvl] }}>{warm ? t('Kilo, tekrar ve hız hesaplara girmez') : curSp.d}</span>
+                  <span className="lbl">{warm ? t('ISINMA SETİ') : isIsoEx ? t('EFOR') : t('SON TEKRARIN HIZI')}</span>
+                  <span className="px-spd-desc" style={{ color: warm ? WARM_Z_COLORS[0] : PX_SPEED_COLORS[lvl] }}>{warm ? (isIsoEx ? t('Kilo ve süre hesaplara girmez') : t('Kilo, tekrar ve hız hesaplara girmez')) : isIsoEx ? PX_ISO_EFFORT[lvl].d : curSp.d}</span>
                 </div>
                 <div className="px-spd-wrap">
                 <button
@@ -2062,7 +2185,7 @@ export const FreePixelSession: React.FC<Props> = ({
                 <div
                   className="ctl px-spd-row"
                   role="radiogroup"
-                  aria-label={t('Son tekrarın hızı')}
+                  aria-label={isIsoEx ? t('Efor') : t('Son tekrarın hızı')}
                   onPointerDown={lvDown}
                   onPointerMove={lvMove}
                   onPointerUp={lvUp}
@@ -2072,7 +2195,7 @@ export const FreePixelSession: React.FC<Props> = ({
                 >
                   {PX_SPEED.map((sp, i) => {
                     const sel = !warm && i === lvl;
-                    const fillPct = Math.round((1 - sp.vl) * 100);
+                    const fillPct = isIsoEx ? 20 + i * 20 : Math.round((1 - sp.vl) * 100);
                     return (
                       <button
                         key={i}
@@ -2085,7 +2208,7 @@ export const FreePixelSession: React.FC<Props> = ({
                         style={{ border: 0, padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' }}
                         onClick={() => { pixelFx.unlock(fxRef.current); setLvlVal(i); }}
                       >
-                        <span className="sbl">{sp.k}</span>
+                        <span className="sbl">{isIsoEx ? PX_ISO_EFFORT[i].k : sp.k}</span>
                         <span className="sbw"><i className="sbf" style={{ height: fillPct + '%', background: PX_SPEED_COLORS[i] }} /></span>
                       </button>
                     );
@@ -2101,7 +2224,23 @@ export const FreePixelSession: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* RPE · 1RM · ROM (V34: RIR yazılmaz, RPE aynı bilgiyi verir) */}
+              {/* RPE · 1RM · ROM (V34: RIR yazılmaz, RPE aynı bilgiyi verir). V42: izometrikte RPE · TUTUŞ · TOPLAM */}
+              {isIsoEx ? (
+              <div className="px-ro-grid three">
+                <div className="ro">
+                  <span className="ro-k">RPE</span>
+                  <span className="nm ro-v" style={{ color: warm ? 'var(--mt)' : 'var(--tx)' }}>{warm ? '–' : rir >= 5 ? '≤6' : String(10 - rir)}</span>
+                </div>
+                <div className="ro">
+                  <span className="ro-k">{t('TUTUŞ')}</span>
+                  <span className={'nm ro-v ' + kgPop} style={{ color: 'var(--gold)' }}>{isoChip({ kg, hold })}</span>
+                </div>
+                <div className="ro">
+                  <span className="ro-k">{t('TOPLAM')}</span>
+                  <span className="nm ro-v">{t('{n}sn', { n: sets.reduce((a: number, x: any) => a + (x.warm ? 0 : Number(x.hold) || 0), 0) })}</span>
+                </div>
+              </div>
+              ) : (
               <div className="px-ro-grid three">
                 <div className="ro">
                   <span className="ro-k">RPE</span>
@@ -2138,6 +2277,7 @@ export const FreePixelSession: React.FC<Props> = ({
                   </span>
                 </div>
               </div>
+              )}
             </React.Fragment>
           )}
 

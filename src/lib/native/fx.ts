@@ -196,9 +196,18 @@ class PixelFxEngine {
     this.buzz(fx, 10);
   }
 
-  chime(fx: FxSettings) {
-    [784, 988, 1175].forEach((f, i) => this.blip(fx, f, 0.12, 'square', 0.05, i * 0.12));
+  // V42 · bildirim seslerinin uygulama içi karşılıkları (scripts/pixel-sound.py ile aynı notalar): kısa ve birbirinden ayrı.
+  /** Dinlenme bitti: "ti-ding" (C6 → G6), 0,13 sn. */
+  restDone(fx: FxSettings) {
+    this.blip(fx, 1047, 0.035, 'square', 0.05);
+    this.blip(fx, 1568, 0.09, 'square', 0.05, 0.035);
     this.buzz(fx, [30, 60, 30]);
+  }
+
+  /** Uyarı (unutulan idman): aşağı inen iki nota (A5 → E5), 0,17 sn. */
+  idleAlert(fx: FxSettings) {
+    this.blip(fx, 880, 0.06, 'square', 0.05);
+    this.blip(fx, 659, 0.09, 'square', 0.05, 0.08);
   }
 }
 

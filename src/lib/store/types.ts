@@ -61,6 +61,9 @@ export interface RecordedSet {
   z?: number;
   /** V39 · dövüş raundu (boks, güreş, kondisyon): zor sete, tonaja, 1RM'ye girmez; yorgunluğa seans-RPE ile girer (rir 9). */
   fight?: boolean;
+  /** V42 · izometrik tutuş: kilo (`kg`) × süre (`hold`, sn), `reps` 1; efor (lvl → rir) ne kadar yandığı. Zor sete sayılır,
+   *  tonaja ve 1RM'ye girmez. */
+  iso?: boolean;
 }
 
 export interface FxSettings {

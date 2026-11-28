@@ -101,7 +101,7 @@ export const V39_ROWS: Row[] = [
 
   /* ---------- BEL / ARKA ZİNCİR ---------- */
   ['tek-bacak-back-ext', 'Tek bacak back extension', 'Single-leg back extension', 'B', 'KA,H', 'bw', 1, 'u'],
-  ['izometrik-back-ext', '45° back extension tutuşu (izometrik)', 'Isometric back extension hold', 'B', 'KA,H', 'bw', 1, 'd'],
+  ['izometrik-back-ext', '45° back extension tutuşu (izometrik)', 'Isometric back extension hold', 'B', 'KA,H', 'bw', 1, 'd', { k: 's' }],
   ['bant-good-morning', 'Band good morning', 'Band good morning', 'H', 'B,KA', 'bd', 1, 'u'],
   ['ssb-good-morning', 'Safety bar good morning', 'Safety bar good morning', 'H', 'B,KA', 'sb', 3, 'a'],
   ['kb-deadlift', 'Kettlebell deadlift', 'Kettlebell deadlift', 'KA', 'H,Q,B', 'kb', 2, 'a'],
@@ -149,12 +149,11 @@ export const V39_ROWS: Row[] = [
   ['hamstring-walkout', 'Hamstring walkout (köprüde yürüme)', 'Hamstring walkout', 'H', 'KA', 'bw', 1, 'o'],
   ['kablo-rdl', 'Kablo RDL', 'Cable Romanian deadlift', 'H', 'KA', 'cb', 1, 'a'],
   ['bant-rdl', 'Band RDL', 'Band Romanian deadlift', 'H', 'KA', 'bd', 1, 'u', { r: 60 }],
-  ['izometrik-hamstring-kopru', 'İzometrik hamstring köprüsü', 'Isometric hamstring bridge hold', 'H', 'KA', 'bw', 1, 'd'],
-
+  ['izometrik-hamstring-kopru', 'İzometrik hamstring köprüsü', 'Isometric hamstring bridge hold', 'H', 'KA', 'bw', 1, 'd', { k: 's' }],
   /* ---------- ADDUKTOR ---------- */
   ['yan-yatarak-adduksiyon', 'Yan yatarak bacak içe kaldırma', 'Side-lying hip adduction', 'AD', '', 'bw', 1, 'u'],
-  ['top-sikistirma', 'Topu dizlerle sıkıştırma (izometrik)', 'Adductor ball squeeze', 'AD', '', 'dg', 1, 'd'],
-  ['kisa-copenhagen', 'Kısa kollu Copenhagen plank (diz destekli)', 'Short-lever Copenhagen plank', 'AD', 'K', 'bw', 1, 'd'],
+  ['top-sikistirma', 'Topu dizlerle sıkıştırma (izometrik)', 'Adductor ball squeeze', 'AD', '', 'dg', 1, 'd', { k: 's' }],
+  ['kisa-copenhagen', 'Kısa kollu Copenhagen plank (diz destekli)', 'Short-lever Copenhagen plank', 'AD', 'K', 'bw', 1, 'd', { k: 's' }],
   ['adduktor-slide', 'Kaydırakla yana açılma (adduktor slide)', 'Lateral slider adductor', 'AD', 'Q', 'bw', 1, 'a'],
   ['kb-sumo-deadlift', 'Kettlebell sumo deadlift', 'Kettlebell sumo deadlift', 'AD', 'KA,Q', 'kb', 2, 'a'],
 
@@ -198,12 +197,11 @@ export const V39_ROWS: Row[] = [
   ['pronasyon-supinasyon', 'Çekiçle pronasyon / supinasyon', 'Hammer pronation and supination', 'OK', '', 'dg', 1, 'd'],
   ['parmak-curl', 'Barbell parmak curl', 'Barbell finger curl', 'OK', '', 'bb', 1, 'd'],
   ['el-yayi', 'El yayı sıkma (gripper)', 'Hand gripper', 'OK', '', 'dg', 1, 'd'],
-  ['havluda-asili', 'Havluda asılı durma', 'Towel hang', 'OK', 'S', 'bw', 1, 'd'],
-  ['kalin-tutus', 'Kalın tutuşla statik tutuş (fat grip)', 'Fat grip hold', 'OK', '', 'dg', 1, 'd'],
+  ['havluda-asili', 'Havluda asılı durma', 'Towel hang', 'OK', 'S', 'bw', 1, 'd', { k: 's' }],
+  ['kalin-tutus', 'Kalın tutuşla statik tutuş (fat grip)', 'Fat grip hold', 'OK', '', 'dg', 1, 'd', { k: 's' }],
   ['hub-lift', 'Plaka göbek kaldırma (hub lift)', 'Hub lift', 'OK', '', 'pl', 1, 'd'],
   ['bant-parmak-acma', 'Band parmak açma (ekstansör)', 'Band finger extension', 'OK', '', 'bd', 1, 'u'],
-  ['tek-el-asili', 'Tek el asılı durma', 'One-arm dead hang', 'OK', 'S', 'bw', 1, 'd'],
-
+  ['tek-el-asili', 'Tek el asılı durma', 'One-arm dead hang', 'OK', 'S', 'bw', 1, 'd', { k: 's' }],
   /* ---------- KARIN ---------- */
   ['karin-vakumu', 'Karın vakumu (stomach vacuum)', 'Stomach vacuum', 'K', '', 'bw', 1, 'd'],
   ['yan-plank-kalca', 'Yan plankta kalça indirme', 'Side plank hip dip', 'K', 'KA', 'bw', 1, 'd'],
@@ -231,7 +229,7 @@ export const V39_ROWS: Row[] = [
 
   /* ---------- BOYUN ---------- */
   ['cene-ice', 'Çene içe (chin tuck)', 'Chin tuck', 'BO', '', 'bw', 1, 'd'],
-  ['izometrik-boyun', 'El direnciyle izometrik boyun (4 yön)', 'Manual isometric neck (4-way)', 'BO', '', 'bw', 1, 'd'],
+  ['izometrik-boyun', 'El direnciyle izometrik boyun (4 yön)', 'Manual isometric neck (4-way)', 'BO', '', 'bw', 1, 'd', { k: 's' }],
   ['direncli-boyun-rotasyon', 'Dirençli boyun rotasyonu', 'Resisted neck rotation', 'BO', '', 'bd', 1, 'd'],
   ['dort-ayak-boyun', 'Dört ayakta boyun ekstansiyonu', 'Quadruped neck extension', 'BO', 'T', 'bw', 1, 'd'],
   ['onden-kopru', 'Güreşçi köprüsü (ön)', 'Wrestler front bridge', 'BO', 'T,K', 'bw', 1, 'd'],

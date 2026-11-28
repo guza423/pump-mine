@@ -337,6 +337,20 @@ async function flow(viewport, scale = 1, tablet = false, safeArea = false) {
     await check(page, label, screen, { session: true, rest: true });
     await page.getByRole('button', { name: 'GEÇ' }).click();
     await page.getByRole('button', { name: 'Geri: antrenman listesi' }).click();
+    // V42 · izometrik: süre barı (−1 / +1), efor basamakları, RPE · TUTUŞ · TOPLAM
+    await page.locator('#fx-add').click();
+    await page.locator('#ex-search').fill('izometrik curl supine');
+    await page.locator('.pk').filter({ hasText: 'izometrik curl' }).first().click();
+    await page.locator('#pick-add').click();
+    await page.locator('.card-main').nth(5).click();
+    await page.locator('#hold-inc').waitFor();
+    await page.locator('#speed-3').click();
+    screen = 'seans-izometrik';
+    await check(page, label, screen, { session: true });
+    await page.locator('#log-set').click();
+    await page.locator('#rest-big').waitFor();
+    await page.getByRole('button', { name: 'GEÇ' }).click();
+    await page.getByRole('button', { name: 'Geri: antrenman listesi' }).click();
     // İDMANI BİTİR yarım saniye basılı tutulur (HoldButton)
     const fb = await page.locator('#finish-btn').boundingBox();
     await page.mouse.move(fb.x + fb.width / 2, fb.y + fb.height / 2);

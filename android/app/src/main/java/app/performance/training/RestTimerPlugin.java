@@ -30,14 +30,23 @@ public class RestTimerPlugin extends Plugin {
     static final String PREFS = "rest-timer";
     static final String RUNNING_CHANNEL = "rest-running";
     // V37: sesli kanallar 8-bit OUTMOVE sesiyle yeni kimlik aldı (Android kanal sesini sonradan değiştirmez); eskiler silinir.
-    static final String DONE_CHANNEL = "rest-done-px";
+    // V42: her olaya kısa ve ayrı ses; kanallar yeniden yeni kimlik aldı (-8b), V37'nin -px kanalları silinir.
+    static final String DONE_CHANNEL = "rest-done-8b";
     static final long[] VIBRATION = { 0, 350, 150, 350 };
-    static final String[] OLD_CHANNELS = { "rest-done", "workout-idle", "plan-reminder" };
+    static final String[] OLD_CHANNELS = { "rest-done", "workout-idle", "plan-reminder", "rest-done-px", "workout-idle-px", "plan-reminder-px", "workout-back-px" };
 
-    // V37 · OUTMOVE bildirim sesi (res/raw/outmove_ping.wav, scripts/pixel-sound.py): kare dalga, tam genlik.
-    static Uri pixelSound(Context context) {
-        return Uri.parse("android.resource://" + context.getPackageName() + "/" + R.raw.outmove_ping);
+    // V42 · OUTMOVE bildirim sesleri (res/raw, scripts/pixel-sound.py): kısa kare dalga, olay başına ayrı ses.
+    static Uri sound(Context context, int raw) {
+        return Uri.parse("android.resource://" + context.getPackageName() + "/" + raw);
     }
+    /** Dinlenme bitti: "ti-ding". */
+    static Uri restSound(Context context) { return sound(context, R.raw.outmove_rest); }
+    /** Uyarı (unutulan idman): aşağı inen iki nota. */
+    static Uri alertSound(Context context) { return sound(context, R.raw.outmove_alert); }
+    /** Telefona dön: çift tiz bip. */
+    static Uri backSound(Context context) { return sound(context, R.raw.outmove_back); }
+    /** Plan hatırlatması: tek ding. */
+    static Uri remindSound(Context context) { return sound(context, R.raw.outmove_remind); }
     static AudioAttributes soundAttrs() {
         return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
@@ -89,7 +98,7 @@ public class RestTimerPlugin extends Plugin {
         }
         if (existingDone == null) {
             NotificationChannel done = new NotificationChannel(DONE_CHANNEL, doneName != null ? doneName : "Rest finished", NotificationManager.IMPORTANCE_HIGH);
-            done.setSound(pixelSound(context), soundAttrs());
+            done.setSound(restSound(context), soundAttrs());
             done.enableVibration(true);
             done.setVibrationPattern(VIBRATION);
             done.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
@@ -174,7 +183,7 @@ public class RestTimerPlugin extends Plugin {
     static final int IDLE_ASK_ID = 4105;
     static final int IDLE_END_ID = 4106;
     static final String IDLE_PREFS = "idle-watch";
-    static final String IDLE_CHANNEL = "workout-idle-px";
+    static final String IDLE_CHANNEL = "workout-idle-8b";
     static final long[] IDLE_VIBRATION = { 0, 500, 200, 500, 200, 500 };
 
     static void createIdleChannel(Context context, String name) {
@@ -187,7 +196,7 @@ public class RestTimerPlugin extends Plugin {
             return;
         }
         NotificationChannel idle = new NotificationChannel(IDLE_CHANNEL, name != null ? name : "Workout check", NotificationManager.IMPORTANCE_HIGH);
-        idle.setSound(pixelSound(context), soundAttrs());
+        idle.setSound(alertSound(context), soundAttrs());
         idle.enableVibration(true);
         idle.setVibrationPattern(IDLE_VIBRATION);
         idle.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
@@ -265,7 +274,7 @@ public class RestTimerPlugin extends Plugin {
     static final int REMIND_BASE = 4300;
     static final int REMIND_MAX = 30;
     static final String REMIND_PREFS = "plan-remind";
-    static final String REMIND_CHANNEL = "plan-reminder-px";
+    static final String REMIND_CHANNEL = "plan-reminder-8b";
 
     static void createRemindChannel(Context context, String name) {
         if (Build.VERSION.SDK_INT < 26) return;
@@ -277,7 +286,7 @@ public class RestTimerPlugin extends Plugin {
             return;
         }
         NotificationChannel ch = new NotificationChannel(REMIND_CHANNEL, name != null ? name : "Workout reminders", NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setSound(pixelSound(context), soundAttrs());
+        ch.setSound(remindSound(context), soundAttrs());
         ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         manager.createNotificationChannel(ch);
     }

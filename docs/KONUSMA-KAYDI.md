@@ -886,3 +886,15 @@ Kütüphaneyi büyütelim hadi"
 
 **Kullanıcı:** (ekran görüntüsü: Play Console › "Google Play ile korunanlar", OUTMOVE iyi koruma; Otomatik koruma 1/1, Play Integrity API 0/7, Play Store koruması 6/7, Faturalandırma 0/4)
 **Cevap:** Yanlış yer (Claude'un tarifi hatalıydı): kalkan simgesi uygulama koruması, burada yapılacak bir şey yok. Uygulama içeriği, kalkanın hemen üstündeki belge simgesinde (Politika ve programlar › Uygulama içeriği); bulunamazsa Kontrol paneli'nde aşağıdaki kurulum görevleri.
+
+### 2026-11-28 · Claude (claude.ai, PERFORMANCE projesi · Claude Code) · V42
+**Kullanıcı:** "Şimdi eklenmesi gereken bazı şeyler var. Hemen ben sessizce söyleyeyim. Bildirim sesimiz çok güzel de çok uzun böyle 3-4 hece sürüyor. Yani böyle tık bildirim sesi böyle ding yani çok hızlı bitsin yani anladın mı? Şu anki bildirim sesinin bir saniye hani ilk duyumu olsun. Ve uyarma sesi ayrı bir pik hani sonuçta 8 bit gibi gelecek ya. Uyarma sesi ayrı. Normal işte telefona bak demesi için ayrı ses. Setin süresi bitince ayrı ses. Ve işte bu yani ses birbirinden ayrı. Her çıkan ses birbirinden ayrı olsun. Dediğim gibi de yani o ses çok uzun. Onu kısaltalım, bayağı kısaltalım. Onun dışında başka izometrik egzersizleri de ekleyelim kütüphaneye. İzometrikler diye. Çünkü şey yapıyorum. Smith Machine'de static curl, supinated, pronated curl duruyorum. Bunları eklemem gerekiyor. Bunları eklerken de tabii süre yani bunun performansını süreyle ölçüyoruz ya izometriklerin. Süreyle ölçelim ve kilo. Süre ve kilo bu kadar. Başka bir şey olmasın. Efor zaten altta belli. Efor'da işte ne kadar ağrıdı işte gibi. O kadar olsun. Yani son bar hızlı değil çünkü bar hareket etmiyor izometrik olduğu için. İzometrikleri ekleyelim. Başka bir de şu mesela son kullanmış olduğum egzersizler hep en öne çıksın. Yani mesela diyelim barbell bench press yaptım geçen haftada. O yukarılarda olsun. Yani o hızlıca ulaşabileyim tekrardan yapacağım belli ki onu. Öyle. Yani geçmiş tarafına da önce yaptığımız egzersizler en yukarıya çıksın. Ondan sonra yani sıralı. Herkes için en son olsun tabii ki. Onun dışında şu an için çok güzel. Bir şeyler eklemeye gerek yok. Tamamdır."
+**Yapılan:**
+- **V42** (`docs/gorevler/V42-kisa-sesler-izometrik-son-yapilanlar.md`).
+- **Sesler:** dört ayrı kısa 8-bit ses: dinlenme bitti "ti-ding" 0,13 sn, uyarı aşağı inen iki nota, telefona dön çift bip, plan hatırlatması tek ding. Sesli kanallar yeni `-8b` kimliği aldı, eskiler silinir. Uygulama içi karşılıklar da kısa.
+- **İzometrik:** yeni tür ve 16 hareket (Smith izometrik curl supine ve pronasyon dahil); plank, duvar oturuşu, dead hang gibi tutuşlar da bu türe taşındı.
+  - Set ekranı: KİLO + SÜRE (sn) + EFOR (ne kadar yandı). Tekrar, son tekrar hızı, 1RM ve ROM yok.
+  - Zor sete sayılır, tonaja ve 1RM'ye girmez.
+  - Gelişimde en ağır ve en uzun tutuş; planda süre aralığı.
+- **Son yapılanlar:** oturum seçicisi, plan editörü ve Lab › Hareketler'de daha önce yapılan hareketler son yapılandan eskiye en üstte, sonra normal sıra.
+- Commit: `COMMIT`. Kontroller: `npm test` (201), lint, `tsc -b`, build, `test:layout` geçti.

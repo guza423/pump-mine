@@ -29,7 +29,7 @@ final class FocusGuard {
     static final long TOUCH_EVERY_MS = 5000L;
     static final int BACK_ID = 4110;
     static final int BUZZ_ID = 4111;
-    static final String BACK_CHANNEL = "workout-back-px";
+    static final String BACK_CHANNEL = "workout-back-8b";
     static final String BUZZ_CHANNEL = "workout-end-buzz";
     static final String EXTRA_BACK = "outmove.focusBack";
     static final long[] BACK_VIBRATION = { 0, 250, 120, 250 };
@@ -175,7 +175,7 @@ final class FocusGuard {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(RestTimerPlugin.openApp(c));
         if (Build.VERSION.SDK_INT >= 26) n.setTimeoutAfter(opened ? 30 * 1000L : BACK_MS);
-        else n.setSound(RestTimerPlugin.pixelSound(c)).setVibrate(BACK_VIBRATION);
+        else n.setSound(RestTimerPlugin.backSound(c)).setVibrate(BACK_VIBRATION);
         try { m.notify(BACK_ID, n.build()); } catch (SecurityException denied) { /* bildirim izni yok */ }
     }
 
@@ -209,10 +209,11 @@ final class FocusGuard {
     static void createChannels(Context c, String backName, String endName) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager m = c.getSystemService(NotificationManager.class);
+        RestTimerPlugin.dropOldChannels(m);
         NotificationChannel back = m.getNotificationChannel(BACK_CHANNEL);
         if (back == null) {
             back = new NotificationChannel(BACK_CHANNEL, backName != null ? backName : "Back to workout", NotificationManager.IMPORTANCE_HIGH);
-            back.setSound(RestTimerPlugin.pixelSound(c), RestTimerPlugin.soundAttrs());
+            back.setSound(RestTimerPlugin.backSound(c), RestTimerPlugin.soundAttrs());
             back.enableVibration(true);
             back.setVibrationPattern(BACK_VIBRATION);
             back.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);

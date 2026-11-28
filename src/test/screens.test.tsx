@@ -271,10 +271,11 @@ describe('ana ekran akışları', () => {
     fireEvent.click(within(container.querySelector('.wd-pick')).getByRole('button', { name: 'Pzt' }));
     click('#add-item');
     const picker = await screen.findByRole('dialog', { name: 'Hareket ekle' });
-    // V33 · antrenman öncesi ısınma listenin başında; ilk kuvvet hareketi ikinci sırada
-    expect(picker.querySelectorAll('.exr-n')[0].textContent).toBe('Antrenman öncesi ısınma');
-    const exName = picker.querySelectorAll('.exr-n')[1].textContent;
-    fireEvent.click(picker.querySelectorAll('.exr-main')[1]);
+    // V42 · daha önce yapılan hareket (geçmişteki düz bench) en üstte; ardından antrenman öncesi ısınma (V33)
+    expect(picker.querySelectorAll('.exr-n')[0].textContent).toBe('Düz bench press');
+    expect(picker.querySelectorAll('.exr-n')[1].textContent).toBe('Antrenman öncesi ısınma');
+    const exName = picker.querySelectorAll('.exr-n')[2].textContent;
+    fireEvent.click(picker.querySelectorAll('.exr-main')[2]);
     // Hareket seçilince ayar penceresi kendiliğinden açılır; sayılar sürüklemeli, not hazır seçeneklerden
     const itemSheet = await screen.findByRole('dialog', { name: exName });
     const setSlider = within(itemSheet).getByRole('slider', { name: 'Set' });
@@ -1213,5 +1214,40 @@ describe('ana ekran akışları', () => {
     const s = (await db.sessions.toArray())[0];
     expect(s).toMatchObject({ backfill: true, dayId: 'd-eski', programId: 'p-eski', status: 'active' });
     expect(dateKey(new Date(s.startedAt))).toBe(key);
+  });
+  it('V42 · izometrik: süre + kilo + efor girilir; 1RM, tekrar ve hız yok; set kg×sn olarak kaydolur', async () => {
+    const { container } = render(<App />);
+    const click = selector => fireEvent.click(container.querySelector(selector));
+    await waitFor(() => expect(container.querySelector('.skeleton')).toBeNull());
+    click('#tab-antrenman');
+    click('#free-session');
+    await waitFor(() => expect(container.querySelector('#ses-add-first')).toBeTruthy());
+    click('#ses-add-first');
+    fireEvent.change(container.querySelector('#ex-search'), { target: { value: 'izometrik curl supine' } });
+    expect(container.querySelector('.pk').textContent).toContain('Smith makinede izometrik curl (supine)');
+    fireEvent.click(container.querySelector('.pk'));
+    click('#pick-add');
+    await waitFor(() => expect(container.querySelector('.card-main')).toBeTruthy());
+    fireEvent.click(container.querySelector('.card-main'));
+    await waitFor(() => expect(container.querySelector('#log-set')).toBeTruthy());
+    expect(screen.getByText('SÜRE (SN)')).toBeTruthy();
+    expect(screen.getByText('EFOR')).toBeTruthy();
+    expect(screen.queryByText('SON TEKRARIN HIZI')).toBeNull();
+    expect(screen.queryByText('TEKRAR')).toBeNull();
+    expect([...container.querySelectorAll('.ro-k')].map((x) => x.textContent)).toEqual(['RPE', 'TUTUŞ', 'TOPLAM']);
+    expect(container.querySelector('.px-rep-num').textContent).toBe('30');
+    click('#hold-inc');
+    click('#hold-inc');
+    click('#hold-dec');
+    expect(container.querySelector('.px-rep-num').textContent).toBe('31');
+    click('#speed-3');
+    expect(screen.getByText('Çok yandı · birkaç saniye kaldı')).toBeTruthy();
+    click('#log-set');
+    let s;
+    await waitFor(async () => { s = (await db.sessions.toArray())[0]; expect(s.items[0].sets).toHaveLength(1); });
+    expect(s.items[0].sets[0]).toMatchObject({ iso: true, reps: 1, hold: 31, lvl: 3, rir: 1 });
+    expect(container.querySelector('.st .st-main').textContent).toContain('31sn');
+    expect(container.querySelector('.px-sets-sum').textContent).toContain('31 sn');
+    expect(container.querySelector('.px-sets-sum').textContent).not.toContain('tonaj');
   });
 });
