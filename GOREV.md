@@ -6,7 +6,7 @@ Hangi AI olursa olsun: önce `git pull --rebase origin main`, sonra `AGENTS.md`'
 Şu an bekleyen kod görevi yok. Play Store hazırlığı (V27) bitti; kalan adımlar kullanıcıda (`docs/PROJE.md` › Açık işler › Play Store). Dil geçişi (V21–V25) ve çok dil hazırlığı (V26) bitti; yeni dil eklemek için `AGENTS.md` › Dil › "Yeni dil ekleme".
 
 ## Tamamlanan
-- [V42 · Kısa ve ayrı bildirim sesleri, izometrik hareketler (kilo × süre), son yapılanlar listenin başında](docs/gorevler/V42-kisa-sesler-izometrik-son-yapilanlar.md): 2026-11-28 · `COMMIT` · Claude doğrudan
+- [V42 · Kısa ve ayrı bildirim sesleri, izometrik hareketler (kilo × süre), son yapılanlar listenin başında](docs/gorevler/V42-kisa-sesler-izometrik-son-yapilanlar.md): 2026-11-28 · `fc0a8d7` · Claude doğrudan
 - [V41 · Takvimden geçmiş güne antrenman kaydı (plansız ya da kaçırılan plan), dinlenmesiz](docs/gorevler/V41-gecmis-gune-antrenman-kaydi.md): 2026-11-27 · `40bfcd4` · Claude doğrudan
 - [V40 · Geçişte ekran ortasındaki çizgiler ve dokunma vurgusu](docs/gorevler/V40-gecis-cizgileri-dokunma-vurgusu.md): 2026-11-26 · `e94080e` · Claude doğrudan
 - [V39 · Kütüphane 782 hareket (VG/fitness, halter drilleri, pliometrik, boks, güreş), dövüş türü (raund × süre + yoğunluk), ayrıntılı kaslar (iki katman, 52 kas)](docs/gorevler/V39-kutuphane-genisletme-dovus-ayrintili-kas.md): 2026-11-26 · `958014c` · Claude doğrudan

@@ -897,4 +897,4 @@ Kütüphaneyi büyütelim hadi"
   - Zor sete sayılır, tonaja ve 1RM'ye girmez.
   - Gelişimde en ağır ve en uzun tutuş; planda süre aralığı.
 - **Son yapılanlar:** oturum seçicisi, plan editörü ve Lab › Hareketler'de daha önce yapılan hareketler son yapılandan eskiye en üstte, sonra normal sıra.
-- Commit: `COMMIT`. Kontroller: `npm test` (201), lint, `tsc -b`, build, `test:layout` geçti.
+- Commit: `fc0a8d7`. Kontroller: `npm test` (201), lint, `tsc -b`, build, `test:layout` geçti.
