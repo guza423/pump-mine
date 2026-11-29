@@ -6,7 +6,7 @@ Hangi AI olursa olsun: önce `git pull --rebase origin main`, sonra `AGENTS.md`'
 Şu an bekleyen kod görevi yok. Play Store hazırlığı (V27) bitti; kalan adımlar kullanıcıda (`docs/PROJE.md` › Açık işler › Play Store). Dil geçişi (V21–V25) ve çok dil hazırlığı (V26) bitti; yeni dil eklemek için `AGENTS.md` › Dil › "Yeni dil ekleme".
 
 ## Tamamlanan
-- [V45 · Kas haritası: kullanıcının kendi görseli, tıklanabilir, hafif piksel](docs/gorevler/V45-kas-haritasi-kullanici-gorseli.md): 2026-11-29 · `COMMIT` · Claude doğrudan
+- [V45 · Kas haritası: kullanıcının kendi görseli, tıklanabilir, hafif piksel](docs/gorevler/V45-kas-haritasi-kullanici-gorseli.md): 2026-11-29 · `9a6b49a` · Claude doğrudan
 - [V44 · Kas haritası: düz önden / arkadan figür, hafif piksel](docs/gorevler/V44-kas-haritasi-duz-stil.md): 2026-11-29 · `d40f2ab` · Claude doğrudan
 - [V43 · Lab › Kaslar: 2D piksel figürle kas seçip hareket bulma](docs/gorevler/V43-kaslar-sekmesi-piksel-figur.md): 2026-11-29 · `14bced4` · Claude doğrudan
 - [V42 · Kısa ve ayrı bildirim sesleri, izometrik hareketler (kilo × süre), son yapılanlar listenin başında](docs/gorevler/V42-kisa-sesler-izometrik-son-yapilanlar.md): 2026-11-28 · `fc0a8d7` · Claude doğrudan

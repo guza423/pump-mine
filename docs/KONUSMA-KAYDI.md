@@ -962,4 +962,4 @@ Kullanıcının seçimi bekleniyor.
 - **V45** (`docs/gorevler/V45-kas-haritasi-kullanici-gorseli.md`): Kaslar sekmesindeki figür artık kullanıcının görseli (`reference/kas-haritasi.png`).
   - `scripts/body-map.py` görseldeki her kası ayrıntılı kas koduna bağlar; hafif piksel (2 × 2 piksel bir hücre, 122 × 267).
   - Kaslara dokunarak seçim aynı; seçili kas altın sarısı. Figür biraz büyüdü.
-- Commit: `COMMIT`. Kontroller: `npm test` (206), lint, `tsc -b`, build, `test:layout` geçti.
+- Commit: `9a6b49a`. Kontroller: `npm test` (206), lint, `tsc -b`, build, `test:layout` geçti.
