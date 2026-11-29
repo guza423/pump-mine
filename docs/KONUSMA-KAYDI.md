@@ -923,3 +923,11 @@ Dokunarak birden çok kas seçilir (19 grup ve V39 ayrıntıları: üst göğüs
   - **B · Yumuşak piksel:** A'nın 3 px piksellenmiş hali.
   - **C · Cel / çizgi film:** kalın kontur, iki tonlu sert gölge.
 - Açık soru: "yazılar ekranda yok" ne demek? Tahmin: figür ekranı kaplıyor, dokununca kasın adı ve hareketler figürün altında kalıyor, görünmüyor. Konseptlerde seçili kasın adı figürün yanında etiket olarak duruyor.
+
+**Kullanıcı:** (referans görsel: önden ve arkadan 3/4 dönük kas anatomisi; stok illüstrasyon, yalnız açı için) "şu resimdeki açıyla dursa bizim adamda peki. pixel art hali ama tabiki. ama fazla değil şuanki pixel art dozu iyi."
+**Yapılan:**
+- Kendi figürümüz yeniden çizildi; referans kopyalanmadı, yalnız açısı alındı. Konsept D tuvalin ikinci satırında:
+  - **D · 3/4 açı · piksel:** yaklaşık 40° dönük. Her parça bir silindir (gövde, baş, deltoid, kol, bacak) üstünde düşünülüp yüzey çizgileri uzak tarafa kaydırıldı, uzak kol ve bacak geride kaldı, baş dönük ve kulak var, ayaklar baktığı yöne.
+  - Piksel: B ile aynı doz (3 px), sınırlı palet ve kalın kontur.
+  - Yanında karşılaştırma için pikselsiz hali var.
+- Çizim betiği şimdilik repoda değil; konsept onaylanınca `scripts/body-map.py` yerine geçecek.
