@@ -1268,10 +1268,11 @@ describe('ana ekran akışları', () => {
     expect(container.querySelector('#ksex-egimli-bench').textContent).toContain('Üst göğüs (klaviküler) 1');
     expect(container.querySelector('.ks-svg path[data-code="GU"]')).toBeNull(); // arkadan üst göğüs görünmez
     click('#ks-front');
-    const gu = [...container.querySelectorAll('.ks-svg path[data-code="GU"]')].map((p) => p.getAttribute('fill'));
-    expect(gu.length).toBeGreaterThan(0);
-    expect(gu.every((f) => ['#e8a33a', '#ffd166', '#6b3f0c'].includes(f))).toBe(true);
-    expect([...container.querySelectorAll('.ks-svg path[data-code="RA"]')].every((p) => !['#e8a33a', '#ffd166', '#6b3f0c'].includes(p.getAttribute('fill')))).toBe(true);
+    // V44 · seçili kasın gövdesi ve ışığı altın; kas arası çizgiler deri renginde kalır
+    const fill = (code) => [...container.querySelectorAll(`.ks-svg path[data-code="${code}"]`)].filter((p) => ['0', '1'].includes(p.getAttribute('data-tone'))).map((p) => p.getAttribute('fill'));
+    expect(fill('GU').length).toBeGreaterThan(0);
+    expect(fill('GU').every((f) => ['#f2b33d', '#ffd166'].includes(f))).toBe(true);
+    expect(fill('RA').every((f) => !['#f2b33d', '#ffd166'].includes(f))).toBe(true);
     click('#ks-deep-PM');
     expect(container.querySelector('#ks-m-PM').getAttribute('aria-pressed')).toBe('true');
     click('#ksex-egimli-bench');

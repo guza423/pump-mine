@@ -446,11 +446,13 @@ async function flow(viewport, scale = 1, tablet = false, safeArea = false) {
     await check(page, label, screen);
     const ksb = await page.locator('.ks-svg').boundingBox();
     const guCell = await page.evaluate(() => {
-      const p = document.querySelector('.ks-svg path[data-code="GU"]');
-      const m = p && /M(\d+) (\d+)h(\d+)/.exec(p.getAttribute('d'));
-      return m ? [Number(m[1]) + Number(m[3]) / 2, Number(m[2]) + 0.5] : null;
+      const svg = document.querySelector('.ks-svg');
+      const [, , w, h] = svg.getAttribute('viewBox').split(' ').map(Number);
+      const p = svg.querySelector('path[data-code="GU"][data-tone="0"]');
+      const m = p && /M(-?[\d.]+) (-?[\d.]+)h([\d.]+)/.exec(p.getAttribute('d'));
+      return m ? [(Number(m[1]) + Number(m[3]) / 2) / w, (Number(m[2]) + 0.5) / h] : null;
     });
-    if (guCell) await page.mouse.click(ksb.x + (guCell[0] / 60) * ksb.width, ksb.y + (guCell[1] / 130) * ksb.height);
+    if (guCell) await page.mouse.click(ksb.x + guCell[0] * ksb.width, ksb.y + guCell[1] * ksb.height);
     await page.locator('.ks-sel').waitFor();
     await page.locator('#ks-all').click();
     await page.locator('#ks-m-ODO').click();

@@ -1,4 +1,5 @@
-/* V43 · Kaslar sekmesi: piksel figürün hücreleri ve seçilen kaslara göre hareket listesi. */
+/* V43 · Kaslar sekmesi: piksel figürün hücreleri ve seçilen kaslara göre hareket listesi.
+   V44 · düz (flat) stil: kaslar koyu kırmızı, aralarındaki çizgiler ve siluet deri rengi, hafif piksel. */
 import { BODY_COLS, BODY_KEY, BODY_LINE, BODY_ROWS } from './bodyGrid';
 import { DET, exDetail } from '../../lib/data/exdetail';
 import type { LibraryExercise } from '../../lib/data/exlib';
@@ -12,10 +13,11 @@ export const DEEP_UNDER: Record<string, string[]> = {
   OKF: ['PS'], OKE: ['PS'], BRR: ['PS'],
 };
 
-export type Tone = 0 | 1 | 2; // 0 gövde, 1 üst ışık, 2 çizgi / kenar
+export type Tone = 0 | 1 | 2 | 3; // 0 gövde, 1 üst ışık (1 piksel), 2 kas arası deri çizgisi, 3 siluet kenarı
 export type Cell = { r: number; c: number; code: string; tone: Tone };
 
-/** Izgara satırlarından hücreler: kas sınırı tek piksel çizgi, siluet kenarı ve üst kenarda ışık. */
+/** Izgara satırlarından hücreler: iki farklı kas arasında tek piksel deri çizgisi, siluette koyu deri kenar,
+ *  kasın üst kenarında 1 piksel ışık. Deriye komşu kas hücresi düz kalır (aradaki deri zaten çizgi). */
 export function cellsOf(rows: string[]): Cell[] {
   const code = (r: number, c: number): string | null => {
     if (r < 0 || r >= BODY_ROWS || c < 0 || c >= BODY_COLS) return null;
@@ -28,12 +30,14 @@ export function cellsOf(rows: string[]): Cell[] {
       const k = code(r, c);
       if (!k) continue;
       const sil = [code(r - 1, c), code(r + 1, c), code(r, c - 1), code(r, c + 1)].some((x) => x === null);
+      if (k === 'skin') { out.push({ r, c, code: k, tone: sil ? 3 : 0 }); continue; }
       const side = c < BODY_COLS / 2 ? code(r, c + 1) : code(r, c - 1);
       const below = code(r + 1, c);
-      let edge = sil || (below !== null && below !== k) || (side !== null && side !== k);
-      const hi = !edge && code(r - 1, c) !== k;
-      if (BODY_LINE.includes(rows[r][c])) edge = true;
-      out.push({ r, c, code: k, tone: edge ? 2 : hi ? 1 : 0 });
+      const other = (x: string | null) => x !== null && x !== 'skin' && x !== k;
+      const line = BODY_LINE.includes(rows[r][c]) || other(side) || other(below);
+      const above = code(r - 1, c);
+      const hi = !line && above !== k;
+      out.push({ r, c, code: k, tone: sil ? 3 : line ? 2 : hi ? 1 : 0 });
     }
   }
   return out;
@@ -55,7 +59,8 @@ export function pathsOf(cells: Cell[]): Map<string, string> {
     let d = m.get(key) || '';
     let start = row[0].c;
     let prev = start;
-    const flush = (r: number) => { d += `M${start} ${r}h${prev - start + 1}v1h${-(prev - start + 1)}z`; };
+    // satırlar arası ince boşluk (kesirli ölçekte arka plan çizgisi) görünmesin diye hücreler hafif taşar
+    const flush = (r: number) => { const w = prev - start + 1.2; d += `M${start - 0.1} ${r - 0.1}h${w}v1.2h${-w}z`; };
     for (let i = 1; i < row.length; i++) {
       if (row[i].c === prev + 1) { prev = row[i].c; continue; }
       flush(row[0].r);
@@ -68,12 +73,12 @@ export function pathsOf(cells: Cell[]): Map<string, string> {
   return m;
 }
 
-/** Dokunulan hücredeki kas; boşa ya da deriye denk gelirse 2 hücre yakındaki en yakın kas. */
+/** Dokunulan hücredeki kas; boşa ya da deriye denk gelirse 4 hücre yakındaki en yakın kas. */
 export function codeAt(rows: string[], r: number, c: number): string | null {
   let best: string | null = null;
   let bd = Infinity;
-  for (let dr = -2; dr <= 2; dr++) {
-    for (let dc = -2; dc <= 2; dc++) {
+  for (let dr = -4; dr <= 4; dr++) {
+    for (let dc = -4; dc <= 4; dc++) {
       const rr = r + dr, cc = c + dc;
       if (rr < 0 || rr >= BODY_ROWS || cc < 0 || cc >= BODY_COLS) continue;
       const k = BODY_KEY[rows[rr][cc]];

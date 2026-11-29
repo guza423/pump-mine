@@ -1,4 +1,4 @@
-/* V43 · Lab › Kaslar: 2D piksel figür (ön / arka). Kaslara dokunarak seçilir (birden çok), altında o kaslara vuran
+/* V43 · Lab › Kaslar: 2D figür (ön / arka; V44: düz stil, hafif piksel). Kaslara dokunarak seçilir (birden çok), altında o kaslara vuran
    hareketler pay sırasıyla listelenir (1 = tam set, ½, ¼). Derin kaslar figürde yok; üstteki kas seçilince çip olur.
    Figür verisi bodyGrid.ts (scripts/body-map.py üretir). */
 import React, { useMemo, useState } from 'react';
@@ -10,10 +10,13 @@ import { lastDoneMap, recentFirst } from '../../lib/models/recent';
 import { BODY_BACK, BODY_COLS, BODY_FRONT, BODY_ROWS } from './bodyGrid';
 import { cellsOf, codeAt, DEEP_UNDER, exercisesFor, pathsOf } from './muscles';
 
+// V44 · düz stil: [gövde, üst ışık, kas arası çizgi (deri), siluet kenarı]
+const SKIN_LINE = '#f3cdb6';
+const EDGE = '#b9785e';
 const PALETTE = {
-  muscle: ['#963428', '#c4523c', '#3c1410'],
-  sel: ['#e8a33a', '#ffd166', '#6b3f0c'],
-  skin: ['#a86c52', '#be8062', '#784a38'],
+  muscle: ['#a3221e', '#b9362b', SKIN_LINE, EDGE],
+  sel: ['#f2b33d', '#ffd166', SKIN_LINE, EDGE],
+  skin: ['#f6d3bf', '#f6d3bf', SKIN_LINE, EDGE],
 };
 const FRONT = { rows: BODY_FRONT, paths: pathsOf(cellsOf(BODY_FRONT)) };
 const BACK = { rows: BODY_BACK, paths: pathsOf(cellsOf(BODY_BACK)) };
@@ -35,7 +38,7 @@ function Body({ view, sel, onTap }: { view: 'front' | 'back'; sel: string[]; onT
   fig.paths.forEach((d, key) => {
     const [code, tone] = key.split('|');
     const pal = code === 'skin' ? PALETTE.skin : on.has(code) ? PALETTE.sel : PALETTE.muscle;
-    layers.push(<path key={key} d={d} fill={pal[Number(tone)]} data-code={code} />);
+    layers.push(<path key={key} d={d} fill={pal[Number(tone)]} data-code={code} data-tone={tone} />);
   });
   return (
     <svg
