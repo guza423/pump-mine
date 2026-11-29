@@ -939,3 +939,11 @@ Dokunarak birden çok kas seçilir (19 grup ve V39 ayrıntıları: üst göğüs
   - Tendon ve fasyalar açık renk (referanstaki gibi). Beden %14 inceltildi, kollar gövdeye yaklaştırıldı; kafada yüz profili, göz çukuru ve çene çizgisi var.
   - Aynı 3/4 açı (yaklaşık 30°); piksel dozu B ile aynı.
 - Not: stok görsel kopyalanmadı; aynı illüstrasyon kalitesi istenirse lisanslı, kasları ayrı katmanlı bir vektör anatomi alınıp piksellenebilir.
+
+**Kullanıcı:** "bu iyi ama nie bizim resme benzemio hiç birebir ikinci resimdeki referansı çizsene bi bakim çizebilion mu . onu çiz üstüne tıklanır yap kasları aslında istediğim bu."
+**Cevap:** Referans telifli bir stok illüstrasyon (Shutterstock); birebir çizilip uygulamaya konmaz. Seçenekler:
+1. Kullanıcı görselin lisansını alır (tercihen kasları ayrı katmanlı vektör; uygulamada kullanım şartları kontrol edilmeli). Dosyayı verirse piksellenip kaslar tıklanabilir yapılır.
+2. Kamu malı ya da açık lisanslı bir anatomi çizimi bulunur, aynı işlem uygulanır.
+3. Kendi çizimimiz (konsept E) geliştirilmeye devam eder.
+
+Kullanıcının seçimi bekleniyor.
