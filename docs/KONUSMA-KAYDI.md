@@ -931,3 +931,11 @@ Dokunarak birden çok kas seçilir (19 grup ve V39 ayrıntıları: üst göğüs
   - Piksel: B ile aynı doz (3 px), sınırlı palet ve kalın kontur.
   - Yanında karşılaştırma için pikselsiz hali var.
 - Çizim betiği şimdilik repoda değil; konsept onaylanınca `scripts/body-map.py` yerine geçecek.
+
+**Kullanıcı:** "tamam bide çok tuhaf duruo birazdaha resimdeki anatomy benzesin ya . bu tuhaf ya"
+**Yapılan:**
+- Konsept E (tuvalin üçüncü satırı): kaslar baştan, gerçek anatomiye göre çizildi.
+  - Kaslar: yelpaze göğüs (üç bölüm), serratus dişleri, oblik, ara tendonlu düz karın, sartorius, gracilis, IT bandı, patella ve tendonu, iki başlı baldır; arkada trapez fasyası, bel fasyası, Aşil tendonu.
+  - Tendon ve fasyalar açık renk (referanstaki gibi). Beden %14 inceltildi, kollar gövdeye yaklaştırıldı; kafada yüz profili, göz çukuru ve çene çizgisi var.
+  - Aynı 3/4 açı (yaklaşık 30°); piksel dozu B ile aynı.
+- Not: stok görsel kopyalanmadı; aynı illüstrasyon kalitesi istenirse lisanslı, kasları ayrı katmanlı bir vektör anatomi alınıp piksellenebilir.
