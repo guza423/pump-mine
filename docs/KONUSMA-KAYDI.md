@@ -913,3 +913,13 @@ Dokunarak birden çok kas seçilir (19 grup ve V39 ayrıntıları: üst göğüs
 - Anatomide ~600 kas var; çoğu (yüz, el, iç kulak) ayrı çalıştırılmaz. Uygulamanın takip ettiği 52 ayrıntılı kasın hepsi seçilebilir yapıldı: 41'i figürde, 11 derin kas üstteki kas seçilince çip.
 - **V43** (`docs/gorevler/V43-kaslar-sekmesi-piksel-figur.md`): Lab › 03 Kaslar. 2D piksel figür (ön / arka), dokunarak birden çok kas seçilir; altında o kaslara vuran hareketler pay sırasıyla ("Üst göğüs 1 · Ön deltoid ½"). Önizleme görseli kullanıcıya gönderildi.
 - Commit: `14bced4`. Kontroller: `npm test` (206), lint, `tsc -b`, build, `test:layout` geçti.
+
+### 2026-11-29 · Claude (claude.ai, PERFORMANCE projesi · Claude Code) · kas haritası konsepti
+**Kullanıcı:** "sen naptın ya bu ne . abadjşlakdj abarttın gibi hemen yapmışsın bişiler. neyse tamam silme bunu ama şöyle zaten yaptıüında arayüz falan girdim yazılar erkanda yok. şu 1 . ikincisi. burdaki anatomi görseli aşşırı kötü. onu düzgün yapalım. gel önce nasıl anatomi görünücek konsept çizimler yapalım senle. evet 2d olucak ama şöyle aslında biraz izometrik olsun. ön tarafı ve arka tarfı . anterior posterior olarak olucak. ve kas gruplarını görselden tıklıcaz. şuanki 2d anatomi çok çirkin. onu böyle hafif izometrik şekilde daha insana benzer şekilde ve pixel pixel daha az olucak. pixel art ayarı biraz kısılıcak burda. hadi önce konspet çizelim."
+**Yapılan:**
+- V43 Kaslar sekmesi kaldı (silinmedi).
+- Kod yazılmadı; önce konsept çizildi. Design tuvali: "OUTMOVE · Kas haritası konseptleri" (https://claude.ai/artifact/9um5A2ANgbqyGQTPT6q2k1). Üç yön; hepsi anterior + posterior, hafif 3/4 dönük, izometrik kaide üstünde, seçili kaslar altın sarısı, adları çizgiyle etiketli:
+  - **A · Yumuşak vektör:** piksel yok, gradyan gölge, lif çizgileri.
+  - **B · Yumuşak piksel:** A'nın 3 px piksellenmiş hali.
+  - **C · Cel / çizgi film:** kalın kontur, iki tonlu sert gölge.
+- Açık soru: "yazılar ekranda yok" ne demek? Tahmin: figür ekranı kaplıyor, dokununca kasın adı ve hareketler figürün altında kalıyor, görünmüyor. Konseptlerde seçili kasın adı figürün yanında etiket olarak duruyor.
