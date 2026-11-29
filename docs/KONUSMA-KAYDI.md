@@ -954,4 +954,4 @@ Kullanıcının seçimi bekleniyor.
 - **V44** (`docs/gorevler/V44-kas-haritasi-duz-stil.md`): Kaslar sekmesindeki figür düz önden / arkadan kas haritası oldu.
   - Koyu kırmızı kaslar, aralarında deri çizgileri; hafif piksel (94 × 252).
   - Kaslara dokunarak seçim, seçili kas altın sarısı.
-- Commit: `COMMIT`. Kontroller: `npm test` (206), lint, `tsc -b`, build, `test:layout` geçti.
+- Commit: `d40f2ab`. Kontroller: `npm test` (206), lint, `tsc -b`, build, `test:layout` geçti.
