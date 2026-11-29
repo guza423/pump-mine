@@ -16,8 +16,8 @@ export const DEEP_UNDER: Record<string, string[]> = {
 export type Tone = 0 | 1 | 2 | 3; // 0 gövde, 1 üst ışık (1 piksel), 2 kas arası deri çizgisi, 3 siluet kenarı
 export type Cell = { r: number; c: number; code: string; tone: Tone };
 
-/** Izgara satırlarından hücreler: iki farklı kas arasında tek piksel deri çizgisi, siluette koyu deri kenar,
- *  kasın üst kenarında 1 piksel ışık. Deriye komşu kas hücresi düz kalır (aradaki deri zaten çizgi). */
+/** Izgara satırlarından hücreler: ızgaradaki çizgi hücreleri deri rengi, siluette koyu deri kenar, kasın üst kenarında
+ *  1 piksel ışık. */
 export function cellsOf(rows: string[]): Cell[] {
   const code = (r: number, c: number): string | null => {
     if (r < 0 || r >= BODY_ROWS || c < 0 || c >= BODY_COLS) return null;
@@ -31,10 +31,8 @@ export function cellsOf(rows: string[]): Cell[] {
       if (!k) continue;
       const sil = [code(r - 1, c), code(r + 1, c), code(r, c - 1), code(r, c + 1)].some((x) => x === null);
       if (k === 'skin') { out.push({ r, c, code: k, tone: sil ? 3 : 0 }); continue; }
-      const side = c < BODY_COLS / 2 ? code(r, c + 1) : code(r, c - 1);
-      const below = code(r + 1, c);
-      const other = (x: string | null) => x !== null && x !== 'skin' && x !== k;
-      const line = BODY_LINE.includes(rows[r][c]) || other(side) || other(below);
+      // V45: kas arası çizgiler ızgarada hazır (BODY_LINE); bölünen kaslar (üst / orta / alt göğüs) arasına çizgi eklenmez
+      const line = BODY_LINE.includes(rows[r][c]);
       const above = code(r - 1, c);
       const hi = !line && above !== k;
       out.push({ r, c, code: k, tone: sil ? 3 : line ? 2 : hi ? 1 : 0 });

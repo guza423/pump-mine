@@ -955,3 +955,11 @@ Kullanıcının seçimi bekleniyor.
   - Koyu kırmızı kaslar, aralarında deri çizgileri; hafif piksel (94 × 252).
   - Kaslara dokunarak seçim, seçili kas altın sarısı.
 - Commit: `d40f2ab`. Kontroller: `npm test` (206), lint, `tsc -b`, build, `test:layout` geçti.
+
+**Kullanıcı:** "kaynağını bulmadığın için teyit mi edemedin?? ulan başka ai ile ypatıdım attım işte şaka mısın ya"
+**Yapılan:**
+- Görsel kullanıcının kendi üretimi; doğrudan kullanıldı.
+- **V45** (`docs/gorevler/V45-kas-haritasi-kullanici-gorseli.md`): Kaslar sekmesindeki figür artık kullanıcının görseli (`reference/kas-haritasi.png`).
+  - `scripts/body-map.py` görseldeki her kası ayrıntılı kas koduna bağlar; hafif piksel (2 × 2 piksel bir hücre, 122 × 267).
+  - Kaslara dokunarak seçim aynı; seçili kas altın sarısı. Figür biraz büyüdü.
+- Commit: `COMMIT`. Kontroller: `npm test` (206), lint, `tsc -b`, build, `test:layout` geçti.

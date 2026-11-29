@@ -1,4 +1,4 @@
-/* V43 · Lab › Kaslar: 2D figür (ön / arka; V44: düz stil, hafif piksel). Kaslara dokunarak seçilir (birden çok), altında o kaslara vuran
+/* V43 · Lab › Kaslar: 2D figür (ön / arka). V45: kullanıcının düz kas haritası görseli, hafif piksel. Kaslara dokunarak seçilir (birden çok), altında o kaslara vuran
    hareketler pay sırasıyla listelenir (1 = tam set, ½, ¼). Derin kaslar figürde yok; üstteki kas seçilince çip olur.
    Figür verisi bodyGrid.ts (scripts/body-map.py üretir). */
 import React, { useMemo, useState } from 'react';

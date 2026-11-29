@@ -1210,7 +1210,7 @@
 @media (max-width: 430px) { .pxt .labseg button b, .pxt .labseg button small { display: none; } }
 .pxt .ks-view button { min-width: 64px; font-family: var(--px-f-head); font-weight: 700; letter-spacing: 0.04em; }
 .pxt .ks-fig { display: flex; justify-content: center; padding: 6px 0 2px; animation: ksFlip 0.28s steps(4) both; transform-origin: 50% 50%; }
-.pxt .ks-svg { display: block; width: clamp(130px, calc((100dvh - 420px) * 0.373), 230px); height: auto; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.pxt .ks-svg { display: block; width: clamp(150px, calc((100dvh - 420px) * 0.457), 270px); height: auto; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 .pxt .ks-svg path { transition: fill 0.12s steps(2); }
 @keyframes ksFlip { 0% { transform: scaleX(0.1); } 100% { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .pxt .ks-fig { animation: none; } .pxt .ks-svg path { transition: none; } }

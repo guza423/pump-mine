@@ -1,221 +1,180 @@
-"""V44 · Kaslar sekmesi: düz (flat) önden / arkadan kas haritası, hafif piksel.
-Yarım figür (x orta çizgiden dışa, y 0 baş üstü → 1000 ayak tabanı) her kas için nokta listesi; Catmull-Rom ile
-yumuşatılıp 4 birimlik kare hücrelere taranır (76 × 252) ve aynalanır. Kaslar arasındaki boşluklar deri olur,
-siluet deri; böylece kaslar ince deri çizgileriyle ayrılır. Kod = exdetail.ts ayrıntılı kas kodu; "skin" deri
-(baş, boyun, el, ayak, eklem); "tendon" de deri sayılır. Derin kaslar (küçük göğüs, subskapularis …) çizilmez,
-uygulamada üstteki kas seçilince çip olarak çıkar.
-Çıktı: src/features/kaslar/bodyGrid.ts. Çalıştır: python3 scripts/body-map.py [/tmp/onizleme]  (önizleme PNG ister)"""
-import json, math, os, sys
+"""V45 · Kaslar sekmesi figürü: kullanıcının (başka bir yapay zekâyla) ürettiği düz önden / arkadan kas haritası
+(reference/kas-haritasi.png) hafif piksele çevrilir ve her kas ayrıntılı kas koduna (exdetail.ts) bağlanır.
 
-U = 4                      # hücre (birim)
-X0, Y0, Y1 = 188, -6, 1002  # yarım genişlik ve dikey aralık
-COLS = 2 * X0 // U         # 94
-ROWS = (Y1 - Y0) // U      # 252
-XS = 0.86                  # beden inceltme
+Yol: koyu kırmızı pikseller kas, açık çizgiler ve deri "skin", beyaz boş. Her figürün sol yarısında kaslar bağlı
+bileşenlere ayrılır; her bileşen, aşağıdaki tohum listesinde ağırlık merkezine en yakın tohumun kodunu alır
+(deltoid, göğüs ve trapez bileşenleri bölünür). 2 × 2 piksel bir hücre olur (122 × 267); bileşen sınırları ve
+kaynaktaki çizgiler hücre çizgisi olarak korunur, sonra aynalanır (figür simetrik).
+Çıktı: src/features/kaslar/bodyGrid.ts. Çalıştır: python3 scripts/body-map.py [/tmp/onizleme]"""
+import json, os, sys
+from collections import Counter, deque
+from PIL import Image
 
-FRONT = [
-  ('skin', 'knee', [(18,712),(100,708),(98,756),(86,780),(50,788),(12,772)]),
-  ('skin', 'ankle', [(18,918),(84,912),(84,946),(16,948)]),
-  ('skin', 'neck', [(0,108),(30,106),(34,140),(46,172),(0,180)]),
-  ('TU', 'Trapez (üst)', [(30,118),(38,132),(62,160),(112,180),(98,188),(60,182),(40,174),(32,150)]),
-  ('SCM', 'Boyun (ön)', [(38,94),(46,102),(40,124),(24,160),(12,178),(4,176),(10,160),(30,120)]),
-  ('ODY', 'Yan deltoid', [(100,182),(128,186),(148,206),(156,238),(152,276),(140,302),(124,314),(118,300),(110,262),(98,220),(86,196)]),
-  ('ODO', 'Ön deltoid', [(74,186),(100,184),(118,198),(126,226),(128,264),(124,300),(118,306),(108,270),(98,232),(86,204)]),
-  ('GU', 'Üst göğüs', [(5,188),(40,186),(76,189),(96,202),(110,224),(116,240),(98,236),(60,230),(26,228),(5,226)]),
-  ('GO', 'Orta göğüs', [(5,228),(26,230),(60,232),(98,238),(118,246),(112,262),(94,276),(66,290),(36,296),(5,294)]),
-  ('GA', 'Alt göğüs', [(5,296),(36,298),(66,292),(94,278),(114,264),(106,284),(86,302),(56,314),(28,316),(5,312)]),
-  ('SA', 'Serratus', [(100,292),(112,278),(122,292),(115,300),(124,312),(115,318),(122,330),(112,336),(116,348),(104,352),(98,330)]),
-  ('OBL', 'Oblik', [(98,332),(104,354),(116,350),(122,364),(124,400),(120,440),(108,468),(92,476),(74,462),(64,420),(62,372),(74,338)]),
-  ('RA', 'Düz karın', [(5,320),(30,322),(56,328),(62,362),(62,410),(56,460),(40,492),(22,510),(5,512)]),
-  ('TFL', 'TFL', [(96,472),(108,464),(118,482),(120,520),(114,556),(104,562),(100,520)]),
-  ('HF', 'İliopsoas', [(40,502),(66,492),(84,520),(70,548),(50,540),(36,520)]),
-  ('ADL', 'Adduktor', [(10,514),(36,506),(50,540),(52,580),(40,620),(26,640),(14,600),(8,550)]),
-  ('ADL', 'Gracilis', [(8,556),(14,602),(26,642),(30,690),(22,724),(14,700),(8,640)]),
-  ('RF', 'Rectus femoris', [(70,532),(86,526),(96,560),(98,610),(90,660),(76,700),(62,704),(54,680),(52,630),(58,575)]),
-  ('VL', 'Vastus lateralis', [(98,542),(110,562),(116,612),(112,662),(100,704),(88,720),(80,708),(90,670),(100,620),(100,572)]),
-  ('VM', 'Vastus medialis', [(40,642),(54,622),(58,668),(62,704),(56,722),(40,722),(26,710),(26,680)]),
-  ('HF', 'Sartorius', [(94,476),(102,478),(96,520),(80,580),(58,650),(40,700),(30,728),(22,728),(26,710),(46,660),(70,592),(86,532)]),
-  ('GAS', 'Baldır (iç)', [(16,768),(40,772),(44,812),(40,850),(28,866),(14,850),(8,806)]),
-  ('SOL', 'Soleus', [(16,856),(28,868),(40,856),(42,890),(38,924),(26,928),(16,896)]),
-  ('TIA', 'Tibialis', [(52,784),(72,778),(80,820),(74,880),(60,928),(50,930),(50,880),(52,820)]),
-  ('PER', 'Peroneus', [(74,780),(90,790),(92,836),(82,898),(66,934),(62,928),(74,880),(80,820)]),
-  ('skin', 'foot', [(18,936),(70,930),(80,958),(88,986),(80,1000),(26,1000),(14,976)]),
-  # kol
-  ('TRU', 'Triceps', [(108,302),(118,298),(118,340),(128,388),(136,418),(126,418),(112,370)]),
-  ('BIU', 'Biceps (uzun)', [(132,292),(146,298),(158,340),(160,380),(152,408),(144,402),(138,360)]),
-  ('BIK', 'Biceps (kısa)', [(118,288),(132,292),(138,360),(144,402),(138,414),(126,380),(116,330)]),
-  ('BRA', 'Brachialis', [(156,332),(164,338),(168,380),(162,410),(154,408),(160,378)]),
-  ('BRR', 'Brachioradialis', [(154,406),(166,398),(176,430),(180,476),(176,512),(168,518),(164,470),(158,430)]),
-  ('OKF', 'Ön kol', [(124,422),(152,424),(162,460),(168,500),(170,538),(162,552),(150,538),(134,480)]),
-  ('skin', 'hand', [(148,556),(174,552),(182,576),(186,602),(184,630),(180,652),(172,666),(164,662),(160,644),(154,626),(149,604),(146,582)]),
-  ('skin', 'thumb', [(147,574),(154,580),(153,604),(146,616),(140,598)]),
-]
-BACK = [
-  ('skin', 'knee back', [(12,724),(104,722),(100,770),(14,770)]),
-  ('skin', 'ankle', [(20,904),(82,900),(80,944),(22,946)]),
-  ('skin', 'neck', [(0,108),(30,106),(34,140),(46,172),(0,180)]),
-  ('BOE', 'Boyun (arka)', [(0,110),(26,108),(30,140),(10,152),(0,152)]),
-  ('TU', 'Trapez (üst)', [(0,124),(24,116),(34,140),(70,166),(118,186),(108,196),(70,192),(30,190),(0,196)]),
-  ('TO', 'Trapez (orta)', [(0,198),(30,192),(70,194),(108,198),(96,214),(62,238),(30,252),(0,258)]),
-  ('TAL', 'Trapez (alt)', [(0,260),(30,254),(62,240),(54,272),(36,312),(16,350),(0,372)]),
-  ('ODY', 'Yan deltoid', [(104,188),(128,190),(148,210),(156,240),(152,278),(140,302),(124,314),(116,306),(124,298),(132,266),(134,228),(124,200)]),
-  ('ODA', 'Arka deltoid', [(74,192),(104,190),(124,202),(134,228),(132,266),(124,298),(116,306),(106,268),(94,226),(82,206)]),
-  ('RC', 'Dış rotatorlar', [(48,240),(62,238),(96,216),(106,236),(110,262),(98,284),(70,296),(48,284),(40,260)]),
-  ('TM', 'Teres major', [(70,298),(98,286),(112,294),(116,306),(104,322),(80,320)]),
-  ('LAT', 'Lat', [(18,354),(38,312),(50,288),(70,300),(80,322),(104,324),(116,330),(118,360),(112,400),(98,440),(74,466),(40,476),(12,476),(8,420)]),
-  ('ES', 'Bel', [(4,334),(18,336),(24,382),(26,440),(20,472),(4,474)]),
-  ('OBL', 'Oblik', [(100,442),(112,404),(120,432),(118,470),(100,490),(86,472)]),
-  ('GMD', 'Gluteus medius', [(44,486),(98,476),(118,492),(116,520),(96,530),(66,520),(46,506)]),
-  ('GMX', 'Gluteus maximus', [(5,502),(46,508),(66,522),(96,532),(114,542),(110,582),(96,610),(64,628),(30,626),(5,612)]),
-  ('ADM', 'Adduktor magnus', [(8,618),(22,628),(24,680),(32,724),(22,734),(12,690),(8,640)]),
-  ('SM', 'Hamstring (iç)', [(24,630),(64,632),(68,662),(72,700),(70,734),(52,742),(36,722),(26,680)]),
-  ('BFU', 'Hamstring (dış)', [(66,630),(98,612),(104,652),(102,700),(90,730),(76,736),(72,700),(68,662)]),
-  ('GAS', 'Baldır (iç baş)', [(16,762),(50,764),(54,802),(50,850),(38,872),(26,860),(12,820)]),
-  ('GAS', 'Baldır (dış baş)', [(52,764),(86,764),(90,802),(82,846),(66,866),(56,858),(56,802)]),
-  ('SOL', 'Soleus', [(22,852),(38,874),(54,878),(66,868),(80,852),(76,890),(62,910),(40,912),(28,890)]),
-  ('skin', 'heel', [(28,938),(68,936),(74,968),(76,1000),(26,1000),(24,968)]),
-  ('TRU', 'Triceps (uzun)', [(112,302),(132,298),(140,350),(146,394),(140,408),(124,394),(114,350)]),
-  ('TRY', 'Triceps (yan)', [(134,298),(150,302),(160,342),(162,382),(154,404),(146,394),(140,350)]),
-  ('BRR', 'Brachioradialis', [(158,410),(168,404),(178,440),(180,490),(172,514),(166,470)]),
-  ('OKE', 'Ön kol (arka)', [(128,424),(156,420),(166,460),(170,510),(166,546),(152,546),(142,500),(132,460)]),
-  ('skin', 'hand', [(148,556),(174,552),(182,576),(186,602),(184,630),(180,652),(172,666),(164,662),(160,644),(154,626),(149,604),(146,582)]),
-  ('skin', 'thumb', [(170,574),(178,580),(180,604),(174,616),(168,598)]),
-]
-HEAD = [(0,-2),(22,0),(38,12),(46,34),(48,60),(46,80),(40,98),(32,112),(18,124),(0,130)]
-ARM = {'TRU','TRY','BIU','BIK','BRA','BRR','OKF','OKE','hand','thumb'}
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+SRC = os.path.join(ROOT, 'reference/kas-haritasi.png')
+CELL = 2
 
-def smooth_poly(pts, n=8, t=0.5):
-    out = []; m = len(pts)
-    for i in range(m):
-        p0, p1, p2, p3 = pts[(i - 1) % m], pts[i], pts[(i + 1) % m], pts[(i + 2) % m]
-        c1 = (p1[0] + (p2[0] - p0[0]) * t / 3, p1[1] + (p2[1] - p0[1]) * t / 3)
-        c2 = (p2[0] - (p3[0] - p1[0]) * t / 3, p2[1] - (p3[1] - p1[1]) * t / 3)
-        for k in range(n):
-            s = k / n; a = (1 - s) ** 3; b = 3 * (1 - s) ** 2 * s; c = 3 * (1 - s) * s * s; d = s ** 3
-            out.append((a*p1[0] + b*c1[0] + c*c2[0] + d*p2[0], a*p1[1] + b*c1[1] + c*c2[1] + d*p2[1]))
-    return out
+# Tohumlar: (sol yarı bbox'a göre x, y, kod). Özel kodlar: DELT_F / DELT_B (x'te bölünür: dış yan deltoid),
+# CHEST (y'de üçe: üst / orta / alt göğüs), TRAP (y'de üçe: üst / orta / alt trapez).
+SEEDS = {
+  'front': [
+    (108.1, 76.9, 'SCM'), (106.9, 87.3, 'SCM'), (100.9, 88.2, 'SCM'), (92.7, 87.4, 'TU'),
+    (65.7, 105.8, 'DELT_F'), (96.2, 121.2, 'CHEST'), (51.0, 127.0, 'ODY'),
+    (60.7, 151.9, 'BIK'), (49.3, 154.9, 'BIU'), (61.0, 178.0, 'BRA'), (78.6, 150.2, 'LAT'),
+    (89.1, 160.6, 'SA'), (87.0, 170.7, 'SA'), (86.8, 182.9, 'SA'), (86.4, 195.6, 'SA'),
+    (106.5, 158.1, 'RA'), (108.8, 178.1, 'RA'), (108.2, 198.5, 'RA'), (110.0, 232.5, 'RA'), (85.6, 218.2, 'OBL'),
+    (36.1, 204.2, 'BRR'), (44.4, 210.8, 'OKF'), (48.9, 220.9, 'OKF'),
+    (73.5, 253.3, 'TFL'), (88.4, 246.0, 'HF'), (93.8, 256.1, 'HF'), (98.5, 265.8, 'ADL'), (96.0, 290.4, 'HF'),
+    (83.1, 306.3, 'RF'), (72.7, 327.3, 'VL'), (113.0, 302.8, 'ADL'), (98.9, 346.3, 'VM'), (102.4, 375.8, 'VM'),
+    (81.2, 428.9, 'TIA'), (74.4, 424.0, 'PER'), (97.9, 423.9, 'GAS'), (96.1, 452.3, 'SOL'),
+  ],
+  'back': [
+    (105.1, 107.3, 'TRAP'), (107.8, 65.0, 'BOE'), (56.8, 109.1, 'DELT_B'), (82.5, 113.1, 'RC'), (68.2, 112.8, 'RC'),
+    (76.0, 128.5, 'TM'), (58.9, 153.6, 'TRU'), (48.0, 150.4, 'TRY'), (90.3, 166.4, 'LAT'), (109.2, 204.4, 'ES'),
+    (41.5, 191.6, 'BRR'), (58.0, 190.6, 'OKE'), (36.4, 218.4, 'OKE'), (46.9, 222.1, 'OKE'), (29.2, 235.5, 'BRR'),
+    (78.9, 207.3, 'OBL'), (83.4, 215.2, 'OBL'), (86.4, 231.7, 'GMD'), (97.5, 261.8, 'GMX'),
+    (71.1, 308.4, 'VL'), (109.1, 306.5, 'ADM'), (82.7, 334.9, 'BFU'), (95.7, 336.1, 'SM'), (102.2, 363.0, 'SM'),
+    (78.7, 415.6, 'GAS'), (94.4, 423.2, 'GAS'), (79.8, 474.4, 'SOL'),
+  ],
+}
 
-LOWER = {'GAS','SOL','TIA','PER'}
-def shape(code, label, pts):
+def classify(c):
+    r, g, b = c[:3]
+    if r > 100 and g < 40 and b < 40: return 'm'
+    if r > 245 and g > 245 and b > 245: return 'bg'
+    return 'skin'
+
+def figure(im, C, x0, x1, name):
+    W, H = im.size
+    xs = [x for y in range(H) for x in range(x0, x1) if C[y][x] != 'bg']
+    ys = [y for y in range(H) for x in range(x0, x1) if C[y][x] != 'bg']
+    bx0, by0, by1 = min(xs), min(ys), max(ys)
+    cx = (min(xs) + max(xs)) / 2
+    # sol yarıda kas bileşenleri
+    lab, comps = {}, []
+    for y in range(by0, by1 + 1):
+        for x in range(bx0, int(cx) + 1):
+            if C[y][x] != 'm' or (x, y) in lab: continue
+            q = deque([(x, y)]); lab[(x, y)] = len(comps); pts = []
+            while q:
+                a, b = q.popleft(); pts.append((a, b))
+                for da, db in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    na, nb = a + da, b + db
+                    if bx0 <= na <= cx and by0 <= nb <= by1 and C[nb][na] == 'm' and (na, nb) not in lab:
+                        lab[(na, nb)] = len(comps); q.append((na, nb))
+            comps.append(pts)
+    cen = [(sum(a for a, b in p) / len(p) - bx0, sum(b for a, b in p) / len(p) - by0) for p in comps]
+    big = [i for i, p in enumerate(comps) if len(p) >= 8]
+    # küçük bileşenler en yakın büyüğe katılır
+    owner = {}
+    for i in range(len(comps)):
+        owner[i] = i if i in big else min(big, key=lambda j: (cen[i][0] - cen[j][0]) ** 2 + (cen[i][1] - cen[j][1]) ** 2)
+    seeds = SEEDS[name]
+    code_of = {}
+    for i in big:
+        s = min(seeds, key=lambda t: (cen[i][0] - t[0]) ** 2 + (cen[i][1] - t[1]) ** 2)
+        code_of[i] = s[2]
+    # bölünen bileşenler: piksel başına kod
+    def pixel_code(i, x, y):
+        k = code_of[i]
+        if k in ('DELT_F', 'DELT_B'):
+            mx = sum(a for a, b in comps[i]) / len(comps[i])
+            return 'ODY' if x < mx else ('ODO' if k == 'DELT_F' else 'ODA')
+        if k in ('CHEST', 'TRAP'):
+            yy = [b for a, b in comps[i]]; y0, y1 = min(yy), max(yy); f = (y - y0) / max(1, y1 - y0)
+            if k == 'CHEST': return 'GU' if f < 0.36 else 'GO' if f < 0.7 else 'GA'
+            return 'TU' if f < 0.33 else 'TO' if f < 0.62 else 'TAL'
+        return k
+    half_cols = int((cx - bx0) // CELL) + 1
+    rows = (by1 - by0) // CELL + 1
+    cells = [[None] * half_cols for _ in range(rows)]   # (kod, bileşen, çizgi mi)
+    for r in range(rows):
+        for c in range(half_cols):
+            cnt = Counter(); comp = Counter(); codes = Counter()
+            for dy in range(CELL):
+                for dx in range(CELL):
+                    x = int(cx - c * CELL - dx); y = by0 + r * CELL + dy
+                    if x < bx0 or y > by1: cnt['bg'] += 1; continue
+                    k = C[y][x]; cnt[k] += 1
+                    if k == 'm':
+                        i = owner[lab[(x, y)]]; comp[i] += 1; codes[pixel_code(i, x, y)] += 1
+            if cnt['bg'] >= 3: continue
+            if not comp: cells[r][c] = ('skin', None, False); continue
+            i = comp.most_common(1)[0][0]; k = codes.most_common(1)[0][0]
+            cells[r][c] = (k, i, cnt['skin'] >= 2)   # çizgi yalnız bileşen sınırında (bölünen kodlar arasında çizgi yok)
+    # çizgiler: farklı bileşen (ya da bölünmüş kod) komşusu orta çizgiye doğru ya da aşağıda olan kas hücresi
     out = []
-    for x, y in pts:
-        if code in LOWER and y < 800: y -= 14 * (800 - y) / 40 if y > 760 else 14
-        if code in ARM or label in ARM: x += 0.06 * max(0, y - 260)   # kollar gövdeden ayrık (hafif A duruşu)
-        out.append((x * XS, y))
-    return out
-
-def inside(x, y, poly):
-    c = False; n = len(poly)
-    for i in range(n):
-        x1, y1 = poly[i]; x2, y2 = poly[(i + 1) % n]
-        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1: c = not c
-    return c
-
-def raster(parts, back):
-    H = COLS // 2
-    half = [[None] * H for _ in range(ROWS)]
-    head = smooth_poly(HEAD + [(-x, y) for x, y in HEAD[::-1][1:-1]])
-    polys = [('skin', 'head', head)] + [(c, l, smooth_poly(shape(c, l, p))) for c, l, p in parts]
-    for code, label, poly in polys:
-        xs = [p[0] for p in poly]; ys = [p[1] for p in poly]
-        for r in range(max(0, int((min(ys) - Y0) // U)), min(ROWS, int((max(ys) - Y0) // U) + 1)):
-            for c in range(min(H - 1, max(0, int(min(xs) // U))), min(H, int(max(xs) // U) + 1)):
-                if inside(c * U + U / 2, Y0 + r * U + U / 2, poly): half[r][c] = code
-    # deri altlığı: kapama (2 hücre genişlet, 1 daralt) kas arası boşlukları doldurur; bacak arası boş kalır
-    occ = [[half[r][c] is not None for c in range(H)] for r in range(ROWS)]
-    def grow(m, k):
-        out = [[False] * H for _ in range(ROWS)]
-        for r in range(ROWS):
-            for c in range(H):
-                if m[r][c]:
-                    for dr in range(-k, k + 1):
-                        for dc in range(-k, k + 1):
-                            rr, cc = r + dr, c + dc
-                            if 0 <= rr < ROWS and 0 <= cc < H and dr * dr + dc * dc <= k * k + 1: out[rr][cc] = True
-                    # aynada orta çizgi komşusu
-        return out
-    def shrink(m, k):
-        inv = [[not v for v in row] for row in m]
-        g = grow(inv, k)
-        return [[m[r][c] and not g[r][c] for c in range(H)] for r in range(ROWS)]
-    body = shrink(grow(occ, 2), 1)
-    for r in range(ROWS):
-        y = Y0 + r * U + U / 2
-        for c in range(H):
-            x = c * U + U / 2
-            if (y > 540 and x < 6 or y > 620 and x < 9) and half[r][c] is None: body[r][c] = False    # bacak arası
-            if half[r][c] is None and body[r][c]: half[r][c] = 'skin'
-    # süs çizgileri (deri rengi): karın kareleri, orta çizgi; arkada omurga ve kalça yarığı
-    for r in range(ROWS):
-        y = Y0 + r * U + U / 2
-        for c in range(H):
-            k = half[r][c]
-            if not back and k == 'RA' and (c == 0 or any(abs(y - yy) <= 2 for yy in (352, 394, 436))): half[r][c] = 'RA.'
-            if back and c == 0 and k in ('TO', 'TAL', 'ES', 'LAT', 'GMX'): half[r][c] = k + '.'
-    full = [row[::-1] + row for row in half]   # dış → orta çizgi | orta çizgi → dış
-    # kapalı boşluklar (dışarıya bağlı olmayan boş hücreler) deri olur
-    seen = [[False] * COLS for _ in range(ROWS)]
-    stack = [(r, c) for r in range(ROWS) for c in (0, COLS - 1)] + [(r, c) for c in range(COLS) for r in (0, ROWS - 1)]
-    while stack:
-        r, c = stack.pop()
-        if r < 0 or r >= ROWS or c < 0 or c >= COLS or seen[r][c] or full[r][c] is not None: continue
-        seen[r][c] = True
-        stack += [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)]
-    for r in range(ROWS):
-        for c in range(COLS):
-            if full[r][c] is None and not seen[r][c]: full[r][c] = 'skin'
-    # bacak arası: kasıktan aşağı orta 4 sütunda deri kalmaz (bacaklar ayrı görünsün)
-    for r in range(ROWS):
-        if Y0 + r * U + U / 2 > 560:
-            for c in range(COLS // 2 - 2, COLS // 2 + 2):
-                if full[r][c] == 'skin': full[r][c] = None
-    return full
+    for r in range(rows):
+        row = []
+        for c in range(half_cols):
+            v = cells[r][c]
+            if v is None: row.append(None); continue
+            k, ident, line = v
+            if k != 'skin':
+                for rr, cc in ((r + 1, c), (r, c - 1)):
+                    if 0 <= rr < rows and 0 <= cc < half_cols:
+                        w = cells[rr][cc]
+                        if w and w[0] != 'skin' and w[1] != ident: line = True
+                row.append(k + '.' if line else k)
+            else:
+                row.append('skin')
+        out.append(row)
+    return out, half_cols, rows
 
 def gen(out_ts, preview=None):
-    f = raster(FRONT, False); b = raster(BACK, True)
+    im = Image.open(SRC).convert('RGB'); W, H = im.size; px = im.load()
+    C = [[classify(px[x, y]) for x in range(W)] for y in range(H)]
+    f, hf, rf = figure(im, C, 0, W // 2, 'front')
+    b, hb, rb = figure(im, C, W // 2, W, 'back')
+    half, rows = max(hf, hb), max(rf, rb)
+    def full(g):
+        g = [row + [None] * (half - len(row)) for row in g] + [[None] * half for _ in range(rows - len(g))]
+        g = [row[::-1] + row for row in g]
+        # kenardaki tek tük deri pikselleri (kaynaktaki yumuşatma) temizlenir
+        for _ in range(2):   # anlık görüntüyle: simetri bozulmaz
+            drop = [(r, c) for r in range(rows) for c in range(2 * half) if g[r][c] == 'skin' and sum(
+                1 for rr, cc in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1))
+                if 0 <= rr < rows and 0 <= cc < 2 * half and g[rr][cc]) <= 1]
+            for r, c in drop: g[r][c] = None
+        return g
+    F, B = full(f), full(b)
+    COLS = 2 * half
     codes = []
-    for g in (f, b):
+    for g in (F, B):
         for row in g:
             for x in row:
                 if x and x not in codes: codes.append(x)
-    chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
-    key = {}
-    muscles = [c for c in codes if c != 'skin' and not c.endswith('.')]
-    for i, c in enumerate(muscles): key[c] = chars[i]
-    key['skin'] = '#'
-    lines = [c for c in codes if c.endswith('.')]
-    for i, c in enumerate(lines): key[c] = '0123456789'[i]
+    base = sorted({x.rstrip('.') for x in codes} - {'skin'})
+    chars = [ch for ch in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'] + [chr(c) for c in range(0xC0, 0x180) if chr(c).isalpha()]
+    key = {'skin': '#'}
+    it = iter(chars)
+    for k in base:
+        key[k] = next(it)
+        key[k + '.'] = next(it)
     enc = lambda g: [''.join(key[x] if x else '.' for x in row) for row in g]
     legend = {v: k.rstrip('.') for k, v in key.items()}
-    line_set = ''.join(key[c] for c in lines)
+    line_set = ''.join(key[k + '.'] for k in base)
     with open(out_ts, 'w', encoding='utf-8') as o:
-        o.write('/* V44 · Kaslar haritası: düz önden / arkadan figür, hafif piksel. OTOMATİK ÜRETİLİR: python3 scripts/body-map.py\n')
-        o.write('   Her karakter bir hücre: "." boş, "#" deri, harf = ayrıntılı kas kodu (exdetail.ts), rakam = o kasın üstündeki\n')
-        o.write('   deri çizgisi (karın kareleri, omurga, kalça yarığı). Elle düzenleme; şekli scripts/body-map.py içinde değiştir. */\n')
-        o.write('export const BODY_COLS = %d;\nexport const BODY_ROWS = %d;\n' % (COLS, ROWS))
+        o.write('/* V45 · Kaslar haritası: kullanıcının düz önden / arkadan kas haritası (reference/kas-haritasi.png), hafif piksel.\n')
+        o.write('   OTOMATİK ÜRETİLİR: python3 scripts/body-map.py. Her karakter bir hücre: "." boş, "#" deri, harf = ayrıntılı kas\n')
+        o.write('   kodu (exdetail.ts); BODY_LINE içindeki karakterler aynı kasın kas arası çizgi hücresi. Elle düzenleme. */\n')
+        o.write('export const BODY_COLS = %d;\nexport const BODY_ROWS = %d;\n' % (COLS, rows))
         o.write('export const BODY_KEY: Record<string, string> = %s;\n' % json.dumps(legend, ensure_ascii=False))
-        o.write('export const BODY_LINE = %s;\n' % json.dumps(line_set))
-        o.write('export const BODY_FRONT = [\n' + ''.join('  %s,\n' % json.dumps(r) for r in enc(f)) + '];\n')
-        o.write('export const BODY_BACK = [\n' + ''.join('  %s,\n' % json.dumps(r) for r in enc(b)) + '];\n')
-    print(out_ts, COLS, 'x', ROWS, len(muscles), 'kas')
+        o.write('export const BODY_LINE = %s;\n' % json.dumps(line_set, ensure_ascii=False))
+        o.write('export const BODY_FRONT = [\n' + ''.join('  %s,\n' % json.dumps(r, ensure_ascii=False) for r in enc(F)) + '];\n')
+        o.write('export const BODY_BACK = [\n' + ''.join('  %s,\n' % json.dumps(r, ensure_ascii=False) for r in enc(B)) + '];\n')
+    print(out_ts, COLS, 'x', rows, len(base), 'kas')
     if preview:
-        from PIL import Image
-        for g, nm in ((f, 'front'), (b, 'back')):
-            px = 4; im = Image.new('RGB', (COLS * px, ROWS * px), (11, 16, 32))
-            for r in range(ROWS):
+        for g, nm in ((F, 'front'), (B, 'back')):
+            s = 3; img = Image.new('RGB', (COLS * s, rows * s), (11, 16, 32)); p = img.load()
+            for r in range(rows):
                 for c in range(COLS):
                     k = g[r][c]
                     if not k: continue
-                    m = c < COLS // 2
-                    side = g[r][c + 1] if m and c + 1 < COLS else g[r][c - 1] if not m and c > 0 else None
-                    below = g[r + 1][c] if r + 1 < ROWS else None
-                    base = lambda v: (v or '').rstrip('.')
-                    line = k.endswith('.') or (k != 'skin' and ((side and base(side) not in ('skin', base(k))) or (below and base(below) not in ('skin', base(k)))))
-                    col = (246, 211, 191) if k == 'skin' or line else (163, 34, 30)
-                    for yy in range(px):
-                        for xx in range(px): im.putpixel((c * px + xx, r * px + yy), col)
-            im.save(preview + '-' + nm + '.png')
+                    col = (246, 211, 191) if k == 'skin' or k.endswith('.') else (163, 34, 30)
+                    for yy in range(s):
+                        for xx in range(s): p[c * s + xx, r * s + yy] = col
+            img.save(preview + '-' + nm + '.png')
 
 if __name__ == '__main__':
-    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-    gen(os.path.join(root, 'src/features/kaslar/bodyGrid.ts'), sys.argv[1] if len(sys.argv) > 1 else None)
+    gen(os.path.join(ROOT, 'src/features/kaslar/bodyGrid.ts'), sys.argv[1] if len(sys.argv) > 1 else None)

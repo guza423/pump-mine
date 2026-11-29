@@ -5,8 +5,8 @@ import { DET } from '../../lib/data/exdetail';
 import { EX_LIB } from '../../lib/data/exlib';
 
 describe('V43 · Kaslar haritası', () => {
-  it('ızgara 94 × 252 (V44), ayna simetrik; harfler bilinen kas ya da deri', () => {
-    expect([BODY_COLS, BODY_ROWS]).toEqual([94, 252]);
+  it('ızgara 122 × 267 (V45, kullanıcının görselinden), ayna simetrik; harfler bilinen kas ya da deri', () => {
+    expect([BODY_COLS, BODY_ROWS]).toEqual([122, 267]);
     for (const rows of [BODY_FRONT, BODY_BACK]) {
       expect(rows).toHaveLength(BODY_ROWS);
       rows.forEach((row) => {
