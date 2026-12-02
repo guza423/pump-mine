@@ -1,7 +1,8 @@
 import { EQ } from '../../lib/data/exlib';
+import type { LoadType } from '../../lib/data/exattrs';
 import { byLang, decimalSep, getLang, t } from '../../i18n';
 
-export type VisKind = 'bar' | 'mk' | 'db' | 'other';
+export type VisKind = 'bar' | 'mk' | 'db' | 'bw' | 'other';
 
 export interface EqConfig {
   vis: VisKind;
@@ -14,6 +15,8 @@ export interface EqConfig {
 // V33 · barbell 20 kg'ın altına inemez (boş olimpik bar); 0 kg seçeneği yok.
 export const EQT: Record<VisKind, EqConfig> = {
   bar: { vis: 'bar', step: 2.5, min: 20, max: 300, W: 50 },
+  // V46 · vücut ağırlığı + ek kilo: 0 = VA
+  bw: { vis: 'bw', step: 2.5, min: 0, max: 150, W: 50 },
   mk: { vis: 'mk', step: 5, min: 0, max: 200, W: 100 },
   db: { vis: 'db', step: 2.5, min: 0, max: 80, W: 50 },
   other: { vis: 'other', step: 2.5, min: 0, max: 300, W: 50 },
@@ -23,6 +26,16 @@ export function eqConfig(eq?: string): EqConfig {
   if (eq === 'bb') return EQT.bar;
   if (eq === 'mk' || eq === 'cb') return EQT.mk;
   if (eq === 'db') return EQT.db;
+  return EQT.other;
+}
+
+/** V46 · ağırlık seçici hareketin yük tipinden: plakalı bar (barbell 20 kg'dan; Smith, EZ, trap bar 0'dan), makine/kablo,
+ *  dambıl, vücut ağırlığı + kg, düz bant. */
+export function loadConfig(load: LoadType, eq?: string): EqConfig {
+  if (load === 'bar') return eq === 'bb' ? EQT.bar : { ...EQT.bar, min: 0 };
+  if (load === 'stack') return EQT.mk;
+  if (load === 'free') return EQT.db;
+  if (load === 'bw') return EQT.bw;
   return EQT.other;
 }
 

@@ -145,6 +145,10 @@ export interface Exercise {
   prof?: 'alt' | 'ust' | 'dengeli' | 'a' | 'u' | 'o' | 'd';
   sec?: string[];
   bio?: 'bench' | 'rdl' | 'yanaacis';
+  /** V46 · ağırlık seçici, tür ve ölçüm (src/lib/data/exattrs.ts) */
+  load?: 'bar' | 'stack' | 'free' | 'bw' | 'none';
+  type?: 'kuvvet' | 'izometrik' | 'plyo';
+  measure?: 'tekrar' | 'sure';
 }
 
 export interface Checkin {

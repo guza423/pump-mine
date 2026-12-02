@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addOnce,
+  linkSessionToPlan,
   addWeekly,
   allPlans,
   dateKey,
@@ -155,5 +156,11 @@ describe('plans model', () => {
     // gün kaldırılınca tarihi silinir
     const off = stampProgram({ ...later, days: [{ ...later.days[0], weekdays: [1] }] }, '2026-12-04');
     expect(off.days[0].wdFrom).toEqual({ 1: '2026-11-25' });
+  });
+  it('V46: linkSessionToPlan yalnız plan bağlantısını ve adı değiştirir', () => {
+    const s = { id: 's1', programId: null, programName: '', dayId: null, dayName: 'Plansız antrenman', startedAt: 1, endedAt: 2, status: 'done', items: [{ id: 'e1', exId: 'squat', sets: [{ kg: 100, reps: 5 }] }] } as never;
+    const out = linkSessionToPlan(s, { id: 'p1', name: 'Homie', createdAt: 0, updatedAt: 0, days: [] }, { id: 'd1', name: 'Homie', items: [] } as never);
+    expect(out).toMatchObject({ programId: 'p1', programName: 'Homie', dayId: 'd1', dayName: 'Homie', startedAt: 1 });
+    expect((out as { items: unknown[] }).items).toBe((s as { items: unknown[] }).items);
   });
 });

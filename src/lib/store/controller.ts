@@ -19,6 +19,10 @@ export interface AccountRuntime {
   deleteAccount(password?: string): Promise<void>;
   withdraw(keep: BackupData): Promise<void>;
 }
+// V46: hesapla açılan cihazda son uid. Açılışta önce boş misafir verisi gösterilmez; bulut önbelleği gelene kadar yükleme ekranı.
+const ACCT_KEY = 'outmove.acct';
+const lastUid = () => { try { return localStorage.getItem(ACCT_KEY); } catch { return null; } };
+const rememberUid = (uid: string | null) => { try { if (uid) localStorage.setItem(ACCT_KEY, uid); else localStorage.removeItem(ACCT_KEY); } catch { /* yok */ } };
 const guest = () => ({ mode: 'guest' as 'guest' | 'user', uid: null as string | null, email: null as string | null, provider: '', pending: 0, lastSync: null as number | null, online: navigator.onLine, needsConsent: false, migrating: false, waiting: false, busy: false });
 export class LogController {
   private listeners = new Set<() => void>();
@@ -30,6 +34,9 @@ export class LogController {
   private generation = 0;
   private running = false;
   private closing = false;
+  private attached = false;
+  private stopped = false;
+  private fallback?: ReturnType<typeof setTimeout>;
   state = { status: 'loading', ...emptyData(), custom: [] as ReturnType<typeof emptyData>['exercises'], loaded: {} as Record<Kind, boolean>, error: null as string | null, account: guest() };
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   getSnapshot = () => this.state;
@@ -38,24 +45,34 @@ export class LogController {
   private failure = (error: unknown) => { this.patch({ error: accountError(error) }); };
   initializationFailed = (error: unknown) => { this.failure(error); };
   private attach(backend: Backend) {
-    this.unsubscribe?.(); this.backend = backend;
+    this.unsubscribe?.(); this.backend = backend; this.attached = true;
+    if (this.fallback) { clearTimeout(this.fallback); this.fallback = undefined; }
     this.patch({ status: 'loading', ...emptyData(), custom: [], loaded: {} as Record<Kind, boolean> });
     this.unsubscribe = backend.listen(update => {
       const data = update.data;
       this.patch({ ...data, programs: [...data.programs].sort((a, b) => b.updatedAt - a.updatedAt), sessions: [...data.sessions].sort((a, b) => b.startedAt - a.startedAt), custom: [...data.exercises].sort((a, b) => a.name.localeCompare(b.name, 'tr')), status: update.ready ? 'db' : 'loading', loaded: Object.fromEntries(kinds.map(k => [k, update.ready])) as Record<Kind, boolean>, account: { ...this.state.account, pending: update.pending, online: update.online, lastSync: update.lastSync } });
     }, this.failure);
   }
+  /** V46: Firebase paketi yüklenmeden çağrılır. Misafir cihazda yerel veri hemen gelir; hesaplı cihazda yerel (boş) veri
+   *  gösterilmez, bulut bağlanana kadar durum 'loading' kalır (en çok 6 sn, sonra yerele düşer). */
+  prime() {
+    if (this.attached) return;
+    if (!lastUid()) { this.attach(new LocalBackend()); return; }
+    if (!this.fallback) this.fallback = setTimeout(() => { this.fallback = undefined; this.ensureLocal(); }, 6000);
+  }
+  private ensureLocal() { if (!this.attached && !this.stopped) this.attach(new LocalBackend()); }
   async start(runtime: AccountRuntime) {
-    this.runtime = runtime; this.running = true; this.closing = false;
-    await db.snapshots.where('at').below(Date.now() - 30 * 864e5).delete();
+    this.runtime = runtime; this.running = true; this.closing = false; this.stopped = false;
+    this.prime();
+    void db.snapshots.where('at').below(Date.now() - 30 * 864e5).delete().catch(() => undefined);
     if (!this.running) return;
-    this.attach(new LocalBackend());
     this.stopAuth = runtime.watch(user => { if (!this.closing) void this.onUser(user).catch(this.failure); }, this.failure);
     window.addEventListener('online', this.retry);
     window.addEventListener('offline', this.offline);
   }
   stop = () => {
-    this.running = false; this.generation++;
+    this.running = false; this.stopped = true; this.generation++;
+    if (this.fallback) { clearTimeout(this.fallback); this.fallback = undefined; }
     this.unsubscribe?.(); this.stopAuth?.();
     window.removeEventListener('online', this.retry); window.removeEventListener('offline', this.offline);
   };
@@ -69,6 +86,7 @@ export class LogController {
     this.user = user;
     const generation = ++this.generation;
     if (!user) {
+      rememberUid(null);
       this.account(guest()); this.attach(new LocalBackend());
       return;
     }
@@ -76,23 +94,23 @@ export class LogController {
     try {
       const consent = await this.runtime!.consent(user);
       if (!this.running || generation !== this.generation) return;
-      if (!consent) { this.account({ needsConsent: true }); return; }
+      if (!consent) { this.ensureLocal(); this.account({ needsConsent: true }); return; }
       await this.connect(user, generation);
     } catch (e) {
       if (generation !== this.generation) return;
-      this.account({ waiting: true, migrating: false }); this.failure(e);
+      this.ensureLocal(); this.account({ waiting: true, migrating: false }); this.failure(e);
     }
   }
   private async connect(user: AccountUser, generation: number) {
     const cloud = this.runtime!.backend(user);
     const local = await this.backend.readAll();
     const hasLocal = this.state.account.mode === 'guest' && kinds.some(k => local[collectionFor(k)].length);
-    if (hasLocal && !navigator.onLine) { this.account({ waiting: true, needsConsent: false }); this.patch({ error: 'İnternete bağlanınca taşınacak.' }); return; }
+    if (hasLocal && !navigator.onLine) { this.ensureLocal(); this.account({ waiting: true, needsConsent: false }); this.patch({ error: 'İnternete bağlanınca taşınacak.' }); return; }
     this.account({ migrating: true, waiting: false, needsConsent: false });
     try {
       await migrateGuest(user.uid, cloud, () => this.running && generation === this.generation);
       if (!this.running || generation !== this.generation) return;
-      this.account({ mode: 'user', migrating: false, waiting: false }); this.patch({ error: null }); this.attach(cloud);
+      this.account({ mode: 'user', migrating: false, waiting: false }); this.patch({ error: null }); this.attach(cloud); rememberUid(user.uid);
     } catch (e) {
       this.account({ migrating: false, waiting: true }); throw e;
     }

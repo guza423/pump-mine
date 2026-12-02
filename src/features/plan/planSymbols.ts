@@ -15,8 +15,8 @@ export interface PlanSymbol {
 export const PLAN_SHAPES: SymShape[] = ['circle', 'triangle', 'diamond', 'star', 'plus', 'heart'];
 /** Planlara sırayla verilen renkler: yeşil, mavi, mor, turkuaz, pembe, turuncu. */
 export const PLAN_COLORS = ['#46d27a', '#4aa8ff', '#b07cff', '#38d9d0', '#ff7ac8', '#ff9e3d'];
-/** Plansız antrenman: açık kare; beceri ağırlıklıysa beceri mavisi. */
-export const FREE_SYMBOL: PlanSymbol = { shape: 'square', color: '#e8e2cf' };
+/** Plansız antrenman: limon yeşili kare (V46: beyaz hiç kullanılmaz); beceri ağırlıklıysa beceri mavisi. */
+export const FREE_SYMBOL: PlanSymbol = { shape: 'square', color: '#c3e33c' };
 export const FREE_SKILL_SYMBOL: PlanSymbol = { shape: 'square', color: '#5ab0ff' };
 
 /** i. plana sembol: 36 farklı şekil-renk çifti, sonra döner. */

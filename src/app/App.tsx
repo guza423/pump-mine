@@ -23,7 +23,7 @@ import {
 } from '../features/antrenman/core';
 import {
   allPlans, dateKey, parseDateKey, plansOn, newPlanDoc, upsertPlan, removePlan,
-  addOnce, addWeekly, removeOn, weekProgram, thisWeekProgram, normalizeDay, weekdaysOf, stampProgram,
+  addOnce, addWeekly, removeOn, weekProgram, thisWeekProgram, normalizeDay, weekdaysOf, stampProgram, weeklyFrom, linkSessionToPlan,
 } from '../features/plan/plans';
 import {
   SKILL_STAGES, readGoals, upsertGoal, removeGoal, advanceSkillStage, matchesSkillGoal, skillStats,
@@ -36,6 +36,9 @@ import { PixelSummaryScreen } from '../features/antrenman/PixelSummaryScreen';
 import { planStats, logStats, proxW, costW, loadScore, hoursToFresh, decayK, setLoads, sleepInfo, sleepPts, fatigueAt, steadyWeek, simFromLogs, simFromPlan, simulatePlan, fatigueRecs, e1Series, prevPerf, sessionFatigue, periodMetrics, historyWarnings, periodFatigue, FATIGUE_SPANS, sleepNights, weekDoneStats } from '../lib/models/fatigue';
 import { exerciseIndex, RECENT_DAYS } from '../lib/models/progress';
 import { ProgressListBody, ProgressDetailBody } from '../features/gozlem/ProgressSheets';
+import { useSessionDrag } from '../features/gozlem/useSessionDrag';
+import { ExAttrsPicker } from '../features/antrenman/ExAttrsPicker';
+import { attrsEditable, exAttrsOf, patchExAttrs, readExAttrs } from '../lib/data/exattrs';
 import { readLastInput, useIdleWatch } from '../features/antrenman/idleWatch';
 import { focusPrefs, planReminders, remindersOn } from '../features/plan/reminders';
 import { hideWorkout, setFocus, setReminders, showWorkout, stopFocus } from '../lib/native/restTimer';
@@ -50,6 +53,7 @@ import '../styles/px-theme.css';
 import '../styles/modes.css';
 import { PxIcon } from './PxIcon';
 import { pixelFx, readFxSettings } from '../lib/native/fx';
+import { romF, setTon } from '../lib/models/training';
 import { LiveStrip, ModeAmbient, ModeFrame, ModeTransition } from './ModeLayer';
 import { TR_MS, motionAllowed, screenMode, tabTransition } from './modes';
 import { dbMultiplier } from '../lib/models/session';
@@ -157,23 +161,24 @@ function Ring({ score, zone, size = 76, label, pixel = false }) {
   );
 }
 const MBAR_ST = byLang('mbar', { tr: { none: 'yok', low: 'az', ok: 'iyi', high: 'fazla' }, en: { none: 'none', low: 'low', ok: 'good', high: 'high' } });
-function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan }) {
+// lo–hi: taralı hedef şeridi (haftalık 10–20; V46: tek antrenman 3–15)
+function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan, lo = 10, hi = 20, noNum = false }) {
   const names = list || Object.keys(muscles).sort((a, b) => (muscles[b] || 0) - (muscles[a] || 0));
   return (
-    <div className={'mbars' + (compact ? ' compact' : '') + (status ? ' with-st' : '') + (plan ? ' with-plan' : '')}>
+    <div className={'mbars' + (compact ? ' compact' : '') + (status ? ' with-st' : '') + (plan ? ' with-plan' : '') + (noNum ? ' no-num' : '')}>
       {names.map((m) => {
         const n = muscles[m] || 0;
-        const st = n === 0 ? 'none' : n < 10 ? 'low' : n > 20 ? 'high' : 'ok';
+        const st = n === 0 ? 'none' : n < lo ? 'low' : n > hi ? 'high' : 'ok';
         const p = plan ? plan[m] || 0 : 0;
         return (
           <div key={m} className={'mbar ' + st + (mark && mark[m] ? ' hit' : '')}>
             <span className="mbar-m">{muscleName(m)}{mark && mark[m] ? <em className="mbar-hit">+{nf(mark[m])}</em> : null}</span>
             <div className="mbar-t">
-              <span className="mbar-z" style={{ left: (10 / max) * 100 + '%', width: (10 / max) * 100 + '%' }} />
+              <span className="mbar-z" style={{ left: (lo / max) * 100 + '%', width: ((hi - lo) / max) * 100 + '%' }} />
               <span className="mbar-f" style={{ width: Math.min(100, (n / max) * 100) + '%' }} />
               {p ? <span className="mbar-p" style={{ left: 'calc(' + Math.min(100, (p / max) * 100) + '% - 2px)' }} /> : null}
             </div>
-            <span className="mbar-n mono">{plan ? nf(n) + '/' + nf(p) : nf(n)}</span>
+            {noNum ? null : <span className="mbar-n mono">{plan ? nf(n) + '/' + nf(p) : nf(n)}</span>}
             {status ? <span className={'mbar-s ' + st}>{MBAR_ST[st]}</span> : null}
           </div>
         );
@@ -182,18 +187,18 @@ function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan }) {
   );
 }
 
-// Antrenman özeti: bu seansta çalışan (uyarılan) kaslar + son 7 günün kas başına zor seti ve uyarılar.
+// Antrenman özeti: bu seansta kas başına zor set (V46: tek antrenman hedefi 3–15) + son 7 günün uyarıları.
 function SessionMuscles({ session, week }) {
   // V35: yardımcı kaslar da paylarıyla sayılır (ana 1, yardımcı ½, dengeleyici ¼)
   const here = {};
   const det = {}; // V39 · ayrıntılı kaslar (yalnız kütüphane hareketleri, kası değiştirilmemişse)
   session.items.forEach((it) => {
-    const h = it.sets.filter((x) => !x.plyo && !x.skill && !x.warm && x.rir <= 4).length;
+    const h = it.sets.filter((x) => !x.plyo && !x.skill && !x.warm && x.rir <= 4).reduce((a, x) => a + romF(x), 0);   // V46: ROM payı
     addShares(here, it, h);
     const lib = it.exId ? libById(it.exId) : null;
     if (lib && (!it.muscle || it.muscle === lib.muscle)) addDetail(det, lib, h);
   });
-  const hits = Object.entries(here).sort((a, b) => b[1] - a[1]);
+  const hits = Object.entries(here).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   const detHits = Object.entries(det).filter(([, n]) => n >= 0.5).sort((a, b) => b[1] - a[1]);
   const names = Object.keys(week).sort((a, b) => (week[b] || 0) - (week[a] || 0));
   const low = names.filter((m) => week[m] > 0 && week[m] < 10);
@@ -204,11 +209,9 @@ function SessionMuscles({ session, week }) {
     <div className="sum-mus">
       {hits.length ? (
         <React.Fragment>
-          <span className="st-k">{t('Bu antrenmanda çalışan kaslar')}</span>
-          <div className="mus-hits">
-            {hits.map(([m, n]) => <span key={m} className="mus-hit"><b>{muscleName(m)}</b><span className="mono">{t('{n} zor set', { n: nf(n) })}</span></span>)}
-          </div>
-          <p className="mus-help">{t('Yardımcı kaslar yarım, dengeleyiciler çeyrek set sayılır.')}</p>
+          <div className="sum-week-h"><span className="st-k">{t('Bu antrenman · kas başına zor set')}</span><span className="mus-leg mono">{t('hedef 3–15')}</span></div>
+          <div id="sum-session-bars"><MuscleBars muscles={here} list={hits.map(([m]) => m)} max={18} lo={3} hi={15} compact status /></div>
+          <p className="mus-help">{t('Taralı şerit tek antrenmanda kas başına 3–15 zor set. Yardımcı kaslar yarım, dengeleyiciler çeyrek set sayılır.')}</p>
           {detHits.length ? (
             <details className="mus-det" id="sum-mus-det">
               <summary className="st-k">{t('Ayrıntılı kaslar')}</summary>
@@ -221,9 +224,7 @@ function SessionMuscles({ session, week }) {
       ) : null}
       {names.length ? (
         <div className="sum-week">
-          <div className="sum-week-h"><span className="st-k">{t('Son 7 gün · kas başına zor set')}</span><span className="mus-leg mono">{t('hedef 10–20')}</span></div>
-          <MuscleBars muscles={week} list={names} compact mark={here} status />
-          <p className="chart-note">{t('Taralı şerit haftada 10–20 zor set: kas gelişimi için sık önerilen aralık. +n bu antrenmanın katkısı. Zor set: bitişe 4 tekrar ya da daha az kala biten set.')}</p>
+          <div className="sum-week-h"><span className="st-k">{t('Son 7 gün · haftalık hedef 10–20 zor set')}</span></div>
           <div className="mus-warn">
             {low.length ? <p className="mw low"><b>{t('Az')}</b>{t('{list}: haftalık 10 setin altında.', { list: low.map((m) => muscleName(m) + ' ' + nf(week[m])).join(', ') })}</p> : null}
             {none.length ? <p className="mw none"><b>{t('Bu hafta hiç')}</b>{none.map(muscleName).join(', ')}</p> : null}
@@ -322,9 +323,13 @@ function WeekRow({ programs, sessions }) {
     const n = daySes.length;
     const plans = plansOn(key, programs);
     const plan = plans.length > 0;
-    // V38: günün sembolü (ilk yapılan antrenmanın ya da ilk planın)
-    const sym = n ? sessionSymbol(daySes[0], order, isSkillHeavySession(daySes[0])) : plan ? daySymbol(plans[0].day.id, order) : null;
-    return { d, wd: d.getDay(), n, plan, sym, today: sameDay(d, today), past: d < new Date(today.getFullYear(), today.getMonth(), today.getDate()) };
+    const past = d < new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    // V46: günde birden çok antrenman/plan: yapılanlar dolu, kalan planlar boş, en çok 2 işaret
+    const syms = [
+      ...daySes.map((s) => ({ sym: sessionSymbol(s, order, isSkillHeavySession(s)), hollow: false })),
+      ...(past ? [] : plans.filter((p) => !daySes.some((s) => s.dayId === p.day.id)).map((p) => ({ sym: daySymbol(p.day.id, order), hollow: true }))),
+    ].slice(0, 2);
+    return { d, wd: d.getDay(), n, plan, syms, today: sameDay(d, today), past };
   });
   return (
     <div className="week-row">
@@ -332,7 +337,7 @@ function WeekRow({ programs, sessions }) {
         <div key={c.wd} className={'wd' + (c.today ? ' today' : '') + (c.n ? ' done' : c.plan ? (c.past ? ' missed' : ' plan') : '')}>
           <span className="wd-k">{WD_SHORT[c.wd]}</span>
           <span className="wd-d mono">{c.d.getDate()}</span>
-          {c.sym && (c.n || !c.past) ? <PlanSym sym={c.sym} hollow={!c.n} size={9} className="wd-sym" /> : <i className="wd-dot" />}
+          {c.syms.length ? <span className="wd-syms">{c.syms.map((x, i) => <PlanSym key={i} sym={x.sym} hollow={x.hollow} size={9} className="wd-sym" />)}</span> : <i className="wd-dot" />}
         </div>
       ))}
     </div>
@@ -815,7 +820,7 @@ function SetDetailBody({ set, idx, exId, name, onDelete, onClose }) {
       <div className="setd-grid three">
         <div><small>{t('Son tekrar hızı')}</small><b style={{ color: set.lvl != null && PX_SPEED[set.lvl] ? PX_SPEED_COLORS[set.lvl] : undefined }}>{set.lvl != null && PX_SPEED[set.lvl] ? PX_SPEED[set.lvl].k : '–'}</b></div>
         <div><small>ROM</small><b className="mono">{pct(hasNum(set.rom) ? Math.round(Number(set.rom)) : 100)}</b></div>
-        <div><small>{t('Tonaj')}</small><b className="mono">{nf(Math.round((Number(set.kg) || 0) * set.reps * dbMultiplier(exId, name) * 10) / 10)} kg</b></div>
+        <div><small>{t('Tonaj')}</small><b className="mono">{nf(Math.round(setTon(set, dbMultiplier(exId, name)) * 10) / 10)} kg</b></div>
       </div>
       {set.tags && set.tags.length ? <div className="chips-wrap">{set.tags.map((x) => <span key={x} className="fchip on">{t(x)}</span>)}</div> : null}
       {set.note ? <p className="sd-note">{set.note}</p> : null}
@@ -897,7 +902,7 @@ function SummaryBody({ session, st, put, del, openSheet, onDelete, onClose }) {
       {session.autoEnd ? <p className="auto-end-note">{t('Kendiliğinden bitirildi: 15 dakika giriş olmadı. Bitiş saati son girişin saati.')}</p> : null}
       <div className="tiles">
         <Tile k={t('Süre')} v={durTxt(ss.dur)} unit="" />
-        <Tile k={t('Set')} v={ss.sets.length} unit="" sub={t('{n} zor set', { n: ss.hard.length })} />
+        <Tile k={t('Set')} v={ss.sets.length} unit="" sub={t('{n} zor set', { n: nf(Math.round(ss.hardN * 10) / 10) })} />
         <Tile k={t('Tonaj')} v={nf(Math.round(ss.tonnage))} unit=" kg" />
         <button type="button" className="tile tile-btn" onClick={() => openSheet('fatigue', {})}>
           <span className="tile-k">{t('Yorgunluk')}</span>
@@ -1148,19 +1153,24 @@ function PlanEditor({ program, dayId, st, put, del, onBack, openSheet, startSess
           <div className="wd-pick" role="group" aria-label={t('Her hafta')}>
             {WEEK_ORDER.map((w) => {
               const on = (day.weekdays || []).includes(w);
+              // V46: yanlışlıkla dokunmayla haftalık gün eklenmesin; gün tuşları basılı tutulur (V33 menüsüyle aynı)
               return (
-                <button
+                <HoldButton
                   key={w}
-                  type="button"
+                  id={'plan-wd-' + w}
+                  ms={450}
+                  tone="go"
+                  hint={null}
                   aria-pressed={on}
+                  aria-label={t('{x}: basılı tut', { x: WD_LONG[w] })}
                   className={'wd-btn' + (on ? ' on' : '')}
-                  onClick={() => commit((nd) => {
+                  onHold={() => commit((nd) => {
                     const cur = nd.weekdays || [];
                     nd.weekdays = cur.includes(w) ? cur.filter((x) => x !== w) : [...cur, w];
                   })}
                 >
                   {WD_SHORT[w]}
-                </button>
+                </HoldButton>
               );
             })}
           </div>
@@ -1306,6 +1316,24 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
   const selFatTs = selIsToday ? Date.now() : new Date(selDate.getFullYear(), selDate.getMonth(), selDate.getDate(), 23, 59, 59, 999).getTime();
   const selFatScore = !selIsFuture ? Math.round(fatigueAt(st, selFatTs).score) : null;
 
+  // V46: haftalık tekrarı tamamen kaldır (yalnız bu günü değil, her haftanın bu gününü)
+  const handleRemoveWeekly = (programId, dayObj) => {
+    const wd = selDate.getDay();
+    const nd = normalizeDay(clone(dayObj));
+    nd.weekdays = (nd.weekdays || []).filter((w) => w !== wd);
+    if (nd.wdFrom) { nd.wdFrom = { ...nd.wdFrom }; delete nd.wdFrom[String(wd)]; }
+    put('programs', upsertPlan(st.programs, programId, nd));
+    setMenuDid(null);
+  };
+  // V46: yapılan antrenmanı yapılmamış plana say (sürükle-bırak ya da plan menüsü). Hareketler aynı kalır, yalnız ad.
+  const linkToPlan = (sid, dayId) => {
+    const s = selSessions.find((x) => x.id === sid);
+    const pl = selPlans.find((x) => x.day.id === dayId);
+    if (!s || !pl || s.dayId === dayId || selSessions.some((x) => x.dayId === dayId)) return;
+    put('sessions', linkSessionToPlan(s, st.programs.find((p) => p.id === pl.programId), pl.day));
+    setMenuDid(null);
+  };
+  const { drag, bind: dragBind } = useSessionDrag(linkToPlan, () => { try { if (readFxSettings(st.settings).haptic && navigator.vibrate) navigator.vibrate(15); } catch (e) { /* yok */ } });
   const handleRemoveFromDay = (programId, dayObj) => {
     const updatedDay = removeOn(dayObj, selKey);
     const updatedProg = upsertPlan(st.programs, programId, updatedDay);
@@ -1344,18 +1372,15 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
 
   return (
     <div className="screen pxt gozlem-screen">
+      {drag ? <div className="drag-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">{drag.label}</div> : null}
       <ScreenHead title={t('Antrenman plan ve gözlem')} />
       <div className="scr">
         <section className="cal-sec">
-          <div className="cal-nav">
-            <div className="cal-nav-l">
-              <button type="button" id="cal-prev" className="nav-arrow" aria-label={t('Önceki ay')} onClick={() => changeMonth(-1)}><PxIcon name="left" size={16} /></button>
-              <span className="cal-title">{MONTHS_LONG[viewYm.m]} {viewYm.y}</span>
-              <button type="button" id="cal-next" className="nav-arrow" aria-label={t('Sonraki ay')} onClick={() => changeMonth(1)}><PxIcon name="right" size={16} /></button>
-            </div>
-            {!isCurrentMonth ? (
-              <button type="button" id="cal-today" className="btn ghost sm" onClick={goToday}>{t('Bugün')}</button>
-            ) : null}
+          {/* V46: oklar sabit yerde, ay adı ortada; ay adının uzunluğu okları kaydırmaz. Bugün düğmesi gün başlığında. */}
+          <div className="cal-nav cal-nav3">
+            <button type="button" id="cal-prev" className="nav-arrow" aria-label={t('Önceki ay')} onClick={() => changeMonth(-1)}><PxIcon name="left" size={16} /></button>
+            <span className="cal-title">{MONTHS_LONG[viewYm.m]} {viewYm.y}</span>
+            <button type="button" id="cal-next" className="nav-arrow" aria-label={t('Sonraki ay')} onClick={() => changeMonth(1)}><PxIcon name="right" size={16} /></button>
           </div>
           <div className="cal-wds" aria-hidden="true">
             {WEEK_ORDER.map((w) => <span key={w}>{WD_SHORT[w]}</span>)}
@@ -1370,8 +1395,10 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
             onClickCapture={calClickCapture}
           >
             {cells.map((c) => {
-              const showMarkers = c.markers.length <= 3 ? c.markers : c.markers.slice(0, 2);
+              // V46: aynı günde birden çok antrenman/plan: 3'e kadar tam boy, fazlasında 3 küçük işaret + "+"
               const extra = c.markers.length > 3;
+              const showMarkers = extra ? c.markers.slice(0, 3) : c.markers;
+              const mSize = extra ? 8 : 10;
               return (
                 <button
                   key={c.key}
@@ -1387,7 +1414,7 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
                     {showMarkers.map((mk, idx) => (
                       mk.type === 'missed'
                         ? <i key={idx} className="cal-m missed" />
-                        : <PlanSym key={idx} sym={mk.sym} hollow={mk.type === 'plan'} size={10} className={'cal-m ' + mk.type} />
+                        : <PlanSym key={idx} sym={mk.sym} hollow={mk.type === 'plan'} size={mSize} className={'cal-m ' + mk.type + (extra ? ' sm' : '')} />
                     ))}
                     {extra ? <span className="cal-more">+</span> : null}
                   </span>
@@ -1404,14 +1431,19 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
         </section>
 
         <section id="day-panel" aria-label={t('Seçili gün ayrıntısı')}>
-          <div className="day-h">
-            {t('{d} {m} {wd}', { d: selDate.getDate(), m: MONTHS_LONG[selDate.getMonth()], wd: WD_LONG[selDate.getDay()] })}{selIsToday ? ' · ' + t('Bugün') : ''}
+          <div className="day-h-row">
+            <div className="day-h">
+              {t('{d} {m} {wd}', { d: selDate.getDate(), m: MONTHS_LONG[selDate.getMonth()], wd: WD_LONG[selDate.getDay()] })}{selIsToday ? ' · ' + t('Bugün') : ''}
+            </div>
+            {!isCurrentMonth || !selIsToday ? (
+              <button type="button" id="cal-today" className="btn ghost sm" onClick={goToday}>{t('Bugün')}</button>
+            ) : null}
           </div>
           {selSessions.map((s) => {
             const ss = sessionStats(s);
             const f = sessionFatigue(s, st).post;
             return (
-              <button key={s.id} type="button" className="hrow sm" onClick={() => openSheet('summary', { id: s.id })}>
+              <button key={s.id} type="button" className={'hrow sm hrow-drag' + (drag && drag.sid === s.id ? ' dragging' : '')} data-sid={s.id} onClick={() => openSheet('summary', { id: s.id })} {...dragBind(s.id, sessionName(s))}>
                 <PlanSym sym={sessionSymbol(s, symOrder, isSkillHeavySession(s))} size={12} className="hrow-sym" />
                 <span className="hrow-t">
                   <strong>{sessionName(s)}</strong>
@@ -1424,11 +1456,12 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
           {selPlans.map(({ programId, day: pDay, src }) => {
             const prog = st.programs.find((p) => p.id === programId);
             const isDone = selSessions.some((s) => s.dayId === pDay.id);
+            const linkable = !isDone && !selIsFuture ? selSessions.filter((s) => s.dayId !== pDay.id).sort((a, b) => Number(a.dayId != null) - Number(b.dayId != null) || b.startedAt - a.startedAt)[0] : null;
             const srcTxt = src === 'hafta' ? t('Her {wd}', { wd: WD_SHORT[selDate.getDay()] }) : t('Tek gün');
             const openMenu = menuDid === pDay.id;
             return (
               <div key={pDay.id} className="day-plan-wrap">
-                <div className={'day-plan-row' + (isDone ? ' done' : '')}>
+                <div className={'day-plan-row' + (isDone ? ' done' : '') + (drag && !isDone ? ' drop-ok' + (drag.over === pDay.id ? ' drop-on' : '') : '')} data-plan-drop={!isDone ? pDay.id : undefined}>
                   <span className="day-plan-ic"><PlanSym sym={daySymbol(pDay.id, symOrder)} hollow={!isDone} size={12} /></span>
                   <span className="day-plan-t">
                     <strong>{dayLabel(pDay.name)}</strong>
@@ -1451,13 +1484,25 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
                 </div>
                 {openMenu ? (
                   <div className="day-plan-menu">
+                    {src === 'hafta' ? (
+                      <p className="day-plan-since mono">{t('Her {wd} · başlangıç {d} {m}', { wd: WD_SHORT[selDate.getDay()], d: parseDateKey(weeklyFrom(pDay, selDate.getDay(), prog ? prog.createdAt : 0)).getDate() || '?', m: MONTHS[parseDateKey(weeklyFrom(pDay, selDate.getDay(), prog ? prog.createdAt : 0)).getMonth()] || '' })}</p>
+                    ) : null}
+                    {linkable ? (
+                      <button type="button" id="day-plan-link" className="btn ghost sm" onClick={() => linkToPlan(linkable.id, pDay.id)}>{t('“{s}” antrenmanını {p} say', { s: sessionName(linkable), p: dayLabel(pDay.name) })}</button>
+                    ) : null}
                     <button type="button" className="btn ghost sm danger-t" onClick={() => handleRemoveFromDay(programId, pDay)}>{t('Bu günden kaldır')}</button>
+                    {src === 'hafta' ? (
+                      <button type="button" id="day-plan-unweekly" className="btn ghost sm danger-t" onClick={() => handleRemoveWeekly(programId, pDay)}>{t('Her {wd} tekrarını kaldır', { wd: WD_SHORT[selDate.getDay()] })}</button>
+                    ) : null}
                     <button type="button" className="btn ghost sm" onClick={() => { setMenuDid(null); if (prog) editPlan(prog, pDay, 'gozlem'); }}>{t('Planı düzenle')}</button>
                   </div>
                 ) : null}
               </div>
             );
           })}
+          {!selIsFuture && selSessions.length && selPlans.some(({ day: pDay }) => !selSessions.some((s) => s.dayId === pDay.id)) ? (
+            <p className="day-hint" id="day-drag-hint">{t('Yapılan antrenmanı basılı tutup plana sürükle: plan yapılmış sayılır, hareketler aynı kalır.')}</p>
+          ) : null}
           {!selIsFuture ? (
             <p className="day-meta mono">
               {selSleep != null ? t('Uyku') + ' ' + t('{n} sa', { n: nf(Math.round(selSleep * 10) / 10) }) : t('Uyku') + ' –'} · {t('Yorgunluk')} {selFatScore}
@@ -1482,7 +1527,7 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
             <Metric k={tc('metric', 'Antrenman')} v={m.n} sub={t('{n} / hafta', { n: nf(Math.round(m.perWeek * 10) / 10) })} />
             <Metric k={t('Toplam süre')} v={m.n ? durTxt(m.dur) : '–'} sub={m.n ? t('ort. {x}', { x: durTxt(m.avgDur) }) : null} />
             <Metric k={tc('metric', 'Set')} v={m.sets} sub={t('{n} zor set', { n: m.hard })} />
-            <Metric k={t('Tonaj')} v={m.sets ? tonTxt(m.ton) : '–'} sub={m.sets ? t('ort. RPE {n}', { n: nf(Math.round(m.avgRpe * 10) / 10) }) : null} />
+            <Metric k={t('Tonaj')} v={m.sets ? tonTxt(m.ton) : '–'} sub={m.sets && m.avgRir != null ? t('ort. RIR {n}', { n: nf(Math.round(m.avgRir * 10) / 10) }) : null} />
           </div>
         </section>
 
@@ -1607,6 +1652,7 @@ function ItemSheetBody({ it: it0, idx, n, onChange, onMove, onRemove, onClose, o
 
 function PickerBody({ custom, sessions, addCustom, onPick, onClose, low, openSheet }) {
   const [newMuscle, setNewMuscle] = useState(null);
+  const [newAttrs, setNewAttrs] = useState({ load: 'none', type: 'kuvvet', measure: 'tekrar' });
   const [showNew, setShowNew] = useState(false);
   // V42 · daha önce yapılan hareketler en üstte (son yapılandan eskiye)
   const all = useMemo(() => recentFirst([
@@ -1628,7 +1674,8 @@ function PickerBody({ custom, sessions, addCustom, onPick, onClose, low, openShe
         <div className="new-ex">
           <div className="new-ex-top"><span className="badge new">{t('Yeni')}</span><strong>{f.q.trim()}</strong></div>
           <div className="chips-wrap">{MUSCLES.map((m) => <button key={m} type="button" className={'fchip sm' + (newMuscle === m ? ' on' : '')} onClick={() => setNewMuscle(m)}>{muscleName(m)}</button>)}</div>
-          <button type="button" id="ex-add-new" className="btn fire full" onClick={() => { const d = addCustom(f.q.trim(), newMuscle); pick({ exId: d.id, name: d.name, muscle: d.muscle, rest: 90 }); }}>{t('Ekle')}</button>
+          <ExAttrsPicker value={newAttrs} onChange={(p) => setNewAttrs((v) => ({ ...v, ...p }))} canType idp="newex" />
+          <button type="button" id="ex-add-new" className="btn fire full" onClick={() => { const d = addCustom(f.q.trim(), newMuscle, newAttrs); pick({ exId: d.id, name: d.name, muscle: d.muscle, rest: 90 }); }}>{t('Ekle')}</button>
         </div>
       ) : null}
       <span className="exf-count mono">{t('{n} hareket', { n: f.list.length })}</span>
@@ -1712,15 +1759,16 @@ function WeekDoneBody({ st }) {
     <div className="plan2 week-done">
       <p className="wd-sum mono">
         {t('{d} {m} – bugün', { d: d0.getDate(), m: MONTHS[d0.getMonth()] })} · {t('{n} antrenman', { n: w.n })} · <b>{t('{n} zor set', { n: w.hard })}</b>
-        {plan ? ' · ' + t('plan {n}', { n: planTotal }) : ''}
+        {plan ? ' · ' + t('plan {n}', { n: nf(Math.round(planTotal)) }) : ''}
       </p>
       {w.contacts || w.attempts ? (
         <p className="wd-sum mono">{[w.contacts ? t('{n} temas', { n: w.contacts }) : null, w.attempts ? t('{n} deneme', { n: w.attempts }) : null].filter(Boolean).join(' · ')}</p>
       ) : null}
       <span className="st-k">{t('Kas başına zor set · bu hafta')}</span>
-      <MuscleBars muscles={w.muscles} list={names} plan={plan} status />
+      {/* V46: yapılan/planlanan sayıları kaldırıldı (kullanıcı: gereksiz); çubuk, plan çizgisi ve durum kalır */}
+      <MuscleBars muscles={w.muscles} list={names} plan={plan} status noNum />
       <p className="chart-note">{plan
-        ? t('Sayı: yapılan/planlanan. Çizgi bu haftanın planı, taralı alan haftada 10–20 zor set. Zor set: bitişe 4 tekrar ya da daha az kala biten set.')
+        ? t('Çizgi bu haftanın planı, taralı alan haftada 10–20 zor set. Zor set: bitişe 4 tekrar ya da daha az kala biten set.')
         : t('Taralı alan haftada 10–20 zor set: kas gelişimi için sık önerilen aralık. Zor set: bitişe 4 tekrar ya da daha az kala biten set.')}</p>
     </div>
   );
@@ -1808,17 +1856,32 @@ function ExAltName({ m }) {
   return exName(m) !== m.en ? <p className="ex-en">{t('İngilizce: {x}', { x: m.en })}</p> : null;
 }
 
-function ExerciseBody({ exId, name, st }) {
+function ExerciseBody({ exId, name, st, put }) {
   const m = exMeta(exId, name);
+  // V46 · hareket özellikleri: ağırlık seçici ve ölçüm (özel harekette tür de). Değişiklik hemen kaydedilir.
+  const own = !m ? st.custom.find((c) => c.id === exId || c.name === name) : null;
+  const attrId = m ? m.id : own ? own.id : null;
+  const attrs = attrId && attrsEditable(m) ? exAttrsOf(attrId, m ? m.name : own.name, st.custom, readExAttrs(st.settings)) : null;
+  const setAttrs = (patch) => {
+    if (!attrId || !put) return;
+    const r = patchExAttrs(attrId, patch, st.custom, st.settings);
+    put(r.kind, r.value);
+  };
   const series = e1Series(st.sessions, m ? m.id : exId, m ? m.name : name);
   const last = st.sessions.filter((s) => s.status === 'done').map((s) => ({ s, it: s.items.find((i) => (m && i.exId === m.id) || i.name === (m ? m.name : name)) })).filter((x) => x.it && x.it.sets.length).slice(0, 4);
   const latKind = m && m.id === 'band-yana-acis' ? 'band' : m && m.id === 'kablo-yana-acis' ? 'cable' : 'db';
   const plyo = m && m.kind === 'plyo';
   const skill = m && m.kind === 'beceri';
-  const setTxt = (z) => (z.dur ? warmSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps : (z.warm ? t('ısn') : nf(Number(z.kg)) + '×' + z.reps));
+  const setTxt = (z) => (z.dur ? warmSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo && z.timed ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + t('{n} sn', { n: nf(Number(z.hold) || 0) }) : z.plyo ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps : (z.warm ? t('ısn') : nf(Number(z.kg)) + '×' + z.reps));
   return (
     <div className="exsheet">
       <FactChips ex={m} />
+      {attrs ? (
+        <details className="ex-attrs" id="ex-attrs" open={!m}>
+          <summary className="st-k">{t('Hareket ayarları')}</summary>
+          <ExAttrsPicker value={attrs} onChange={setAttrs} canType={!m} idp="exs" />
+        </details>
+      ) : null}
       {m && m.en ? <ExAltName m={m} /> : null}
       {m && !plyo && !skill && m.prof ? <p className="ex-prof">{PROF[m.prof].d}.</p> : null}
       {m && m.not ? <p className="ex-tip"><Icon name="info" size={13} /> {t(m.not)}</p> : null}
@@ -2204,10 +2267,24 @@ function IdleAskModal({ ask, onStay, onEnd }) {
   );
 }
 
+// V46: veriler gelene kadar açılış ekranı (index.html'deki ile aynı işaretleme, CSS orada). Boş ekran ya da boş veri görünmez.
+function BootScreen() {
+  return (
+    <div className="px-boot" id="px-boot" role="status" aria-label={t('Yükleniyor')}>
+      <img src={import.meta.env.BASE_URL + 'icon.svg'} alt="" />
+      <b>OUTMOVE</b>
+      <i><s /><s /><s /><s /><s /></i>
+    </div>
+  );
+}
+
 function App() {
   const lang = useLang();
   const store = useLogStore();
   const [st, apiRef] = store;
+  const [booted, setBooted] = useState(() => st.status !== 'loading');
+  useEffect(() => { if (st.status !== 'loading') setBooted(true); }, [st.status]);
+  useEffect(() => { const id = setTimeout(() => setBooted(true), 8000); return () => clearTimeout(id); }, []);
   const acct = st.account;
   const actions = apiRef.current;
   const [tab, setTab] = useState(() => {
@@ -2228,7 +2305,8 @@ function App() {
   // V38: planın haftalık günlerine başlangıç tarihi yazılır (öncesi takvimde kaçırıldı sayılmaz)
   const put = (kind, obj) => (apiRef.current ? apiRef.current.put(kind, kind === 'programs' ? stampProgram(obj) : obj) : null);
   const del = (kind, id) => (apiRef.current ? apiRef.current.del(kind, id) : null);
-  const addCustom = (name, muscle) => { const doc = { id: newId('x'), name, muscle: muscle || 'Diğer', createdAt: Date.now(), pending: true }; put('custom', doc); return doc; };
+  // V46 · özel hareket özellikleriyle (ağırlık seçici, tür, ölçüm) kaydedilir
+  const addCustom = (name, muscle, attrs = null) => { const doc = { id: newId('x'), name, muscle: muscle || 'Diğer', createdAt: Date.now(), pending: true, ...(attrs ? { load: attrs.load, type: attrs.type, measure: attrs.measure } : {}) }; put('custom', doc); return doc; };
   const openSheet = (type, props) => setSheets((a) => [...a, { key: newId('sh'), type, props: props || {} }]);
   const closeTop = () => setSheets((a) => a.slice(0, -1));
   const closeAll = () => setSheets([]);
@@ -2406,7 +2484,7 @@ function App() {
       case 'fatigue': { const init = p.sim || simFromLogs(st); return <FatigueBody st={st} init={init} source={p.source || init.src} showNow={!p.sim} openSheet={openSheet} />; }
       case 'lesson': return <LessonBody stage={p.stage} />;
       case 'measure': return <MeasureBody openSheet={openSheet} />;
-      case 'exercise': return <ExerciseBody exId={p.exId} name={p.name} st={st} />;
+      case 'exercise': return <ExerciseBody exId={p.exId} name={p.name} st={st} put={put} />;
       case 'picker': return <PickerBody custom={st.custom} sessions={st.sessions} addCustom={addCustom} onPick={p.onPick} onClose={close} low={p.low} openSheet={openSheet} />;
       case 'item': return <ItemSheetBody {...p} fx={readFxSettings(st.settings)} onClose={close} openSheet={openSheet} />;
       case 'note': return <NoteSheetBody init={p.init} onSave={p.onSave} onClose={close} />;
@@ -2525,6 +2603,7 @@ function App() {
             </SheetFrame>
           ))}
           {!legalOk ? <LegalGate onDone={() => setLegalOk(true)} /> : null}
+          {!booted ? <BootScreen /> : null}
         </div>
       </div>
     </div>

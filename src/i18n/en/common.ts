@@ -20,6 +20,7 @@ export const common: Record<string, Entry> = {
   "Kapalı": "Off",
   "Kayıt bulunamadı.": "Record not found.",
   "Kayıtlar hesabına taşınıyor…": "Moving your records to your account…",
+  "Yükleniyor": "Loading",
   "Çıkmak için tekrar bas": "Press again to exit",
   "Hesap ve ayarlar": "Account & settings",
   "Verilerin nasıl kullanılır": "How your data is used",

@@ -268,7 +268,7 @@ describe('ana ekran akışları', () => {
     click('#new-plan');
     expect(container.querySelector('.editor2')).toBeTruthy();
     fireEvent.change(container.querySelector('#plan-name'), { target: { value: 'Push Planı' } });
-    fireEvent.click(within(container.querySelector('.wd-pick')).getByRole('button', { name: 'Pzt' }));
+    fireEvent.click(within(container.querySelector('.wd-pick')).getByRole('button', { name: 'Pazartesi: basılı tut' }));
     click('#add-item');
     const picker = await screen.findByRole('dialog', { name: 'Hareket ekle' });
     // V42 · daha önce yapılan hareket (geçmişteki düz bench) en üstte; ardından antrenman öncesi ısınma (V33)
@@ -393,6 +393,8 @@ describe('ana ekran akışları', () => {
     click('#cal-next');
     expect(container.querySelector('#cal-today')).toBeTruthy();
     click('#cal-prev');
+    // V46: Bugün düğmesi gün başlığında; başka gün seçiliyken de görünür, basınca bugüne döner ve kaybolur
+    click('#cal-today');
     expect(container.querySelector('#cal-today')).toBeNull();
 
     // Gözlem bölümünde Metric; hareket gelişimi (V32) düğmeyle açılan listede, grafik hareketin penceresinde
@@ -405,6 +407,34 @@ describe('ana ekran akışları', () => {
     fireEvent.click(row!);
     await waitFor(() => expect(screen.getAllByRole('dialog').length).toBe(2));
     expect(screen.getAllByRole('dialog').at(-1)!.querySelector('.chart-svg')).toBeTruthy();
+  });
+
+  it('V46: yapılan plansız antrenman aynı günün yapılmamış planına sayılır; hareketler aynı kalır', async () => {
+    const now = new Date();
+    const todayKey = dateKey(now);
+    await db.sessions.put({
+      id: 's-quick', dayId: null, dayName: 'Plansız antrenman', status: 'done',
+      startedAt: now.getTime() - 60_000, endedAt: now.getTime() - 30_000,
+      items: [{ id: 'i1', exId: 'egimli-bench', name: 'Eğimli bench press', muscle: 'Göğüs', target: { rest: 180 }, sets: [{ kg: 75, reps: 8, rir: 2, rpe: 8, lvl: 2, vl: 0.2, at: now.getTime() - 45_000 }] }],
+    });
+    await db.programs.put({
+      id: 'p-homie', name: 'Homie', createdAt: 1, updatedAt: 2,
+      days: [{ id: 'd-homie', name: 'Homie', weekdays: [], dates: [todayKey], skip: [], items: [{ id: 'i1', exId: 'squat', name: 'Squat', muscle: 'Quadriceps', sets: 3, repMin: 5, repMax: 5, kg: 100, rpeMin: 8, rpeMax: 8, rest: 180, note: '' }] }],
+    });
+    const { container } = render(<App />);
+    await waitFor(() => expect(container.querySelector('.skeleton')).toBeNull());
+    fireEvent.click(container.querySelector('#tab-gozlem'));
+    expect(await screen.findByText(/basılı tutup plana sürükle/)).toBeTruthy();
+    expect(container.querySelector('[data-plan-drop="d-homie"]')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Homie menüsü' }));
+    fireEvent.click(container.querySelector('#day-plan-link'));
+    await waitFor(async () => expect((await db.sessions.get('s-quick'))?.dayId).toBe('d-homie'));
+    const linked = await db.sessions.get('s-quick');
+    expect(linked?.dayName).toBe('Homie');
+    expect(linked?.items[0].exId).toBe('egimli-bench');
+    expect(linked?.items[0].sets).toHaveLength(1);
+    await waitFor(() => expect(container.querySelector('.day-plan-row.done')).toBeTruthy());
+    expect(container.querySelector('#day-drag-hint')).toBeNull();
   });
 
   it('hedef boş açılır, yalnızca geçerli hedef kaydedilir ve kaldırılabilir', async () => {

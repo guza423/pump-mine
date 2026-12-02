@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { clamp, Icon, reducedMotion } from '../lab/Cns';
 import { EX_LIB, MUS_CODE, EQ, PLYO_INT, addShares, canBodyweight, warmFirst, WARMUP_ID } from '../../lib/data/exlib';
-import { e1Ok, bestE1, setE1 } from '../../lib/models/training';
+import { e1Ok, bestE1, setE1, romF, setTon } from '../../lib/models/training';
 import { dbMultiplier } from '../../lib/models/session';
 import { nextPlanned } from '../plan/plans';
 import { PxKgTape, PxStair } from './PxDrag';
@@ -86,7 +86,11 @@ const fightSetTxt = (x) => minTxt(x.dur) + ' · ' + fightZ(x.z).k;
 /** Raund süresi: 0,5 dk adımla 0,5–10 dk. */
 const fightDur = (v, d = 3) => clamp(Math.round((Number(v) || d) * 2) / 2, 0.5, 10);
 // V33 · set özellikleri (set kaydında sağ üstten): hazır plan notlarıyla aynı Türkçe anahtarlar, ikisi yeni.
-const SET_ATTRS = ['Drop set', 'Tükenişe kadar', 'Rest-pause', 'Kısmi tekrar', 'Yardımlı tekrar', 'Yavaş eksantrik', 'Altta beklet', 'Patlayıcı kaldır', 'Pump seti', 'Süperset'];
+// V46 · Tükeniş ötesi: set ekranında Zar zor basılı tutularak işaretlenir (kısmi tekrar ya da yardımla devam).
+// Hızı Zar zor (RIR 0) yapar ve yorgunlukta tükenişe giden setten ağır sayılır (fatigue.ts › setProx).
+const BEYOND_TAG = 'Tükeniş ötesi';
+const BEYOND_COLOR = '#c04dff';
+const SET_ATTRS = ['Drop set', 'Tükenişe kadar', BEYOND_TAG, 'Rest-pause', 'Kısmi tekrar', 'Yardımlı tekrar', 'Yavaş eksantrik', 'Altta beklet', 'Patlayıcı kaldır', 'Pump seti', 'Süperset'];
 // V34 · set özelliği sete aittir ve set kaydedildikten sonra (dinlenmede ya da set ayrıntısından) eklenir.
 // Durum: o setteki halin (hasta, yorgun…); nasıl geçti: setin gidişatı. Hepsi `set.tags` içinde, hesapları değiştirmez
 // ("Tükenişe kadar" hariç: hızı Zar zor / RIR 0 yapar).
@@ -241,23 +245,25 @@ function sessionStats(s) {
     const mult = dbMultiplier(it.exId, it.name);
     it.sets.forEach((x) => {
       sets.push({ ...x, muscle: it.muscle, rest: it.target?.rest });
-      // V33 · ısınma setleri tonaja girmez
-      if (!x.plyo && !x.skill && !x.warm && !x.iso) tonnage += (Number(x.kg) || 0) * x.reps * mult;
+      // V33 · ısınma setleri tonaja girmez. V46 · tonaj ROM payıyla
+      tonnage += setTon(x, mult);
     });
   });
   const hard = sets.filter((x) => !x.plyo && !x.skill && !x.warm && x.rir <= 4);
+  // V46 · hacim: zor setler ROM payıyla (yarım açıklık = yarım set)
+  const hardN = hard.reduce((a, x) => a + romF(x), 0);
   const contacts = sets.reduce((a, x) => a + (x.plyo ? x.reps : 0), 0);
   const attempts = sets.reduce((a, x) => a + (x.skill ? x.reps : 0), 0);
   // V39 · dövüş raundları: sayı ve toplam dakika
   const rounds = sets.filter((x) => x.fight).length;
   const fightMin = sets.reduce((a, x) => a + (x.fight ? Number(x.dur) || 0 : 0), 0);
-  return { sets, hard, tonnage, contacts, attempts, rounds, fightMin, warm: sets.filter((x) => x.warm).length, dur: s.ready ? 0 : (s.endedAt || Date.now()) - s.startedAt };
+  return { sets, hard, hardN, tonnage, contacts, attempts, rounds, fightMin, warm: sets.filter((x) => x.warm).length, dur: s.ready ? 0 : (s.endedAt || Date.now()) - s.startedAt };
 }
 function weeklyHard(sessions, endTs) {
   const from = endTs - 7 * 864e5;
   const map = {};
   sessions.filter((s) => s.status === 'done' && s.startedAt >= from && s.startedAt <= endTs + 1000).forEach((s) => s.items.forEach((it) => {
-    const h = it.sets.filter((x) => !x.plyo && !x.skill && !x.warm && x.rir <= 4).length;
+    const h = it.sets.filter((x) => !x.plyo && !x.skill && !x.warm && x.rir <= 4).reduce((a, x) => a + romF(x), 0);
     addShares(map, it, h);
   }));
   return Object.entries(map).sort((a, b) => b[1] - a[1]);
@@ -558,4 +564,5 @@ export {
   repTxt, rpeTxt, targetTxt, sessionStats, weeklyHard, nextPlanned,
   Stepper, ItemEditor, Lane, RepBars, SetReplay, firstOpen, entryFor, RestBar, NOTE_PRESETS, noteLabel,
   isWarmEx, WARM_Z, WARM_Z_COLORS, warmSetTxt, isFight, FIGHT_Z, FIGHT_RPE, fightZ, fightSetTxt, fightDur, minTxt, SET_ATTRS, SET_CONDS, SET_FEEL, canBodyweight, warmFirst, WARMUP_ID,
+  BEYOND_TAG, BEYOND_COLOR,
 };

@@ -190,6 +190,11 @@ export function removePlan(
   return { put: np };
 }
 
+/** V46: yapılan antrenmanı plana say. Yalnız ad ve plan bağlantısı değişir; hareketler ve setler aynen kalır. */
+export function linkSessionToPlan<S extends Session>(s: S, program: Program | null | undefined, day: ProgramDay): S {
+  return { ...s, programId: program ? program.id : null, programName: program ? program.name : '', dayId: day.id, dayName: day.name };
+}
+
 export function addOnce(day: ProgramDay, key: string): ProgramDay {
   const nd = normalizeDay(day);
   if (!nd.dates!.includes(key)) nd.dates = [...nd.dates!, key].sort();

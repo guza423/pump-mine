@@ -2,6 +2,7 @@
 import React from 'react';
 import { bestE1, isFight, isPlyo, isSkill, minTxt, sessionStats } from './core';
 import { dbMultiplier, isFree, sessionName } from '../../lib/models/session';
+import { setTon } from '../../lib/models/training';
 import { fatigueAt, recoveryHours, sessionFatigue } from '../../lib/models/fatigue';
 import { advanceSkillStage, matchesSkillGoal, readGoals } from '../bugun/goals';
 import { useBack } from '../../app/back';
@@ -84,7 +85,7 @@ export const PixelSummaryScreen: React.FC<Props> = ({ session, st, put, del, ope
             <div className="cell"><span className="k">{t('SÜRE')}</span><span className="v" style={{ color: 'var(--tx)' }}>{hms(Math.round(ss.dur / 1000))}</span></div>
             <div className="cell"><span className="k">{t('TONAJ')}</span><span className="v" style={{ color: 'var(--gold)' }}>{num(Math.round(ss.tonnage))} kg</span></div>
             <div className="cell"><span className="k">{t('HAREKET')}</span><span className="v" style={{ color: 'var(--tx)' }}>{itemsWithSets.length}</span></div>
-            <div className="cell"><span className="k">{t('SET · ZOR SET')}</span><span className="v" style={{ color: 'var(--tx)' }}>{ss.sets.length} · {ss.hard.length}</span></div>
+            <div className="cell"><span className="k">{t('SET · ZOR SET')}</span><span className="v" style={{ color: 'var(--tx)' }}>{ss.sets.length} · {num(Math.round(ss.hardN * 10) / 10)}</span></div>
           </div>
 
           <div className="pxb" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -121,7 +122,7 @@ export const PixelSummaryScreen: React.FC<Props> = ({ session, st, put, del, ope
             const skill = isSkill(it.exId) || it.sets.some((z: any) => z.skill);
             const plyo = isPlyo(it.exId) || it.sets.some((z: any) => z.plyo);
             const fight = isFight(it.exId) || it.sets.some((z: any) => z.fight);
-            const ton = it.sets.reduce((a: number, x: any) => a + (x.plyo || x.skill || x.iso ? 0 : (Number(x.kg) || 0) * x.reps * mult), 0);
+            const ton = it.sets.reduce((a: number, x: any) => a + setTon(x, mult), 0);
             const best = bestE1(it.sets);
             const rightStat = fight
               ? minTxt(it.sets.reduce((a: number, z: any) => a + (Number(z.dur) || 0), 0))

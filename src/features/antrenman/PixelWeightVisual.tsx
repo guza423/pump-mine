@@ -11,7 +11,7 @@ interface Props {
 }
 
 export const PixelWeightVisual: React.FC<Props> = ({ vis, eq, kg, kgPop, itemName }) => {
-  const kgTxt = fk(kg);
+  const kgTxt = vis === 'bw' ? (kg > 0 ? '+' + fk(kg) : t('VA')) : fk(kg);
 
   if (vis === 'mk') {
     const plateN = 20;
@@ -59,14 +59,16 @@ export const PixelWeightVisual: React.FC<Props> = ({ vis, eq, kg, kgPop, itemNam
 
   const sideTxt =
     vis === 'bar'
-      ? t('taraf başına: {x}', { x: plates.length ? plates.map((p) => fk(p)).join(' + ') : kg < 20 ? t('bar ağırlığının altında') : t('boş bar') })
+      ? t('taraf başına: {x}', { x: plates.length ? plates.map((p) => fk(p)).join(' + ') : kg < 20 ? (eq === 'bb' ? t('bar ağırlığının altında') : t('plaka yok')) : t('boş bar') })
       : vis === 'db'
         ? itemName.startsWith('Tek ')
           ? t('tek el')
           : t('tek el · iki dambıl toplam {x} kg', { x: fk(kg * 2) })
-        : eq === 'bw'
-          ? t('ek yük')
-          : '';
+        : vis === 'bw'
+          ? (kg > 0 ? t('vücut ağırlığı + {x} kg ek yük', { x: fk(kg) }) : t('vücut ağırlığı · ek yük yok'))
+          : eq === 'bw'
+            ? t('ek yük')
+            : '';
 
   return (
     <div className="px-vis">
@@ -125,7 +127,7 @@ export const PixelWeightVisual: React.FC<Props> = ({ vis, eq, kg, kgPop, itemNam
 
       <div className="px-vis-num-row">
         <span className={'num px-vis-num ' + kgPop}>{kgTxt}</span>
-        <span className="nm px-vis-unit">KG</span>
+        {vis === 'bw' && kg <= 0 ? null : <span className="nm px-vis-unit">KG</span>}
       </div>
       {sideTxt ? <div className="px-vis-sub">{sideTxt}</div> : <div className="px-vis-sub" />}
     </div>

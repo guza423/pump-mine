@@ -6,6 +6,7 @@ export function useLogStore() {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   useEffect(() => {
     let alive = true;
+    controller.prime();   // V46: misafir verisi Firebase paketini beklemez
     void import('../cloud/runtime').then(({ accountRuntime }) => { if (alive) return controller.start(accountRuntime); }).catch(controller.initializationFailed);
     return () => { alive = false; controller.stop(); };
   }, [controller]);

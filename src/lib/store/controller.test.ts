@@ -124,4 +124,17 @@ describe('yerel/bulut store geçişi', () => {
     await migrateGuest('u', cloud);
     expect(await db.snapshots.count()).toBe(1);
   });
+  it('V46: hesaplı cihazda açılışta boş yerel veri gösterilmez; misafirde yerel veri Firebase beklemeden gelir', async () => {
+    localStorage.setItem('outmove.acct', 'u1');
+    controller.prime();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(controller.state.status).toBe('loading');
+    await controller.start(createTestRuntime().runtime);   // oturum yok → yerel
+    await expect.poll(() => controller.state.status).toBe('db');
+    expect(localStorage.getItem('outmove.acct')).toBeNull();
+    controller.stop();
+    controller = new LogController();
+    controller.prime();
+    await expect.poll(() => controller.state.status).toBe('db');
+  });
 });

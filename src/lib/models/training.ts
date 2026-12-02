@@ -53,6 +53,14 @@ export function repVelocities(reps: number, rir: number, velocityLoss: number): 
 
 export const animVl = (reps: number, rir: number) => velocityLossFor(Math.max(1, reps), rir);
 
+/** V46 · hareket açıklığı payı: ROM %100 → 1, %50 → 0,5 (en az 0,1). Tonaj ve zor set hacmi bu payla sayılır:
+ *  aynı kiloyla yarım açıklıkta yapılan set tam açıklıktakiyle aynı hacim ve tonaj değildir. Yorgunluk etkilenmez. */
+export const romF = (set: { rom?: number | null }) =>
+  Math.min(1, Math.max(0.1, (set.rom == null || !Number.isFinite(Number(set.rom)) ? 100 : Number(set.rom)) / 100));
+/** V46 · setin tonajı: kilo × tekrar × (dambılda 2) × ROM payı. Pliometrik, beceri, ısınma, izometrik ve dövüş girmez. */
+export const setTon = (set: { kg?: number | null; reps?: number; rom?: number | null; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; fight?: boolean }, mult = 1) =>
+  set.plyo || set.skill || set.warm || set.iso || set.fight ? 0 : (Number(set.kg) || 0) * (Number(set.reps) || 0) * mult * romF(set);
+
 // V33 · ısınma setleri (warm) 1RM'e girmez. V42 · izometrik tutuş (iso: kilo × süre) da girmez.
 export const e1Ok = (set: { kg: number; reps: number; rir: number; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; rom?: number }) =>
   !set.plyo && !set.skill && !set.warm && !set.iso && (set.rom ?? 100) >= 90 && Number(set.kg) > 0 && isE1rmEligible(set.reps, set.rir);

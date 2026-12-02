@@ -42,6 +42,8 @@ export const accountRuntime: AccountRuntime = {
   },
   async consent(user: AccountUser) {
     const ref = doc(fs, 'users', user.uid);
+    // V46: önce önbellek (açılışı sunucu turu beklemez); önbellekte geçerli onay yoksa sunucu.
+    try { const cached = await getDocFromCache(ref); if (cached.data()?.consent?.v === LEGAL.CONSENT_VERSION) return true; } catch { /* önbellekte yok */ }
     const snap = await (navigator.onLine ? getDoc(ref) : getDocFromCache(ref));
     return snap.data()?.consent?.v === LEGAL.CONSENT_VERSION;
   },

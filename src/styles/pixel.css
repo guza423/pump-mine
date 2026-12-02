@@ -2410,3 +2410,13 @@
 [data-px-mode='idman'] .px .st.slot.slot-next { box-shadow: inset 0 0 0 2px var(--gold); }
 [data-px-mode='idman'] .px .st.slot.slot-done { background: #33180f; box-shadow: inset 0 0 0 2px #8c4429; }
 [data-px-mode='idman'] .px .st.slot.slot-done.new { box-shadow: inset 0 0 0 3px var(--gold); }
+
+/* V46 · Zar zor basılı tutulunca: tükeniş ötesi (mor dolgu ve + işareti) */
+.px .sb.sel.beyond {
+  box-shadow:
+    0 -3px 0 0 #c04dff,
+    0 3px 0 0 #c04dff,
+    -3px 0 0 0 #c04dff,
+    3px 0 0 0 #c04dff;
+}
+.px .sb-plus { margin-left: 2px; color: #e3a8ff; font-weight: 800; }

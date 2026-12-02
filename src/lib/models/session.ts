@@ -23,7 +23,7 @@ export function freeEntry(item: SessionItem | undefined, sessions: Session[]) {
     .reduce<SessionItem['sets'][number] | undefined>((last, set) => !last || set.at > last.at ? set : last, undefined) : undefined;
   const last = current || previous;
   return {
-    kg: lib?.kind === 'beceri' ? 0 : last ? Number(last.kg) || 0 : lib?.kind !== 'plyo' && lib?.eq === 'bb' ? 20 : 0,
+    kg: lib?.kind === 'beceri' ? 0 : last ? Number(last.kg) || 0 : lib?.kind !== 'plyo' && (lib?.eq === 'bb' || lib?.eq === 'sm') ? 20 : 0,   // V46: Smith de boş bardan
     reps: last ? last.reps : lib?.kind === 'beceri' ? 3 : lib?.kind === 'plyo' ? 5 : lib?.kind === 'olimpik' ? 3 : 10,
     // V42 · izometrikte süre (sn); geçmiş yoksa 30 sn
     hold: last && last.hold != null ? Number(last.hold) : lib?.h ? 5 : lib?.kind === 'izometrik' ? 30 : 0,
