@@ -963,3 +963,59 @@ Kullanıcının seçimi bekleniyor.
   - `scripts/body-map.py` görseldeki her kası ayrıntılı kas koduna bağlar; hafif piksel (2 × 2 piksel bir hücre, 122 × 267).
   - Kaslara dokunarak seçim aynı; seçili kas altın sarısı. Figür biraz büyüdü.
 - Commit: `9a6b49a`. Kontroller: `npm test` (206), lint, `tsc -b`, build, `test:layout` geçti.
+
+### 2026-11-30 · Claude (claude.ai, PERFORMANCE projesi · Claude Code) · soru-cevap
+**Kullanıcı:** "crt efekti kapatalım mük olmuş. Hani ben tıklayamıyorum resimleri. Resimdeki kaslara tıklayamıyorum neden? Sadece soruyorum bir aksiyon alma."
+**Yapılan / karar:** Kod değiştirilmedi (kullanıcı "aksiyon alma" dedi).
+- Kodda kaslara dokunmayı engelleyen bir şey yok. Telefon boyutunda gerçek dokunuşla göğüs, omuz ve bacak seçildi.
+- Olası iki sebep:
+  1. Sohbete gönderilen resim yalnız ekran görüntüsü.
+  2. Telefondaki sürüm V45'e henüz güncellenmemiş olabilir.
+- CRT efekti için soruldu: yalnız Kaslar ekranında mı, bütün Lab'da mı kapatılsın? Yanıt bekleniyor.
+
+**Kullanıcı:** "Play Store'a mı gönderdin? Ben buradan yapacağını sandım. Bilmiyordum Play Store'a gönderdim. Dur bakıyorum."
+**Yapılan / karar:** Açıklandı: her kod push'u otomatik olarak Play iç teste gidiyor (`release.yml`, V30'dan beri). Hemen denemek için aynı sürüm web'de: https://guza423.github.io/pump-mine/
+
+### 2026-12-02 · Claude (claude.ai, PERFORMANCE projesi · Claude Code) · V46
+**Kullanıcı:** "eveet baya bir eklenecekler var. şimdi: 
+
+1. appi  kapatıp açınca ekrana yükleme 2sn falan sürüyor yada 1sn onu lütfen düzeltelim .  ya hemen veriler düşüsn yada veriler düşene kadar bir yükleme ekranı olsun sorun değil .
+2.  ilk resimdeki yerde her idmanın workout summarysinde target nasıl 10-20 oluyor. bir idman içinde bir kas okdr olmaz. bir set içinde en fazla o kas 3 ila 15 set arası olucak 
+3.  ikinci resimdede takvim ay değişince homie idman planımın tarihleri değişmiş. ben her cuma yapiodum onu. 
+4.  bak orda beyaz şekilde bir işaretleme var ya beyaz kare. hiçbizaman o renk beyaz olmasın ya kötüymüş . her idman başka işaretle gösterilsin ama o renk olmasın. beyaz asla. 
+5. takvimde aynı gün iki yada daha fazla antrenman planlamış olabiliir onu dikkate alıp takvimi ayarla. 
+6. takvim her ay geçisinde baya bir kayıyor metin uzunluğuna göre onu düzelt.
+7. mesela dün homie idmanım varmış planlamış onun yerine quic workout yapmışım çünkü başka egzersizler yaptım ama mesela 4. resimdede attığım gibi diyelim üstteki o yaptım idaman basılı tutup elimle kaydırıp homie yapılmamış planın üstüne bırakırsam o günkü idman homie idmanı olsun adı . yani basit homie olucak ama sadece isim. içinde yaptığım idmanlar aynı şekilde kalıcak. sadece homie yapılmamış gibi durmucak. zaten haftalık çalışan kaslara bakiom 
+8. 5 resimdeki ordaki o sayılar ne anlam ifade bilmiom ama onları kaldıralım çok gereksiz. 
+9. Hareket kütüphanemizde hala eksikler var. onu şöyle çözelim. bir hareket ekledimizde o hareketinde attributeleri olucak . mesela. smith machine bench press yada shrug diyelim . bu hareket mesela
+   1. serbets ağırlıkmı yoksa ağırlıklar aynı cable gibi mi bizim o ekrandaki ağırlık seçici ona göre gelicek. smith machine otomatikmen yuvarlak halter ağırlıkları oluyor yani onu öyle göstermek için barın sağ solunu gösteren o simge gelicek. 
+   2. hareket izometrik mi yoksa klasik kasma hareketemi oldunu seçicez kategori amaçlı işte bazı hareketler izometrik. oluyor ya belki reverse plank eklicem ki şuan kütüphanede yok o mesela.
+   3. hareket tekrar sayılı mı yoksa sürelimi 
+   4. bu dediklerimin işte anladın mı aklıma gelmio ama mesela bugün smith machine shrug seçtim ama ekranda o ağırlık simgesi yerde bişi yoktu. gibi. yada mesela pogo hops yapiom ama pogo hops yere temas sayısı ziyade bazen süreyle ölçüyorum. gibi. süre ile ölçemek başka bişi . ekipmansız yapılabilen egzersizlerde vücut ağırlı ile başlaması lazım sonra üstüne +kg diyerek kg eklenmeli . mesela neck curl yaptım ama vücut ağırlığı ile dün . ama işaretleyemedim. 
+10. 6. resimdeki yerde mesela grind tuşu var ya o tuşa basılı tutunca beyond failrue and partial reps. kısmı olarak işaretlensin. ve tabiki daha fazla yorgunluk puanı tıpkı gerçek egzersizlerdeki gibi işte.  
+11.  rom miktarımız idman hacmine katkı sağlamalı. aynı kilo hareketi 10set tam formda yapanla yarım formda yapan  aynı hacim ve tonaj ile çalışmış olmaz. 
+12. 7. resimdeki o işaretlediğim yerdeki rpe0 nedir ya rir mı demek istedin. 
+
+
+tamam bunları parça parça yap. şimdi  . madde madde bitir en son build al . falan"
+
+(7 ekran görüntüsü. İşaretler: idman özetinde "target 10–20" ok ile; takvimde Cuma ve sonraki Homie halkaları daire içinde; bugünün hücresindeki beyaz kare daire içinde; 1 Aralık kartında Quick workout'tan "Homie · Every Tue" satırına oklar; haftalık yük penceresinde "7/21, 5.5/0…" sütunu kutu içinde; set ekranında Grind tuşu daire içinde; Aralık özetinde "Volume · avg RPE 0" daire içinde.)
+
+**Yapılan:** **V46** (`docs/gorevler/V46-aralik-geri-bildirimleri.md`), on iki madde:
+- **Açılış:** veriler gelene kadar açılış ekranı. Misafir verisi Firebase'i beklemez; hesaplı cihazda boş veri görünmez, onay önbellekten okunur.
+- **İdman özeti:** bu antrenmanın kas başına zor seti, hedef 3–15.
+- **Homie:** kod ay değişince günleri kaydırmıyor; plana Pazartesi ve Salı eklenmiş (30 Kas / 1 Ara'dan beri). Plan düzenleyicide gün tuşları artık basılı tutularak değişiyor. Gün kartı ⋮ menüsünde "Her {gün} tekrarını kaldır" ve başlangıç tarihi var.
+- **Beyaz yok:** plansız antrenman limon yeşili kare.
+- **Çoklu antrenman:** takvim hücresinde 3'e kadar tam boy, fazlası küçük + "+"; hafta şeridinde 2 işaret.
+- **Ay geçişi:** oklar sabit, ay adı ortada; Bugün düğmesi gün kartında.
+- **Sürükle-bırak:** yapılan antrenman basılı tutulup yapılmamış plana bırakılınca plan adını alır; hareketler aynı kalır. Plan menüsünde de düğmesi var.
+- **Haftalık yük:** yapılan/plan sayıları kaldırıldı.
+- **Hareket özellikleri:** ağırlık seçici, tür ve ölçüm (`exattrs.ts`).
+  - Smith artık plakalı bar.
+  - Vücut ağırlığı + kg seçeneği var.
+  - Pogo gibi hareketler süreyle de ölçülebiliyor.
+  - Özel hareket eklerken seçiliyor; set ekranında hareket adına dokununca "Hareket ayarları".
+- **Tükeniş ötesi:** Grind ~0,6 sn basılı tutulunca açılır; sete "Tükeniş ötesi" ve "Kısmi tekrar" yazılır, yorgunluk ağırlığı 2,0.
+- **ROM:** tonaj ve zor set hacmi ROM payıyla sayılır.
+- **RPE 0:** ay özetinde artık ort. RIR; RPE hızdan türetiliyor.
+- Commit: `1092ac8`. Kontroller: `npm test` (215), lint, `tsc -b`, build, `test:layout`.
