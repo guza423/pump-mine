@@ -1018,4 +1018,4 @@ tamam bunları parça parça yap. şimdi  . madde madde bitir en son build al . 
 - **Tükeniş ötesi:** Grind ~0,6 sn basılı tutulunca açılır; sete "Tükeniş ötesi" ve "Kısmi tekrar" yazılır, yorgunluk ağırlığı 2,0.
 - **ROM:** tonaj ve zor set hacmi ROM payıyla sayılır.
 - **RPE 0:** ay özetinde artık ort. RIR; RPE hızdan türetiliyor.
-- Commit: `COMMIT`. Kontroller: `npm test` (215), lint, `tsc -b`, build, `test:layout`.
+- Commit: `1000008`. Kontroller: `npm test` (215), lint, `tsc -b`, build, `test:layout`.
