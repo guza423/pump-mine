@@ -1041,3 +1041,8 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 - **Pliometrik:** izometrik ekranı (kilo + süre sürgüsü, kalite); varsayılan süre, temas hareketin ritminden tahmin (pogo 2,5/sn … tek sıçrama 0,3/sn). Plan hedefi saniye.
 - Commit: `8e50e07`. Kontroller: `npm test` (219), lint, `tsc -b`, build, `test:layout`.
 
+
+### 2026-12-04 · Claude (claude.ai, PERFORMANCE projesi · Claude Code)
+**Kullanıcı:** (ekran görüntüsü: Kontrol paneli › "İsteyen herkesin Google Play'de uygulamanızı test etmek için kaydolmasına izin verin" (açık test) 1/4: Ülke ve bölge seçin, Yeni sürüm oluşturun ✓, Sürümü önizleyin ve onaylayın, Sürümü incelenmek üzere Google'a gönderin) "Ya biz hiç yapmamışız ki. Bak hala burada. Biz daha Google'a göndermemişiz bile yaptığımız sürümü. Ben de sanıyorum ki arkada gidiyor. Neyse dalmışım. Bu zaten benim yan projelerden yan projesi ya. Bayağı yorgunum. Neyse kısa cevap ver tabii ki bana yine. Ne yapayım şimdi? Göndermemişiz değil mi biz kesin? Daha inceleme bile gitmemiş. Sadece test yapmışız bugüne kadar."
+**Cevap:** Evet, üretime hiç gönderilmedi; yalnız dahili test (otomatik yükleme). Ekrandaki kart açık test, gerekmez. Üretim › Yeni sürüm › Kitaplıktan en yeni paket › ülkeler › Yayınlama özeti › İncelemeye gönder.
+**Kayıt:** bu commit (`[skip ci]`).
