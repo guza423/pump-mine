@@ -1063,5 +1063,5 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 - **Plan sıralama:** plan düzenleyicide hareket basılı tutulup sürüklenir.
 - **Haftalık yük:** sağda "4,5 set" (durum rengiyle) ve altında "plan 9".
 - **Grind:** köşede mor + işareti; basılı tutarken dolan mor dolgu, titreyen çerçeve, yükselen tık.
-- Commit: `COMMIT`. Kontroller: `npm test` (222), lint, `tsc -b`, build, `test:layout`.
+- Commit: `95c4477`. Kontroller: `npm test` (222), lint, `tsc -b`, build, `test:layout`.
 
