@@ -115,6 +115,16 @@ export const FreePixelSession: React.FC<Props> = ({
   // V46 · Zar zor basılı tutulunca: tükeniş ötesi (kısmi tekrar / yardımla devam). Sete etiket olarak yazılır, yorgunluğu artırır.
   const [beyond, setBeyond] = useState(false);
   const beyondT = useRef(0);
+  // V48 · Zar zor basılı tutulurken dolan çubuk + yükselen tık: basılı tutulabildiği hissedilsin
+  const [grindHold, setGrindHold] = useState<{ on: boolean; n: number } | null>(null);
+  const beyondRef = useRef(false);
+  beyondRef.current = beyond;
+  const holdTicks = useRef<number[]>([]);
+  const stopGrindHold = () => {
+    holdTicks.current.forEach((x) => clearTimeout(x));
+    holdTicks.current = [];
+    setGrindHold(null);
+  };
   const [wDur, setWDur] = useState(10);
   const [wZ, setWZ] = useState(2);
   const [rangeOpen, setRangeOpen] = useState(false);
@@ -410,7 +420,7 @@ export const FreePixelSession: React.FC<Props> = ({
     pixelFx.hideRest(fxRef.current);
   };
 
-  useEffect(() => () => { if (landT.current) clearTimeout(landT.current); }, []);
+  useEffect(() => () => { if (landT.current) clearTimeout(landT.current); holdTicks.current.forEach((x) => clearTimeout(x)); }, []);
 
   // Android geri tuşu zinciri (üste açık pencereden aşağı)
   useBack(!!confirmModal, () => setConfirmModal(null));
@@ -740,7 +750,7 @@ export const FreePixelSession: React.FC<Props> = ({
   const setLvlVal = (v: number) => {
     const l = Math.min(4, Math.max(0, Math.round(v))) as 0 | 1 | 2 | 3 | 4;
     setWarm(false);
-    if (l !== 4) { setBeyond(false); clearTimeout(beyondT.current); }
+    if (l !== 4) { setBeyond(false); clearTimeout(beyondT.current); stopGrindHold(); }
     if (l === curVals.current.lvl) return;
     curVals.current.lvl = l;
     setLvlState(l);
@@ -755,9 +765,16 @@ export const FreePixelSession: React.FC<Props> = ({
     lvD.current = { r };
     setLvlVal(Math.floor(frac(e.clientX, r) * 4.999));
     // V46 · Zar zor üstünde ~0,6 sn basılı kalınca tükeniş ötesi açılır / kapanır
+    // V48 · basılı tutarken çubuk dolar ve tık yükselir; erken bırakınca söner
     clearTimeout(beyondT.current);
+    stopGrindHold();
     if (curVals.current.lvl === 4) {
+      setGrindHold((h) => ({ on: !beyondRef.current, n: (h ? h.n : 0) + 1 }));
+      holdTicks.current = [0, 150, 300, 450].map((ms, k) => window.setTimeout(() => {
+        if (lvD.current && curVals.current.lvl === 4) pixelFx.holdTick(fxRef.current, k);
+      }, ms));
       beyondT.current = window.setTimeout(() => {
+        stopGrindHold();
         if (!lvD.current || curVals.current.lvl !== 4) return;
         setBeyond((b) => !b);
         setFxShake((x) => x + 1);
@@ -769,11 +786,11 @@ export const FreePixelSession: React.FC<Props> = ({
   const lvMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!lvD.current) return;
     const l = Math.floor(frac(e.clientX, lvD.current.r) * 4.999);
-    if (l !== 4) clearTimeout(beyondT.current);
+    if (l !== 4) { clearTimeout(beyondT.current); stopGrindHold(); }
     setLvlVal(l);
   };
 
-  const lvUp = () => { lvD.current = null; clearTimeout(beyondT.current); };
+  const lvUp = () => { lvD.current = null; clearTimeout(beyondT.current); stopGrindHold(); };
 
   const lvKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const k = e.key;
@@ -2306,13 +2323,19 @@ export const FreePixelSession: React.FC<Props> = ({
                         role="radio"
                         aria-checked={sel}
                         tabIndex={sel ? 0 : -1}
-                        className={'sb' + (sel ? ' sel ' + par(fxLvl, 'popA', 'popB') : '') + (bf ? ' beyond' : '')}
+                        className={'sb' + (sel ? ' sel ' + par(fxLvl, 'popA', 'popB') : '') + (bf ? ' beyond' : '') + (i === 4 && grindHold ? ' holding' : '')}
                         aria-label={i === 4 ? (isIsoEx ? PX_ISO_EFFORT[i].k : sp.k) + (bf ? ' · ' + t('Tükeniş ötesi') : '') + ' · ' + t('basılı tut: tükeniş ötesi') : undefined}
                         style={{ border: 0, padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' }}
                         onClick={() => { pixelFx.unlock(fxRef.current); setLvlVal(i); }}
                       >
                         <span className="sbl">{isIsoEx ? PX_ISO_EFFORT[i].k : sp.k}{bf ? <b className="sb-plus">+</b> : null}</span>
-                        <span className="sbw"><i className="sbf" style={{ height: fillPct + '%', background: bf ? BEYOND_COLOR : PX_SPEED_COLORS[i] }} /></span>
+                        <span className="sbw">
+                          <i className="sbf" style={{ height: fillPct + '%', background: bf ? BEYOND_COLOR : PX_SPEED_COLORS[i] }} />
+                          {/* V48 · basılı tutma dolgusu: açarken mor, kapatırken zar zor rengi */}
+                          {i === 4 && grindHold ? <i key={grindHold.n} className="sb-hold" style={{ background: grindHold.on ? BEYOND_COLOR : PX_SPEED_COLORS[4] }} /> : null}
+                        </span>
+                        {/* V48 · basılı tutulabildiğini hatırlatan köşe işareti */}
+                        {i === 4 && !bf ? <i className={'sb-hold-hint' + (sel ? ' on' : '')} aria-hidden="true" /> : null}
                       </button>
                     );
                   })}

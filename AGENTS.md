@@ -100,6 +100,7 @@ src/
 - Android: pencereye/temaya `super.onCreate()` öncesinde dokunma; tüm temalar koyu ve başlıksız; sistem çubukları şeffaf, simgeler açık.
 - Mobil öncelikli, 360–430 px genişlik. `env(safe-area-inset-*)` paylarını koru.
 - Animasyonlar `requestAnimationFrame` ile. `prefers-reduced-motion` desteklensin.
+- Hata yakalama (V48): ekran, her pencere ve kök `ErrorBoundary` (`src/app/ErrorBoundary.tsx`) içinde; hata olursa siyah ekran yerine hata kartı (metin + ekran + bileşen), son hata `localStorage['outmove.lastError']`. Kullanıcı kartın görüntüsünü gönderirse kök neden oradan bulunur.
 - Modeller birim testleriyle korunsun. Prototipten alınan kontrol değerleri:
   - Uyku yok → 0; tek 5 saatlik gece → ≈23; üç 5 saatlik gece → 30
   - Dönem uykusu (V32): gece ortalaması 5 sa → 30, 6 sa → 17, 7 sa → 4, 8 sa → 0 (bilinen gece oranıyla küçülür)

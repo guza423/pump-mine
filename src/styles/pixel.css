@@ -2450,3 +2450,45 @@
   .px .px-plyo-q .px-q-btn { min-height: 34px; font-size: 13px; }
   .px .px-plyo-q .px-ctl-head { height: 20px; }
 }
+
+/* V48 · Zar zor basılı tutulurken: dolgu alttan 0,6 sn'de dolar, çerçeve titrer; köşede basılı tutma işareti */
+.px .sb { position: relative; }
+.px .sb-hold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  transform-origin: bottom;
+  animation: sb-hold-fill 0.6s steps(6, end) both;
+  box-shadow: 0 0 10px 2px rgba(192, 77, 255, 0.55);
+}
+@keyframes sb-hold-fill {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.px .sb.holding {
+  animation: sb-hold-pulse 0.15s steps(2, end) infinite;
+}
+@keyframes sb-hold-pulse {
+  0% { box-shadow: 0 -3px 0 0 #c04dff, 0 3px 0 0 #c04dff, -3px 0 0 0 #c04dff, 3px 0 0 0 #c04dff; }
+  100% { box-shadow: 0 -4px 0 0 #e3a8ff, 0 4px 0 0 #e3a8ff, -4px 0 0 0 #e3a8ff, 4px 0 0 0 #e3a8ff; }
+}
+/* köşe işareti: mor piksel "+"; seçiliyken yavaşça yanıp söner */
+.px .sb-hold-hint {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  pointer-events: none;
+  background:
+    linear-gradient(#c04dff, #c04dff) 3px 0 / 1px 7px no-repeat,
+    linear-gradient(#c04dff, #c04dff) 0 3px / 7px 1px no-repeat;
+  opacity: 0.45;
+}
+.px .sb-hold-hint.on { opacity: 1; animation: sb-hint-blink 1.6s steps(2, end) infinite; }
+@keyframes sb-hint-blink {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0.35; }
+}

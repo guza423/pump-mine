@@ -84,4 +84,8 @@ export const common: Record<string, Entry> = {
   "Boyun": "Neck",
   "Tüm vücut": "Full body",
   "Diğer": "Other",
+  // V48
+  "Bir şeyler ters gitti": "Something went wrong",
+  "Bu ekran açılırken bir hata oldu. Kayıtların duruyor. Bu ekranın görüntüsünü gönderirsen hatayı bulup düzeltiriz.": "This screen hit an error while opening. Your records are safe. Send a screenshot of this screen so the bug can be fixed.",
+  "Yeniden yükle": "Reload",
 };

@@ -125,6 +125,31 @@ class PixelFxEngine {
     this.blip(fx, 392, 0.04, 'square', 0.03);
   }
 
+  /** V48 · plan listesinde satır basılı tutulup kalktı / yer değiştirdi / bırakıldı */
+  dragLift(fx: FxSettings) {
+    this.unlock(fx);
+    this.blip(fx, 330, 0.05, 'square', 0.035);
+    this.blip(fx, 494, 0.05, 'square', 0.035, 0.05);
+    this.buzz(fx, 18);
+  }
+
+  dragStep(fx: FxSettings) {
+    this.blip(fx, 440, 0.025, 'square', 0.025);
+    this.buzz(fx, 5);
+  }
+
+  dragDrop(fx: FxSettings) {
+    this.blip(fx, 494, 0.05, 'square', 0.035);
+    this.blip(fx, 330, 0.06, 'square', 0.035, 0.05);
+    this.buzz(fx, [8, 30, 8]);
+  }
+
+  /** V48 · Zar zor basılı tutulurken yükselen tık (adım 0–3); dolunca beyond kendi sesini çalar */
+  holdTick(fx: FxSettings, k: number) {
+    this.blip(fx, 196 * Math.pow(1.26, k), 0.035, 'square', 0.03);
+    this.buzz(fx, 4 + k * 3);
+  }
+
   setRom(fx: FxSettings, n: number) {
     this.blip(fx, 220 + n * 4.4, 0.04, 'square', 0.035);
     this.buzz(fx, n === 100 ? 12 : 5);

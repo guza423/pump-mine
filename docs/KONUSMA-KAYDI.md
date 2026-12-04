@@ -1054,3 +1054,14 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 **Kullanıcı:** (ekran görüntüsü: IARC "Live Rating Notice" e-postası, OUTMOVE, wworks, Google Play, 4 Aralık 2026)
 **Cevap:** İçerik derecelendirmesi sonucu, bilgi amaçlı; yapılacak bir şey yok. İnceleme onayı ayrı e-postayla gelecek.
 **Kayıt:** bu commit (`[skip ci]`).
+
+### 2026-12-04 · Claude (claude.ai, PERFORMANCE projesi · Claude Code) · V48
+**Kullanıcı:** (ekran görüntüsü: Plan & Insights › WEEKLY LOAD DONE, "Nov 30 – today · 3 workouts · 27 hard sets · plan 23 · 90 contacts", kasların sağında LOW / NONE) "Antrenman düzenle diyince siyah ekran verio öyle kalio. Büyük ihtimal normaldede diyicek. Bide planda seçtimiz harketlerin yerini sırasını basılı tutup değişebilelim listeden. Bide bu weekly load kısımdaki yapılan set kalabilir. Ama kaç set yapıldıysa. Yada planda yapılıcaksa. Öyle yani. Bide grind tuşuna basılı tutulabildiğini unutmayım o böyle basılı tutulabilir bir animayon olsun hissedelim."
+
+**Yapılan:** **V48** (`docs/gorevler/V48-hata-karti-plan-siralama-haftalik-set-grind.md`):
+- **Siyah ekran:** uygulamada hata yakalayıcı yoktu; artık ekran, pencere ve kökte hata kartı (hata metni, Geri dön, Yeniden yükle). Kök neden bulunamadı: Workout › plan › Edit ve Insights › ⋮ › Edit plan, Homie benzeri verilerle jsdom ve gerçek Chromium'da hatasız. Kart çıkınca ekran görüntüsü istenecek.
+- **Plan sıralama:** plan düzenleyicide hareket basılı tutulup sürüklenir.
+- **Haftalık yük:** sağda "4,5 set" (durum rengiyle) ve altında "plan 9".
+- **Grind:** köşede mor + işareti; basılı tutarken dolan mor dolgu, titreyen çerçeve, yükselen tık.
+- Commit: `COMMIT`. Kontroller: `npm test` (222), lint, `tsc -b`, build, `test:layout`.
+

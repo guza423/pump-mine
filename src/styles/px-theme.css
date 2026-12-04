@@ -1254,3 +1254,29 @@
 .pxt .ex-attrs { margin: 4px 0 10px; }
 .pxt .ex-attrs > summary { cursor: pointer; padding: 6px 0; }
 .exattrs button:disabled { opacity: 0.35; }
+
+/* V48 · hata kartı: ekran çizilemezse siyah ekran yerine */
+.pxt.err-card { margin: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: var(--px-pn); border: 2px solid var(--px-fire); box-shadow: 0 4px 0 0 var(--px-sh); color: var(--px-tx); font: 500 14px/1.4 var(--px-f-body); }
+.pxt.err-card.full { position: fixed; inset: 0; margin: 0; overflow: auto; z-index: 9999; background: var(--px-bg); border: 0; box-shadow: none; padding: 24px 18px; }
+.pxt.err-card h2 { margin: 0; font: 700 18px var(--px-f-head); color: var(--px-fire); letter-spacing: 0.04em; text-transform: uppercase; }
+.pxt.err-card p { margin: 0; color: var(--px-mt); }
+.pxt .err-msg { margin: 0; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; font: 12px/1.4 'JetBrains Mono', monospace; background: var(--px-sh); color: var(--px-gold); max-height: 40vh; overflow: auto; -webkit-user-select: text; user-select: text; }
+.pxt .err-act { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* V48 · plan hareketlerini basılı tutup sürükleyerek sıralama */
+.pxt .items-reorder > .item { transition: transform 0.12s steps(3, end); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pxt .items-reorder > .item.lifted { transition: none; position: relative; z-index: 5; }
+.pxt .items-reorder > .item.lifted .item-row { background: var(--px-pn2); box-shadow: inset 0 0 0 2px var(--px-gold), 0 8px 0 0 rgba(0, 0, 0, 0.45); }
+.pxt .items-reorder > .item.lifted .item-i { color: var(--px-btx); background: var(--px-gold); border-color: var(--px-gold); }
+.pxt .items-reorder.reordering .item-row { cursor: grabbing; }
+.pxt .reorder-hint { margin: 2px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--px-mt); }
+
+/* V48 · haftalık yük: sağda yapılan set sayısı (durum rengiyle), altında plan */
+.pxt .mbars.with-count .mbar { grid-template-columns: 92px minmax(0, 1fr) 66px; }
+.pxt .mbar-c { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; min-width: 0; text-align: right; line-height: 1.15; }
+.pxt .mbar-c b { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.pxt .mbar-c small { font-size: 11px; color: var(--px-mt); white-space: nowrap; }
+.pxt .mbar-c.low b { color: var(--px-gold); }
+.pxt .mbar-c.ok b { color: var(--ok); }
+.pxt .mbar-c.high b { color: var(--px-fire); }
+.pxt .mbar-c.none b { color: var(--px-mt); }

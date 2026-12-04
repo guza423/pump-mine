@@ -37,6 +37,7 @@ import { planStats, logStats, proxW, costW, loadScore, hoursToFresh, decayK, set
 import { exerciseIndex, RECENT_DAYS } from '../lib/models/progress';
 import { ProgressListBody, ProgressDetailBody } from '../features/gozlem/ProgressSheets';
 import { useSessionDrag } from '../features/gozlem/useSessionDrag';
+import { moveItem, useListReorder } from '../features/plan/useListReorder';
 import { ExAttrsPicker } from '../features/antrenman/ExAttrsPicker';
 import { attrsEditable, customPick, exAttrsOf, patchExAttrs, readExAttrs, syncExAttrs } from '../lib/data/exattrs';
 import { readLastInput, useIdleWatch } from '../features/antrenman/idleWatch';
@@ -55,6 +56,7 @@ import { PxIcon } from './PxIcon';
 import { pixelFx, readFxSettings } from '../lib/native/fx';
 import { romF, setTon } from '../lib/models/training';
 import { LiveStrip, ModeAmbient, ModeFrame, ModeTransition } from './ModeLayer';
+import { ErrorBoundary } from './ErrorBoundary';
 import { TR_MS, motionAllowed, screenMode, tabTransition } from './modes';
 import { dbMultiplier } from '../lib/models/session';
 import { MusclesPart } from '../features/kaslar/MusclesPart';
@@ -162,10 +164,11 @@ function Ring({ score, zone, size = 76, label, pixel = false }) {
 }
 const MBAR_ST = byLang('mbar', { tr: { none: 'yok', low: 'az', ok: 'iyi', high: 'fazla' }, en: { none: 'none', low: 'low', ok: 'good', high: 'high' } });
 // lo–hi: taralı hedef şeridi (haftalık 10–20; V46: tek antrenman 3–15)
-function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan, lo = 10, hi = 20, noNum = false }) {
+// V48 · count: sağ sütunda durum yazısı yerine kaç zor set yapıldığı (durum rengiyle) ve varsa altında planlanan
+function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan, lo = 10, hi = 20, noNum = false, count = false }) {
   const names = list || Object.keys(muscles).sort((a, b) => (muscles[b] || 0) - (muscles[a] || 0));
   return (
-    <div className={'mbars' + (compact ? ' compact' : '') + (status ? ' with-st' : '') + (plan ? ' with-plan' : '') + (noNum ? ' no-num' : '')}>
+    <div className={'mbars' + (compact ? ' compact' : '') + (status ? ' with-st' : '') + (plan ? ' with-plan' : '') + (noNum ? ' no-num' : '') + (count ? ' with-count' : '')}>
       {names.map((m) => {
         const n = muscles[m] || 0;
         const st = n === 0 ? 'none' : n < lo ? 'low' : n > hi ? 'high' : 'ok';
@@ -178,8 +181,17 @@ function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan, lo =
               <span className="mbar-f" style={{ width: Math.min(100, (n / max) * 100) + '%' }} />
               {p ? <span className="mbar-p" style={{ left: 'calc(' + Math.min(100, (p / max) * 100) + '% - 2px)' }} /> : null}
             </div>
-            {noNum ? null : <span className="mbar-n mono">{plan ? nf(n) + '/' + nf(p) : nf(n)}</span>}
-            {status ? <span className={'mbar-s ' + st}>{MBAR_ST[st]}</span> : null}
+            {count ? (
+              <span className={'mbar-c ' + st} aria-label={t('{n} zor set', { n: nf(n) }) + (p ? ' · ' + t('plan {n}', { n: nf(p) }) : '') + ' · ' + MBAR_ST[st]}>
+                <b className="mono">{t('{n} set', { n: nf(n) })}</b>
+                {p ? <small className="mono">{t('plan {n}', { n: nf(p) })}</small> : null}
+              </span>
+            ) : (
+              <React.Fragment>
+                {noNum ? null : <span className="mbar-n mono">{plan ? nf(n) + '/' + nf(p) : nf(n)}</span>}
+                {status ? <span className={'mbar-s ' + st}>{MBAR_ST[st]}</span> : null}
+              </React.Fragment>
+            )}
           </div>
         );
       })}
@@ -1098,6 +1110,13 @@ function PlanEditor({ program, dayId, st, put, del, onBack, openSheet, startSess
   const wp = weekProgram(st.programs);
   const ps = planStats(wp);
   const low = MAIN_MUSCLES.filter((m) => (ps.muscles[m] || 0) < 10);
+  // V48 · hareketi basılı tutup sürükleyerek sırala
+  const fxP = readFxSettings(st.settings);
+  const { drag: rdrag, listRef: rlist, bindRow, rowShift } = useListReorder(
+    (from, to) => { commit((nd) => { nd.items = moveItem(nd.items, from, to); }); pixelFx.dragDrop(fxP); },
+    () => pixelFx.dragLift(fxP),
+    () => pixelFx.dragStep(fxP),
+  );
 
   const editItem = (i) => openSheet('item', {
     it: latestDay.current.items[i], idx: i, n: latestDay.current.items.length,
@@ -1178,12 +1197,14 @@ function PlanEditor({ program, dayId, st, put, del, onBack, openSheet, startSess
         <div className="ed2-list">
           <span className="st-k">{t('Hareketler')}</span>
           {day.items.length ? (
-            <ol className="items">
+            <ol className={'items items-reorder' + (rdrag ? ' reordering' : '')} ref={rlist}>
               {day.items.map((it, i) => {
                 const m = exMeta(it.exId, it.name);
+                const sh = rowShift(i);
+                const lifted = rdrag && rdrag.from === i;
                 return (
-                  <li key={it.id} className="item">
-                    <button type="button" className="item-row" onClick={() => editItem(i)}>
+                  <li key={it.id} data-ri={i} className={'item' + (lifted ? ' lifted' : '')} style={sh ? { transform: 'translateY(' + sh + 'px)' } : undefined}>
+                    <button type="button" className="item-row" onClick={() => editItem(i)} {...bindRow(i)}>
                       <span className="item-i mono">{i + 1}</span>
                       <span className="item-t">
                         <strong>{exName(it)}</strong>
@@ -1197,6 +1218,7 @@ function PlanEditor({ program, dayId, st, put, del, onBack, openSheet, startSess
               })}
             </ol>
           ) : <div className="empty sm"><strong>{t('Boş plan')}</strong><p>{t('Hareketleri tek tek ekle. Listede olmayanı adını yazarak ekleyebilirsin.')}</p></div>}
+          {day.items.length > 1 ? <p className="reorder-hint">{t('Sırayı değiştirmek için hareketi basılı tutup sürükle.')}</p> : null}
           <button type="button" id="add-item" className="add-item" onClick={addItem}>+ {t('Hareket ekle')}</button>
           {/* V38: planlama ekranı başlatmaz, kaydeder (başlatmak: plan menüsü, Dashboard, Gözlem) */}
           <div className="ed2-foot">
@@ -1765,8 +1787,8 @@ function WeekDoneBody({ st }) {
         <p className="wd-sum mono">{[w.contacts ? t('{n} temas', { n: w.contacts }) : null, w.attempts ? t('{n} deneme', { n: w.attempts }) : null].filter(Boolean).join(' · ')}</p>
       ) : null}
       <span className="st-k">{t('Kas başına zor set · bu hafta')}</span>
-      {/* V46: yapılan/planlanan sayıları kaldırıldı (kullanıcı: gereksiz); çubuk, plan çizgisi ve durum kalır */}
-      <MuscleBars muscles={w.muscles} list={names} plan={plan} status noNum />
+      {/* V46: "7/21" sütunu kaldırıldı (anlaşılmıyordu). V48: sağda açıkça kaç set yapıldığı, plan varsa altında plan sayısı */}
+      <MuscleBars muscles={w.muscles} list={names} plan={plan} count />
       <p className="chart-note">{plan
         ? t('Çizgi bu haftanın planı, taralı alan haftada 10–20 zor set. Zor set: bitişe 4 tekrar ya da daha az kala biten set.')
         : t('Taralı alan haftada 10–20 zor set: kas gelişimi için sık önerilen aralık. Zor set: bitişe 4 tekrar ya da daha az kala biten set.')}</p>
@@ -2518,6 +2540,7 @@ function App() {
   const sheetSize = (sh) => (['lesson', 'exercise', 'fatigue', 'summary', 'picker', 'measure', 'legal', 'progress', 'exprog'].includes(sh.type) ? 'full' : '');
 
   let screen = null;
+  const screenKey = planEd ? 'plan:' + planEd.id + ':' + planEd.dayId : tab === 'antrenman' ? 'antrenman:' + (active ? 'ses:' + active.id : pixelSummary ? 'sum' : 'start') : tab;
   if (planEd) {
     const stored = st.programs.find((x) => x.id === planEd.id);
     const p = stored && (!planEd.draft || (stored.updatedAt || 0) > (planEd.draft.updatedAt || 0)) ? stored : (planEd.draft || stored);
@@ -2579,7 +2602,12 @@ function App() {
     <div className="device-wrap" key={lang}>
       <div className="device">
         <div className={'app-shell app2 px-mode px-mode-' + mode + (fxNow.motion ? ' px-mode-motion' : '')} data-px-mode={mode}>
-          <main className="app2-main" inert={acct.migrating || acct.busy || !legalOk}><ModeAmbient mode={mode} />{screen}<ModeFrame mode={mode} /></main>
+          <main className="app2-main" inert={acct.migrating || acct.busy || !legalOk}>
+            <ModeAmbient mode={mode} />
+            {/* V48 · ekran çizilirken hata olursa siyah ekran yerine hata kartı; sekme değişince kendiliğinden sıfırlanır */}
+            <ErrorBoundary key={screenKey} where={screenKey} onReset={() => { closeAll(); setPlanEd(null); setPixelSummary(null); }}>{screen}</ErrorBoundary>
+            <ModeFrame mode={mode} />
+          </main>
           {st.error ? <div className="store-message" role="alert">{t(st.error)}</div> : null}
           {acct.migrating ? <div className="store-message" role="status">{t('Kayıtlar hesabına taşınıyor…')}</div> : null}
           {exitToast ? <div className="back-toast" role="status">{t('Çıkmak için tekrar bas')}</div> : null}
@@ -2603,7 +2631,7 @@ function App() {
           <ModeTransition tr={modeTr} />
           {sheets.map((sh, i) => (
             <SheetFrame key={sh.key} top={i === sheets.length - 1} title={sheetTitle(sh)} onClose={sh.type === 'consent' ? actions.rejectConsent : closeTop} size={sheetSize(sh)} z={40 + i * 2}>
-              {renderSheet(sh)}
+              <ErrorBoundary where={'sheet:' + sh.type} onReset={closeTop}>{renderSheet(sh)}</ErrorBoundary>
             </SheetFrame>
           ))}
           {!legalOk ? <LegalGate onDone={() => setLegalOk(true)} /> : null}

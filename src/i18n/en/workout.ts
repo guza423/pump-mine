@@ -473,4 +473,6 @@ export const workout: Record<string, Entry> = {
   "Hareketin adı": "Exercise name",
   "Yeni hareket ekle": "Add a new exercise",
   "Yeni hareket penceresini kapat": "Close new exercise",
+  // V48
+  "Sırayı değiştirmek için hareketi basılı tutup sürükle.": "Press and hold an exercise, then drag to reorder.",
 };
