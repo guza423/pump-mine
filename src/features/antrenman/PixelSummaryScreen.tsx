@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React from 'react';
-import { bestE1, isFight, isPlyo, isSkill, minTxt, sessionStats } from './core';
+import { bestE1, isFight, isPlyo, isSkill, minTxt, plyoSumTxt, sessionStats } from './core';
 import { dbMultiplier, isFree, sessionName } from '../../lib/models/session';
 import { setTon } from '../../lib/models/training';
 import { fatigueAt, recoveryHours, sessionFatigue } from '../../lib/models/fatigue';
@@ -129,7 +129,7 @@ export const PixelSummaryScreen: React.FC<Props> = ({ session, st, put, del, ope
               : skill
               ? t('{n} deneme', { n: it.sets.reduce((a: number, z: any) => a + z.reps, 0) })
               : plyo
-                ? t('{n} temas', { n: it.sets.reduce((a: number, z: any) => a + z.reps, 0) })
+                ? plyoSumTxt(it.sets)
                 : num(Math.round(ton)) + ' kg';
             return (
               <div key={it.id} className="pxb" style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>

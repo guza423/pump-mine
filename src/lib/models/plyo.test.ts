@@ -25,7 +25,8 @@ describe('pliometrik hesaplar', () => {
   });
 
   it('hareket türüne uygun varsayılanları kullanır', () => {
-    expect(itemFromEx(libById('box-jump'))).toMatchObject({ sets: 3, repMin: 5, repMax: 5, rpeMin: null });
+    // V47: pliometrik varsayılanı süre (sn)
+    expect(itemFromEx(libById('box-jump'))).toMatchObject({ sets: 3, repMin: 20, repMax: 30, rpeMin: null });
     expect(itemFromEx(libById('duz-bench'))).toMatchObject({ sets: 3, repMin: 8, repMax: 12, rpeMin: 7, rpeMax: 9 });
   });
 });

@@ -1,27 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { EX_LIB, MUS_CODE, EQ, exShare, itemShares, addShares, searchAlias } from './exlib';
+import { EX_LIB, MUS_CODE, EQ, exShare, itemShares, addShares, searchAlias, libTwinOf, customsNoTwin, twinRecency } from './exlib';
 import { DET, DET_BY_GROUP, exDetail, addDetail } from './exdetail';
 import referenceSource from '../../../reference/v09/exlib.js?raw';
 
 describe('hareket kütüphanesi', () => {
-  it('438 referans kaydını değiştirmeden taşır; 28 beceri, ısınma, V35, V39 ve V42 eklemeleri (toplam 798)', () => {
+  it('438 referans kaydını değiştirmeden taşır; 28 beceri, ısınma, V35, V39, V42 ve V47 eklemeleri (toplam 799)', () => {
     const reference = JSON.parse(new Function(referenceSource + ';return JSON.stringify(EX_LIB)')());
     // V42: saf tutuşlar izometrik türüne taşındı; kimlik, ad, kas ve dinlenme aynı kalır
     const MOVED = new Set(['duvar-oturusu', 'copenhagen-plank', 'dead-hang', 'plank', 'agirlikli-plank', 'yan-plank', 'hollow-hold']);
     expect(EX_LIB.slice(0, 438).map(ex => (MOVED.has(ex.id) ? { ...ex, kind: 'kuvvet' } : ex))).toEqual(reference);
     expect(EX_LIB.filter(ex => MOVED.has(ex.id)).every(ex => ex.kind === 'izometrik')).toBe(true);
-    expect(EX_LIB).toHaveLength(798);
+    expect(EX_LIB).toHaveLength(799);
     // V39 öncesi 470 kaydın sırası değişmez (eski kimlikler aynı yerde)
     expect(EX_LIB[469].id).toBe('capraz-squat-jump');
-    expect(['kuvvet', 'olimpik', 'plyo', 'beceri', 'isinma', 'dovus', 'izometrik'].map(kind => EX_LIB.filter(ex => ex.kind === kind).length)).toEqual([560, 56, 91, 31, 1, 28, 31]);
+    expect(['kuvvet', 'olimpik', 'plyo', 'beceri', 'isinma', 'dovus', 'izometrik'].map(kind => EX_LIB.filter(ex => ex.kind === kind).length)).toEqual([560, 56, 91, 31, 1, 28, 32]);
     expect(EX_LIB.find(ex => ex.id === 'smith-izometrik-curl')).toMatchObject({ kind: 'izometrik', eq: 'sm', muscle: 'Biceps', rest: 90 });
     expect(EX_LIB.find(ex => ex.id === 'smith-izometrik-ters-curl')).toMatchObject({ kind: 'izometrik', eq: 'sm', muscle: 'Ön kol' });
   });
 
   it('benzersiz kimlik, ad ve geçerli kas/ekipman kullanır', () => {
-    expect(new Set(EX_LIB.map(ex => ex.id)).size).toBe(798);
-    expect(new Set(EX_LIB.map(ex => ex.name.toLocaleLowerCase('tr'))).size).toBe(798);
-    expect(new Set(EX_LIB.map(ex => ex.en.toLowerCase())).size).toBe(798);
+    expect(new Set(EX_LIB.map(ex => ex.id)).size).toBe(799);
+    expect(new Set(EX_LIB.map(ex => ex.name.toLocaleLowerCase('tr'))).size).toBe(799);
+    expect(new Set(EX_LIB.map(ex => ex.en.toLowerCase())).size).toBe(799);
     const muscles = Object.values(MUS_CODE);
     expect(muscles).toHaveLength(19);
     for (const ex of EX_LIB) {
@@ -114,5 +114,21 @@ describe('hareket kütüphanesi', () => {
     const fight = EX_LIB.filter(ex => ex.kind === 'dovus');
     expect(fight.map(ex => ex.id)).toEqual(expect.arrayContaining(['golge-boksu', 'agir-torba', 'ip-atlama', 'sparring', 'sprawl-drili', 'canli-gures', 'grappling']));
     expect(fight.every(ex => ex.rest === 60)).toBe(true);
+  });
+
+  it('V47 · ters plank kütüphanede; aynı adlı özel hareketler seçicide kütüphanedekine düşer', () => {
+    const tp = EX_LIB.find((ex) => ex.id === 'ters-plank');
+    expect(tp).toMatchObject({ en: 'Reverse plank', kind: 'izometrik', eq: 'bw', muscle: 'Bel' });
+    expect(libTwinOf('Reverse plank')?.id).toBe('ters-plank');
+    expect(libTwinOf('Reversed plank')?.id).toBe('ters-plank');
+    expect(libTwinOf(' reversed  PLANK ')?.id).toBe('ters-plank');
+    expect(libTwinOf('Pogo hops')?.id).toBe('pogo');
+    expect(libTwinOf('Bambaşka hareket')).toBeNull();
+    const custom = [{ id: 'x1', name: 'Reverse plank' }, { id: 'x2', name: 'Reversed plank' }, { id: 'x3', name: 'Neck curl' }];
+    expect(customsNoTwin(custom).map((c) => c.id)).toEqual(['x3']);
+    const last = new Map([['x2', 500], ['x3', 100]]);
+    const merged = twinRecency(last, custom);
+    expect(merged.get('ters-plank')).toBe(500);
+    expect(last.has('ters-plank')).toBe(false);
   });
 });

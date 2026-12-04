@@ -186,7 +186,7 @@ export const workout: Record<string, Entry> = {
   "Hareket ayarları": "Exercise settings",
   "SÜRE · SN": "TIME · S",
   "plaka yok": "no plates",
-  "Süreli sette temas, saniye başına ~2 temas sayılarak yorgunluğa girer.": "In a timed set, contacts are estimated at ~2 per second for fatigue.",
+  "Süreli sette temas hareketin ritminden tahmin edilip yorgunluğa girer (pogo ≈ 2,5/sn, tek tek sıçrama ≈ 0,3/sn).": "In a timed set, contacts are estimated from the movement's rhythm for fatigue (pogo ≈ 2.5/s, single jumps ≈ 0.3/s).",
   "vücut ağırlığı + {x} kg ek yük": "bodyweight + {x} kg added",
   "vücut ağırlığı · ek yük yok": "bodyweight · no added load",
   "Tükeniş ötesi · kısmi tekrar / yardım": "Beyond failure · partials / assisted",
@@ -466,4 +466,11 @@ export const workout: Record<string, Entry> = {
   "Kilo ve süre hesaplara girmez": "Load and time don't count in stats",
   "TUTUŞ": "HOLD",
   "TOPLAM": "TOTAL",
+  // V47
+  "Temas sayısı": "Contacts",
+  "yaklaşık {n} temas": "about {n} contacts",
+  "Kütüphanede var: {x}": "Already in the library: {x}",
+  "Hareketin adı": "Exercise name",
+  "Yeni hareket ekle": "Add a new exercise",
+  "Yeni hareket penceresini kapat": "Close new exercise",
 };

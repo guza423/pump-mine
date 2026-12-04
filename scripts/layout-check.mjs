@@ -99,7 +99,7 @@ async function check(page, label, screen, { session = false, tablet = false, res
       if (sesBody && sesBody.scrollTop !== 0) errors.push('.ses2-body: seans ana kabı kaydırılmış');
       const pxScr = document.querySelector('.px .px-scr');
       if (pxScr && pxScr.scrollTop !== 0) errors.push('.px .px-scr: pixel ekranı kaydırılmış');
-      if ((document.querySelector('.free-session #pq-0') || document.querySelector('.px #pq-0')) && !document.querySelector('#rest-big') && ![...document.querySelectorAll('.ps-r')].some(visible)) errors.push('pliometrik: seans temas sayısı görünmüyor');
+      if ((document.querySelector('.free-session #pq-0') || document.querySelector('.px #pq-0')) && !document.querySelector('#rest-big') && ![...document.querySelectorAll('.ps-r, #plyo-total')].some(visible)) errors.push('pliometrik: seans temas sayısı görünmüyor');
       if (rest) {
         const timer = [...document.querySelectorAll('#rest-big, .restchip, .px .px-rchip, .px .px-restbar')].find(visible);
         const rr = timer?.getBoundingClientRect();
@@ -220,6 +220,13 @@ async function flow(viewport, scale = 1, tablet = false, safeArea = false) {
     screen = 'hareket-sec';
     await page.locator('#ex-search').fill('bench');
     await check(page, label, screen);
+    // V47 · başlıktaki + ile yeni özel hareket formu
+    await page.locator('#ex-plus').click();
+    await page.locator('#ex-new-name').waitFor();
+    screen = 'hareket-sec-yeni';
+    await check(page, label, screen);
+    await page.locator('#ex-plus').click();
+    await page.locator('#ex-new-name').waitFor({ state: 'detached' });
     await page.locator('.pk').filter({ hasText: 'Eğimli bench press' }).first().click();
     await page.locator('#pick-add').click();
     await page.locator('.card-main').first().waitFor();

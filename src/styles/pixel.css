@@ -956,6 +956,9 @@
   flex: 0 0 auto;
 }
 .px .px-ro-grid.three { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1.5fr); }
+/* V47 · pliometrik: TEMAS · TOPLAM · YOĞUNLUK; uzun etiketler dar ekranda sığsın */
+.px .px-ro-grid.three.plyo { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.9fr) minmax(0, 1.25fr); }
+.px .px-ro-grid.plyo .ro-k { letter-spacing: 0.02em; }
 
 .px .ro {
   padding: 6px 10px;
@@ -1633,6 +1636,19 @@
     3px 0 0 0 var(--c, var(--gold));
 }
 
+/* V47 · pliometrik: izometrik ekranında hız/efor yerine son tekrarların kalitesi */
+.px .px-plyo-q {
+  margin-top: 10px;
+  flex: 0 0 auto;
+}
+.px .px-plyo-q .px-q-row { margin-top: 8px; }
+.px .px-plyo-warn {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--bad);
+}
+
 /* ================= Ekrana sığma: kabın yüksekliğine göre aşamalı küçültme (§5) ================= */
 @container (max-height: 820px) {
   /* görsel + sayı + alt yazı = kutu (86 = 40 + 28 + 18); yazılar üst üste binmez */
@@ -1766,7 +1782,8 @@
     bottom: 2px;
   }
   .px .px-rep-sec,
-  .px .px-spd-sec {
+  .px .px-spd-sec,
+  .px .px-plyo-q {
     margin-top: 6px;
   }
   .px .px-rep-head {
@@ -2420,3 +2437,16 @@
     3px 0 0 0 #c04dff;
 }
 .px .sb-plus { margin-left: 2px; color: #e3a8ff; font-weight: 800; }
+
+/* V47 · pliometrik kalite satırı küçük ekranda (320 × 568, %115 yazı): kaydet düğmesi sekme çubuğuna binmesin */
+@container (max-height: 710px) {
+  .px .px-plyo-q { margin-top: 4px; }
+  .px .px-plyo-q .px-q-row { margin-top: 5px; gap: 6px; }
+  .px .px-plyo-q .px-q-btn { min-height: 40px; padding: 3px 4px; line-height: 1.15; }
+}
+@container (max-height: 605px) {
+  .px .px-plyo-q { margin-top: 2px; }
+  .px .px-plyo-q .px-q-row { margin-top: 3px; }
+  .px .px-plyo-q .px-q-btn { min-height: 34px; font-size: 13px; }
+  .px .px-plyo-q .px-ctl-head { height: 20px; }
+}

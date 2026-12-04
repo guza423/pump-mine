@@ -52,19 +52,35 @@ describe('V46 · hareket özellikleri', () => {
     expect(loadConfig('bw')).toMatchObject({ vis: 'bw', min: 0 });
     expect(loadOfEq('cb')).toBe('stack');
     expect(exAttrsOf('boyun', undefined).load).toBe('bw');
-    expect(exAttrsOf('pogo', undefined)).toEqual({ load: 'bw', type: 'plyo', measure: 'tekrar' });
+    // V47: pliometrik varsayılanı süre
+    expect(exAttrsOf('pogo', undefined)).toEqual({ load: 'bw', type: 'plyo', measure: 'sure' });
   });
   it('ayar: kütüphane hareketinde ölçüm ve yük değişir, tür değişmez; izometrik hep süre', async () => {
     const { exAttrsOf, patchExAttrs } = await import('../data/exattrs');
-    const r = patchExAttrs('pogo', { measure: 'sure', type: 'kuvvet' }, [], []);
+    const r = patchExAttrs('pogo', { measure: 'tekrar', type: 'kuvvet' }, [], []);
     expect(r.kind).toBe('settings');
     const settings = [r.value as { key: string; value: unknown }];
-    expect(exAttrsOf('pogo', undefined, [], (settings[0].value as never))).toEqual({ load: 'bw', type: 'plyo', measure: 'sure' });
+    expect(exAttrsOf('pogo', undefined, [], (settings[0].value as never))).toEqual({ load: 'bw', type: 'plyo', measure: 'tekrar' });
     const custom = [{ id: 'x1', name: 'Neck curl', muscle: 'Boyun', createdAt: 1, pending: true as const, load: 'bw' as const, type: 'izometrik' as const, measure: 'tekrar' as const }];
     expect(exAttrsOf('x1', 'Neck curl', custom)).toEqual({ load: 'bw', type: 'izometrik', measure: 'sure' });
     const c = patchExAttrs('x1', { type: 'kuvvet', measure: 'tekrar' }, custom, []);
     expect(c.kind).toBe('custom');
     expect(c.value).toMatchObject({ id: 'x1', type: 'kuvvet', measure: 'tekrar', load: 'bw' });
     expect(exAttrsOf('yok', 'Yeni hareket', [])).toEqual({ load: 'none', type: 'kuvvet', measure: 'tekrar' });
+  });
+
+  it('V47 · süreli pliometrikte temas hareketin ritminden tahmin edilir', async () => {
+    const { contactsPerSec, timedContacts, exAttrsOf } = await import('../data/exattrs');
+    expect(contactsPerSec('pogo')).toBe(2.5);
+    expect(contactsPerSec('derinlik-sicrama')).toBe(0.3);
+    expect(contactsPerSec('mb-slam')).toBe(0.3);
+    expect(contactsPerSec('engel-sicrama')).toBe(1);
+    expect(contactsPerSec(null)).toBe(1);
+    expect(timedContacts('pogo', 30)).toBe(75);
+    expect(timedContacts('box-jump', 30)).toBe(9);
+    expect(timedContacts('box-jump', 1)).toBe(1);
+    // özel pliometrik: ölçüm yazılmamışsa süre
+    const custom = [{ id: 'x2', name: 'Ip atlama', muscle: 'Baldır', createdAt: 1, pending: true as const, type: 'plyo' as const }];
+    expect(exAttrsOf('x2', 'Ip atlama', custom).measure).toBe('sure');
   });
 });

@@ -4,14 +4,14 @@ import {
   EQ, EX_LIB, MUSCLES, PLYO_INT, PLYO_W, SKILL_W,
   bestE1, clone, e1Ok, e1rm, setE1, firstOpen, hasNum, itemFromEx, libById, newId, nf, normTr, noteLabel, rpeLabel, sessionStats, skillSetTxt, targetTxt,
   WARM_Z, WARM_Z_COLORS, warmSetTxt, canBodyweight, warmFirst, repTxt,
-  isFight, FIGHT_Z, fightZ, fightSetTxt, fightDur, minTxt, BEYOND_TAG, BEYOND_COLOR,
+  isFight, FIGHT_Z, fightZ, fightSetTxt, fightDur, minTxt, BEYOND_TAG, BEYOND_COLOR, plyoChip, plyoSetTxt, plyoSumTxt,
 } from './core';
 import { PxStair } from './PxDrag';
 import { dbMultiplier, freeEntry, isFree, sessionName } from '../../lib/models/session';
 import { setTon } from '../../lib/models/training';
-import { CONTACTS_PER_SEC, exAttrsOf, readExAttrs, type ExAttrs } from '../../lib/data/exattrs';
+import { customPick, exAttrsOf, readExAttrs, timedContacts, type ExAttrs } from '../../lib/data/exattrs';
 import { ExAttrsPicker } from './ExAttrsPicker';
-import { searchAlias } from '../../lib/data/exlib';
+import { customsNoTwin, libTwinOf, searchAlias, twinRecency } from '../../lib/data/exlib';
 import { lastDoneMap, recentFirst } from '../../lib/models/recent';
 import { detailSearch } from '../../lib/data/exdetail';
 import { changeRest, restDuration } from '../../lib/models/rest';
@@ -161,6 +161,9 @@ export const FreePixelSession: React.FC<Props> = ({
   const [pickLim, setPickLim] = useState(40);
   const [picked, setPicked] = useState<string[]>([]);
   const [showNewEx, setShowNewEx] = useState(false);
+  // V47 · başlıktaki + ile aranmadan da özel hareket eklenir; ad bu alana yazılır
+  const [plusNew, setPlusNew] = useState(false);
+  const [newExName, setNewExName] = useState('');
   const [newExMuscle, setNewExMuscle] = useState<string | null>(null);
   // V46 · yeni özel hareketin özellikleri (ağırlık seçici, tür, ölçüm)
   const [newExAttrs, setNewExAttrs] = useState<ExAttrs>({ load: 'none', type: 'kuvvet', measure: 'tekrar' });
@@ -238,12 +241,12 @@ export const FreePixelSession: React.FC<Props> = ({
     const snappedKg = Math.min(cfg.max, Math.max(cfg.min, Math.round(init.kg / cfg.step) * cfg.step));
     // V33 · plansızda hareketin hedef aralığı varsa ilk set aralığın üst ucundan başlar
     const rg = isFree(sRef.current) && !target.sets.length && target.range ? target.range : null;
-    const initReps = clamp(Math.round(rg ? rg.hi : init.reps || 10), 1, lib?.kind === 'plyo' || lib?.kind === 'beceri' ? 60 : 30);
+    const initReps = clamp(Math.round(rg ? rg.hi : init.reps || 10), 1, lib?.kind === 'beceri' ? 60 : 30);
     const initLvl = (clamp(init.lvl ?? 1, 0, 4)) as 0 | 1 | 2 | 3 | 4;
     const initLo = centerKg(snappedKg, cfg);
     // V42 · izometrik: süre (sn). Planlıda ilk set hedefin üst ucundan, sonra son tutuştan; yoksa 30 sn.
     const initHold = lib?.kind === 'izometrik' || timedAt
-      ? clamp(Math.round(!isFree(sRef.current) && !target.sets.length && hasNum(tg.repMax) && lib?.kind === 'izometrik' ? Number(tg.repMax) : Number(init.hold) || 30), 1, 300)
+      ? clamp(Math.round(!isFree(sRef.current) && !target.sets.length && hasNum(tg.repMax) && (lib?.kind === 'izometrik' || lib?.kind === 'plyo') ? Number(tg.repMax) : Number(init.hold) || 30), 1, 300)
       : init.hold || 0;
 
     curVals.current = { kg: snappedKg, lo: initLo, reps: initReps, lvl: initLvl, rom: 100, hold: initHold };
@@ -382,6 +385,8 @@ export const FreePixelSession: React.FC<Props> = ({
     setPickLim(40);
     setPicked([]);
     setShowNewEx(false);
+    setPlusNew(false);
+    setNewExName('');
     setNewExMuscle(null);
     setScr('pick');
     pixelFx.goPick(fxRef.current);
@@ -414,6 +419,7 @@ export const FreePixelSession: React.FC<Props> = ({
   useBack(scr === 'log' && restOpen && selIdx == null && !confirmModal, hideRest);
   useBack(scr === 'log' && !restOpen && selIdx == null && !confirmModal, goList);
   useBack(scr === 'pick' && !confirmModal, pickBack);
+  useBack(scr === 'pick' && plusNew && !confirmModal, () => setPlusNew(false));
 
   const item = s.items[cur];
   const itemLib = item ? exMeta(item.exId, item.name) : null;
@@ -932,9 +938,9 @@ export const FreePixelSession: React.FC<Props> = ({
         }
       : isPlyoEx
         ? {
-            kg: Number(kg) || 0,
-            // V46 · süreyle ölçülen pliometrik: temas saniye başına ~2 tahmin edilir (yorgunluk ve temas sayısı için)
-            reps: timedPlyo ? Math.max(1, Math.round(curVals.current.hold * CONTACTS_PER_SEC)) : Math.max(1, Math.round(reps)),
+            kg: Number(curVals.current.kg) || 0,
+            // V46/V47 · süreyle ölçülen pliometrik: temas hareketin ritminden tahmin edilir (yorgunluk ve temas sayısı için)
+            reps: timedPlyo ? timedContacts(item.exId, curVals.current.hold) : Math.max(1, Math.round(curVals.current.reps)),
             ...(timedPlyo ? { hold: curVals.current.hold, timed: true } : {}),
             plyo: true,
             q: qQuality,
@@ -1021,7 +1027,7 @@ export const FreePixelSession: React.FC<Props> = ({
     const h = fr ? fr.height : 34;
     const x = (fr ? fr.left : gr.left + (parseFloat(cs.paddingLeft) || 0)) - rr.left;
     const y = (fr ? fr.top : gr.top + (parseFloat(cs.paddingTop) || 0)) - rr.top;
-    const txt = isWarmupEx ? t('{n} dk', { n: set.dur }) : set.fight ? minTxt(set.dur) : set.warm ? t('ISN') : set.iso ? isoChip(set) : isSkillEx ? t('{n}d', { n: set.reps }) : set.plyo && set.timed ? t('{n}sn', { n: set.hold }) : isPlyoEx ? t('{n}t', { n: set.reps }) : `${fk(Number(set.kg))}×${set.reps}`;
+    const txt = isWarmupEx ? t('{n} dk', { n: set.dur }) : set.fight ? minTxt(set.dur) : set.warm ? t('ISN') : set.iso ? isoChip(set) : isSkillEx ? t('{n}d', { n: set.reps }) : set.plyo ? plyoChip(set) : `${fk(Number(set.kg))}×${set.reps}`;
     setFly({ n: nowTs, x, y, w, h, dx: br.left + br.width / 2 - (rr.left + x + w / 2), dy: br.top + br.height / 2 - (rr.top + y + h / 2), txt });
     pixelFx.land(fxRef.current);
     if (landT.current) clearTimeout(landT.current);
@@ -1088,8 +1094,8 @@ export const FreePixelSession: React.FC<Props> = ({
   // V42 · daha önce yapılan hareketler en üstte (son yapılandan eskiye), sonra kütüphane sırası
   const allPickerExercises = useMemo(() => recentFirst([
     ...warmFirst(EX_LIB.map((e) => ({ ...e, exId: e.id, src: 'lib' }))),
-    ...(st.custom || []).map((c: any) => ({ id: c.id, exId: c.id, name: c.name, en: '', muscle: c.muscle, eq: 'dg', rest: 90, kind: 'kuvvet', src: 'custom' })),
-  ], lastDoneMap(st.sessions)), [st.custom, st.sessions]);
+    ...customsNoTwin(st.custom || []).map((c: any) => ({ id: c.id, exId: c.id, name: c.name, en: '', muscle: c.muscle, ...customPick(c), rest: 90, src: 'custom' })),
+  ], twinRecency(lastDoneMap(st.sessions), st.custom || [])), [st.custom, st.sessions]);
 
   const pickerFiltered = useMemo(() => {
     const toks = normTr(pickQ).split(/\s+/).filter(Boolean);
@@ -1321,7 +1327,7 @@ export const FreePixelSession: React.FC<Props> = ({
                 : !n
                 ? t('set yok')
                 : plyo
-                  ? t('{n} set', { n }) + ' · ' + t('{n} temas', { n: it.sets.reduce((a: number, x: any) => a + x.reps, 0) })
+                  ? t('{n} set', { n }) + ' · ' + plyoSumTxt(it.sets)
                   : skill
                     ? t('{n} set', { n }) + ' · ' + t('{n} deneme', { n: it.sets.reduce((a: number, x: any) => a + x.reps, 0) })
                     : iso
@@ -1379,7 +1385,7 @@ export const FreePixelSession: React.FC<Props> = ({
                             : x.skill
                             ? t('{n}d', { n: x.reps })
                             : x.plyo
-                              ? (Number(x.kg) ? '+' + fk(Number(x.kg)) + '×' : '') + t('{n}t', { n: x.reps })
+                              ? plyoChip(x)
                               : `${fk(Number(x.kg))}×${x.reps}`;
                           return (
                             <span key={rIdx} className="chp nm" style={{ color: chipColor }}>{chipTxt}</span>
@@ -1436,7 +1442,19 @@ export const FreePixelSession: React.FC<Props> = ({
   /* ================= EKRAN 2: HAREKET SEÇİCİ (ÇOKLU) ================= */
   if (scr === 'pick') {
     const inSesIds = s.items.map((it: any) => it.exId).filter(Boolean);
-    const exactMatch = allPickerExercises.some((e) => normTr(e.name) === normTr(pickQ));
+    const exactMatch = !!libTwinOf(pickQ) || allPickerExercises.some((e) => normTr(e.name) === normTr(pickQ));
+    // V47 · + formu: ad kütüphanede varsa kopya açılmaz, kütüphanedeki seçilir
+    const plusName = newExName.trim();
+    const plusTwin = plusNew ? libTwinOf(plusName) : null;
+    const plusTwinPick = plusTwin ? allPickerExercises.find((e: any) => e.src === 'lib' && e.id === plusTwin.id) : null;
+    const plusAdd = () => {
+      if (!plusName) return;
+      const id = plusTwinPick ? plusTwinPick.exId : addCustom(plusName, newExMuscle || 'Diğer', newExAttrs).id;
+      setPicked((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      setNewExName('');
+      setPlusNew(false);
+      pixelFx.togglePick(fxRef.current, false);
+    };
 
     return (
       <div className={'screen px night' + (motionOn ? ' px-motion' : '')}>
@@ -1451,8 +1469,62 @@ export const FreePixelSession: React.FC<Props> = ({
               <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '0.04em', lineHeight: 1.1 }}>{t('HAREKET EKLE')}</span>
               <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--mt)', letterSpacing: '0.08em' }}>{t('TEK TEK YA DA BİRKAÇ TANE SEÇ')}</span>
             </div>
+            {/* V47 · kütüphanede olmayan hareketi yazıp eklemek için */}
+            <button
+              type="button"
+              id="ex-plus"
+              className={'ib' + (plusNew ? ' has' : '')}
+              aria-label={plusNew ? t('Yeni hareket penceresini kapat') : t('Yeni hareket ekle')}
+              aria-expanded={plusNew}
+              onClick={() => {
+                pixelFx.openSel(fxRef.current);
+                if (!plusNew) { setNewExName(pickQ.trim()); setShowNewEx(false); }
+                setPlusNew(!plusNew);
+              }}
+            >
+              <svg width="22" height="22" viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
+                <path d={plusNew ? 'M1 1h2v1H1zM2 2h2v1H2zM3 3h3v3H3zM5 2h2v1H5zM6 1h2v1H6zM2 6h2v1H2zM1 7h2v1H1zM5 6h2v1H5zM6 7h2v1H6z' : 'M4 1h1v7H4zM1 4h7v1H1z'} fill="currentColor" />
+              </svg>
+            </button>
           </div>
 
+          {plusNew ? (
+            <div className="pxb px-scroll px-newex" style={{ margin: '8px 3px 0', padding: 10, display: 'flex', flexDirection: 'column', gap: 8, flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
+              <label className="px-newex-name" style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto' }}>
+                <span className="chp" style={{ color: 'var(--gold)', flex: '0 0 auto' }}>{t('YENİ')}</span>
+                <span className="visually-hidden">{t('Hareketin adı')}</span>
+                <input
+                  id="ex-new-name"
+                  className="q"
+                  type="text"
+                  value={newExName}
+                  onChange={(e) => setNewExName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') plusAdd(); }}
+                  placeholder={t('Hareketin adı')}
+                  autoComplete="off"
+                  autoFocus
+                  style={{ flex: 1, minWidth: 0, height: 40, padding: '0 10px', background: 'var(--pn2)' }}
+                />
+              </label>
+              {plusTwinPick ? (
+                <span style={{ fontSize: 13, color: 'var(--mt)' }}>{t('Kütüphanede var: {x}', { x: exLabel(plusTwinPick) })}</span>
+              ) : (
+                <React.Fragment>
+                  <div className="px-fchips" role="group" aria-label={t('Kas grubu seç')}>
+                    {MUSCLES.map((m) => (
+                      <button key={m} type="button" className={'px-fchip' + (newExMuscle === m ? ' on' : '')} onClick={() => setNewExMuscle(m)}>
+                        {muscleName(m)}
+                      </button>
+                    ))}
+                  </div>
+                  <ExAttrsPicker value={newExAttrs} onChange={(p) => setNewExAttrs((v) => ({ ...v, ...p, ...(p.type === 'izometrik' || p.type === 'plyo' ? { measure: 'sure' } : {}) }))} canType chip="px-fchip" idp="plusex" />
+                </React.Fragment>
+              )}
+            </div>
+          ) : null}
+
+          {plusNew ? null : (
+          <React.Fragment>
           <label className="pxb" style={{ margin: '8px 3px 0', height: 46, display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px', flex: '0 0 auto' }}>
             <svg width="18" height="18" viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true" style={{ flex: '0 0 auto', color: 'var(--mt)' }}>
               <path d="M2 1h3v1H2zM1 2h1v3H1zM5 2h1v3H5zM2 5h3v1H2zM5 6h1v1H5zM6 7h1v1H6zM7 8h1v1H7z" fill="currentColor" />
@@ -1500,7 +1572,7 @@ export const FreePixelSession: React.FC<Props> = ({
             ))}
           </div>
 
-          {pickQ.trim() && !exactMatch && (showNewEx || !pickerFiltered.list.length) ? (
+          {!plusNew && pickQ.trim() && !exactMatch && (showNewEx || !pickerFiltered.list.length) ? (
             <div className="pxb" style={{ margin: '8px 3px 0', padding: 10, display: 'flex', flexDirection: 'column', gap: 8, flex: '0 0 auto' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span className="chp" style={{ color: 'var(--gold)' }}>{t('YENİ')}</span>
@@ -1518,7 +1590,7 @@ export const FreePixelSession: React.FC<Props> = ({
                   </button>
                 ))}
               </div>
-              <ExAttrsPicker value={newExAttrs} onChange={(p) => setNewExAttrs((v) => ({ ...v, ...p, ...(p.type === 'izometrik' ? { measure: 'sure' } : {}) }))} canType chip="px-fchip" idp="newex" />
+              <ExAttrsPicker value={newExAttrs} onChange={(p) => setNewExAttrs((v) => ({ ...v, ...p, ...(p.type === 'izometrik' || p.type === 'plyo' ? { measure: 'sure' } : {}) }))} canType chip="px-fchip" idp="newex" />
               <button
                 type="button"
                 id="ex-add-new"
@@ -1581,11 +1653,19 @@ export const FreePixelSession: React.FC<Props> = ({
               </button>
             ) : null}
           </div>
+          </React.Fragment>
+          )}
 
           <div className="px-actions" style={{ marginTop: 8 }}>
-            <button type="button" id="pick-add" className="go" disabled={picked.length === 0} onClick={addPicked}>
-              {picked.length === 0 ? t('HAREKET SEÇ') : t('{n} HAREKET EKLE', { n: picked.length })}
-            </button>
+            {plusNew ? (
+              <button type="button" id="ex-plus-add" className="go" disabled={!plusName} onClick={plusAdd}>
+                {upper(t('Ekle'))}
+              </button>
+            ) : (
+              <button type="button" id="pick-add" className="go" disabled={picked.length === 0} onClick={addPicked}>
+                {picked.length === 0 ? t('HAREKET SEÇ') : t('{n} HAREKET EKLE', { n: picked.length })}
+              </button>
+            )}
           </div>
         </div>
         {renderToast()}
@@ -1732,7 +1812,7 @@ export const FreePixelSession: React.FC<Props> = ({
                 {tgt && !isFightEx
                   ? setCount
                   : isPlyoEx
-                  ? setCount + ' · ' + t('{n} temas', { n: sets.reduce((a: number, x: any) => a + x.reps, 0) })
+                  ? setCount + ' · ' + plyoSumTxt(sets)
                   : isSkillEx
                     ? setCount + ' · ' + t('{n} deneme', { n: sets.reduce((a: number, x: any) => a + x.reps, 0) })
                     : isIsoEx
@@ -1773,7 +1853,7 @@ export const FreePixelSession: React.FC<Props> = ({
                     : x.skill
                     ? t('{n}d', { n: x.reps }) + (Number(x.hold) > 0 ? '·' + x.hold + 's' : '')
                     : x.plyo
-                      ? (Number(x.kg) ? '+' + fk(Number(x.kg)) + '×' : '') + t('{n}t', { n: x.reps })
+                      ? plyoChip(x)
                       : `${fk(Number(x.kg))}×${x.reps}`;
                   const rightBadge = x.dur
                     ? String(x.z || 1)
@@ -1795,7 +1875,7 @@ export const FreePixelSession: React.FC<Props> = ({
                     : x.iso
                     ? t('Set {n}: {x}, RPE {rpe}. Ayrıntı için dokun.', { n: i + 1, x: isoChip(x), rpe: rightBadge })
                     : x.plyo
-                      ? t('Set {n}: {r} temas. Ayrıntı', { n: i + 1, r: x.reps })
+                      ? t('Set {n}: {x}. Ayrıntı', { n: i + 1, x: plyoSetTxt(x) })
                       : t('Set {n}: {kg} kilo, {r} tekrar, RPE {rpe}. Ayrıntı için dokun.', { n: i + 1, kg: fk(Number(x.kg)), r: x.reps, rpe: rightBadge });
 
                   return (
@@ -1832,7 +1912,7 @@ export const FreePixelSession: React.FC<Props> = ({
                       onClick={() => { setSelIdx(i); setConfirmDelSet(false); pixelFx.openSel(fxRef.current); }}
                     >
                       <span className="st-no">{t('SET')} {k + 1}</span>
-                      <span className="nm st-main">{x.iso ? isoChip(x) : x.skill ? t('{n}d', { n: x.reps }) : x.plyo ? (Number(x.kg) ? '+' + fk(Number(x.kg)) + '×' : '') + t('{n}t', { n: x.reps }) : `${fk(Number(x.kg))}×${x.reps}`}</span>
+                      <span className="nm st-main">{x.iso ? isoChip(x) : x.skill ? t('{n}d', { n: x.reps }) : x.plyo ? plyoChip(x) : `${fk(Number(x.kg))}×${x.reps}`}</span>
                       <span className="nm st-rpe" style={{ background: x.plyo ? PX_PLYO_Q[x.q || 0].c : x.skill ? PX_SKILL_Q[x.q || 0].c : PX_SPEED_COLORS[x.lvl ?? 1] }}>{x.skill ? PX_SKILL_Q[x.q || 0].k.slice(0, 3) : x.plyo ? (x.q === 0 ? '✓' : x.q === 1 ? '~' : '!') : rpeForSet(x)}</span>
                       {(x.tags && x.tags.length) || x.note ? <i className="st-attr" aria-hidden="true" /> : null}
                     </button>
@@ -1917,93 +1997,18 @@ export const FreePixelSession: React.FC<Props> = ({
                 </div>
               </div>
             </React.Fragment>
-          ) : isPlyoEx || isSkillEx ? (
-            /* Pliometrik / Beceri: bugünkü giriş mantığı yeni .px kabuğunda */
+          ) : isSkillEx ? (
+            /* Beceri: deneme sayısı, isteğe bağlı tutuş süresi ve kalite (V47: pliometrik izometrik ekranına taşındı) */
             <React.Fragment>
-              {isPlyoEx ? (
-                <div className={'pxb px-alt-stage' + (lastPlyoQ === 2 ? ' px-warn' : '')}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <span className="lbl" style={{ fontSize: 12 }}>{t('YOĞUNLUK')}</span>
-                    <strong style={{ fontSize: 14, color: 'var(--gold)' }}>{PLYO_INT[(itemLib && itemLib.int) || 2]}</strong>
-                  </div>
-                  <div style={{ flex: 1, fontSize: 12, color: 'var(--mt)', lineHeight: 1.3 }}>
-                    {lastPlyoQ === 2 ? t('Kalite düştü: dinlenmeyi uzat ya da bitir.') : t('Her tekrarda en yükseğe, en hızlıya.')}
-                  </div>
-                  <div className="ps-r" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <span className="lbl" style={{ fontSize: 11 }}>{t('TEMAS')}</span>
-                    <b className="nm" style={{ fontSize: 18, color: totalContacts > 140 ? 'var(--bad)' : 'var(--tx)' }}>{totalContacts}</b>
-                  </div>
-                </div>
-              ) : (
-                <div className="pxb px-alt-stage">
-                  {matchingGoal && skillStat ? (
-                    <span style={{ fontSize: 13 }}>{t('Hedef:')} <strong style={{ color: 'var(--gold)' }}>{SKILL_STAGES[matchingGoal.stage]}</strong> · {t('{n}. pratik', { n: skillStat.n + 1 })}</span>
-                  ) : (
-                    <span style={{ fontSize: 13, color: 'var(--mt)' }}>{t('Kalite iki set üst üste düşerse bitir.')}</span>
-                  )}
-                </div>
-              )}
-
-              <div className="px-step-row" style={isSkillEx && !itemLib?.h ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}>
-                {isPlyoEx ? (
-                  <React.Fragment>
-                    <div className="pxb px-stepper">
-                      <label htmlFor={'kg-' + item.id} className="lbl" style={{ fontSize: 12 }}>{t('EK YÜK (KG)')}</label>
-                      <div className="px-stepper-ctrl">
-                        <button type="button" className="px-stepper-btn" aria-label={t('Ek yük azalt')} onClick={() => setKgState((v) => Math.max(0, v - 2.5))}>−</button>
-                        <input
-                          id={'kg-' + item.id}
-                          className="px-stepper-in"
-                          inputMode="decimal"
-                          value={fk(kg)}
-                          onChange={(e) => {
-                            const n = parseFloat(e.target.value.replace(',', '.'));
-                            if (Number.isFinite(n)) setKgState(clamp(n, 0, 500));
-                          }}
-                        />
-                        <button type="button" className="px-stepper-btn" aria-label={t('Ek yük artır')} onClick={() => setKgState((v) => Math.min(500, v + 2.5))}>+</button>
-                      </div>
-                    </div>
-                    {timedPlyo ? (
-                    /* V46 · süreyle ölçülen pliometrik: saniye */
-                    <div className="pxb px-stepper">
-                      <label htmlFor={'hold-' + item.id} className="lbl" style={{ fontSize: 12 }}>{t('SÜRE · SN')}</label>
-                      <div className="px-stepper-ctrl">
-                        <button type="button" className="px-stepper-btn" aria-label={t('Süre azalt')} onClick={() => setHoldVal(curVals.current.hold - 5)}>−</button>
-                        <input
-                          id={'hold-' + item.id}
-                          className="px-stepper-in"
-                          inputMode="numeric"
-                          value={String(hold)}
-                          onChange={(e) => {
-                            const n = parseInt(e.target.value, 10);
-                            if (Number.isFinite(n)) setHoldVal(n);
-                          }}
-                        />
-                        <button type="button" className="px-stepper-btn" aria-label={t('Süre artır')} onClick={() => setHoldVal(curVals.current.hold + 5)}>+</button>
-                      </div>
-                    </div>
-                    ) : (
-                    <div className="pxb px-stepper">
-                      <label htmlFor={'reps-' + item.id} className="lbl" style={{ fontSize: 12 }}>{t('TEMAS')}</label>
-                      <div className="px-stepper-ctrl">
-                        <button type="button" className="px-stepper-btn" aria-label={t('Temas azalt')} onClick={() => setRepsState((v) => Math.max(1, v - 1))}>−</button>
-                        <input
-                          id={'reps-' + item.id}
-                          className="px-stepper-in"
-                          inputMode="numeric"
-                          value={String(reps)}
-                          onChange={(e) => {
-                            const n = parseInt(e.target.value, 10);
-                            if (Number.isFinite(n)) setRepsState(clamp(n, 1, 60));
-                          }}
-                        />
-                        <button type="button" className="px-stepper-btn" aria-label={t('Temas artır')} onClick={() => setRepsState((v) => Math.min(60, v + 1))}>+</button>
-                      </div>
-                    </div>
-                    )}
-                  </React.Fragment>
+              <div className="pxb px-alt-stage">
+                {matchingGoal && skillStat ? (
+                  <span style={{ fontSize: 13 }}>{t('Hedef:')} <strong style={{ color: 'var(--gold)' }}>{SKILL_STAGES[matchingGoal.stage]}</strong> · {t('{n}. pratik', { n: skillStat.n + 1 })}</span>
                 ) : (
+                  <span style={{ fontSize: 13, color: 'var(--mt)' }}>{t('Kalite iki set üst üste düşerse bitir.')}</span>
+                )}
+              </div>
+
+              <div className="px-step-row" style={!itemLib?.h ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}>
                   <React.Fragment>
                     <div className="pxb px-stepper">
                       <label htmlFor={'reps-' + item.id} className="lbl" style={{ fontSize: 12 }}>{t('DENEME')}</label>
@@ -2042,22 +2047,21 @@ export const FreePixelSession: React.FC<Props> = ({
                       </div>
                     ) : null}
                   </React.Fragment>
-                )}
               </div>
 
               <div style={{ marginTop: 10 }}>
                 <div className="px-ctl-head">
-                  <span className="lbl">{isPlyoEx ? t('SON TEKRARLARIN KALİTESİ') : t('KALİTE')}</span>
-                  <span className="px-ctl-hint" style={{ color: (isPlyoEx ? PX_PLYO_Q : PX_SKILL_Q)[qQuality].c }}>
-                    {(isPlyoEx ? PX_PLYO_Q : PX_SKILL_Q)[qQuality].d}
+                  <span className="lbl">{t('KALİTE')}</span>
+                  <span className="px-ctl-hint" style={{ color: PX_SKILL_Q[qQuality].c }}>
+                    {PX_SKILL_Q[qQuality].d}
                   </span>
                 </div>
-                <div className="px-q-row" role="radiogroup" aria-label={isPlyoEx ? t('Sıçrama kalitesi') : t('Beceri kalitesi')}>
-                  {(isPlyoEx ? PX_PLYO_Q : PX_SKILL_Q).map((qOpt, i) => (
+                <div className="px-q-row" role="radiogroup" aria-label={t('Beceri kalitesi')}>
+                  {PX_SKILL_Q.map((qOpt, i) => (
                     <button
                       key={i}
                       type="button"
-                      id={(isPlyoEx ? 'pq-' : 'sq-') + i}
+                      id={'sq-' + i}
                       role="radio"
                       aria-checked={qQuality === i}
                       className={'px-q-btn' + (qQuality === i ? ' on' : '')}
@@ -2128,12 +2132,12 @@ export const FreePixelSession: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* Tekrar barı (V42: izometrikte süre barı) */}
-              {isIsoEx ? (
+              {/* Tekrar barı (V42: izometrikte süre barı; V47: süreli pliometrikte de) */}
+              {isIsoEx || timedPlyo ? (
               /* V42 · İzometrik: tekrar yerine süre (sn). 30 kare × 5 sn sürüklenir, −1 / +1 ince ayar. */
               <div className="px-rep-sec px-hold-sec">
                 <div className="px-rep-head">
-                  <span className="lbl">{timedDyn ? t('SÜRE · SN') : t('SÜRE (SN)')}</span>
+                  <span className="lbl">{timedDyn || timedPlyo ? t('SÜRE · SN') : t('SÜRE (SN)')}</span>
                   <span className="px-hold-adj">
                     <button type="button" id="hold-dec" className="px-sens" aria-label={t('Süre azalt')} onClick={() => { pixelFx.unlock(fxRef.current); setHoldVal(curVals.current.hold - 1); }}>−1</button>
                     <button type="button" id="hold-inc" className="px-sens" aria-label={t('Süre artır')} onClick={() => { pixelFx.unlock(fxRef.current); setHoldVal(curVals.current.hold + 1); }}>+1</button>
@@ -2179,8 +2183,8 @@ export const FreePixelSession: React.FC<Props> = ({
               ) : (
               <div className="px-rep-sec">
                 <div className="px-rep-head">
-                  <span className="lbl">{t('TEKRAR')}</span>
-                  {!planned ? (
+                  <span className="lbl">{isPlyoEx ? t('TEMAS') : t('TEKRAR')}</span>
+                  {!planned && !isPlyoEx ? (
                     <button type="button" id="rep-range" className={'px-sens' + (range ? ' on' : '')} onClick={() => { pixelFx.unlock(fxRef.current); setRangeOpen(true); }}>
                       {range ? <React.Fragment>{t('HEDEF')} <b className="nm">{repTxt(range.lo, range.hi)}</b></React.Fragment> : '+ ' + t('HEDEF ARALIK')}
                     </button>
@@ -2192,7 +2196,7 @@ export const FreePixelSession: React.FC<Props> = ({
                   className="ctl pxb px-rep-bar"
                   role="slider"
                   tabIndex={0}
-                  aria-label={t('Tekrar')}
+                  aria-label={isPlyoEx ? t('Temas sayısı') : t('Tekrar')}
                   aria-valuemin={1}
                   aria-valuemax={30}
                   aria-valuenow={reps}
@@ -2232,7 +2236,33 @@ export const FreePixelSession: React.FC<Props> = ({
 
               )}
 
-              {/* Son tekrarın hızı; solunda ısınma seti (V33). V42: izometrikte efor (ne kadar yandı) */}
+              {/* Son tekrarın hızı; solunda ısınma seti (V33). V42: izometrikte efor (ne kadar yandı).
+                  V47: pliometrikte son tekrarların kalitesi (yükseklik ve hız korundu mu) */}
+              {isPlyoEx ? (
+              <div className="px-plyo-q">
+                <div className="px-ctl-head">
+                  <span className="lbl">{t('KALİTE')}</span>
+                  <span className="px-ctl-hint" style={{ color: PX_PLYO_Q[qQuality].c }}>{PX_PLYO_Q[qQuality].d}</span>
+                </div>
+                <div className="px-q-row" role="radiogroup" aria-label={t('Sıçrama kalitesi')}>
+                  {PX_PLYO_Q.map((qOpt: any, i: number) => (
+                    <button
+                      key={i}
+                      type="button"
+                      id={'pq-' + i}
+                      role="radio"
+                      aria-checked={qQuality === i}
+                      className={'px-q-btn' + (qQuality === i ? ' on' : '')}
+                      style={{ '--c': qOpt.c } as React.CSSProperties}
+                      onClick={() => { pixelFx.unlock(fxRef.current); pixelFx.setLvl(fxRef.current, i * 2); setQQuality(i as 0 | 1 | 2); }}
+                    >
+                      {qOpt.k}
+                    </button>
+                  ))}
+                </div>
+                {lastPlyoQ === 2 ? <span className="px-plyo-warn">{t('Kalite düştü: dinlenmeyi uzat ya da bitir.')}</span> : null}
+              </div>
+              ) : (
               <div className="px-spd-sec">
                 <div className="px-spd-head">
                   <span className="lbl">{warm ? t('ISINMA SETİ') : isIsoEx ? t('EFOR') : t('SON TEKRARIN HIZI')}</span>
@@ -2297,8 +2327,26 @@ export const FreePixelSession: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* RPE · 1RM · ROM (V34: RIR yazılmaz, RPE aynı bilgiyi verir). V42: izometrikte RPE · TUTUŞ · TOPLAM */}
-              {isIsoEx ? (
+              )}
+
+              {/* RPE · 1RM · ROM (V34: RIR yazılmaz, RPE aynı bilgiyi verir). V42: izometrikte RPE · TUTUŞ · TOPLAM.
+                  V47: pliometrikte YOĞUNLUK · bu setin TEMASI · seanstaki TOPLAM temas */}
+              {isPlyoEx ? (
+              <div className="px-ro-grid three plyo">
+                <div className="ro">
+                  <span className="ro-k">{t('TEMAS')}</span>
+                  <span className={'nm ro-v ' + repPop} aria-label={timedPlyo ? t('yaklaşık {n} temas', { n: timedContacts(item.exId, hold) }) : undefined}>{timedPlyo ? '~' + timedContacts(item.exId, hold) : reps}</span>
+                </div>
+                <div className="ro">
+                  <span className="ro-k">{t('TOPLAM')}</span>
+                  <span id="plyo-total" className="nm ro-v" style={{ color: totalContacts > 140 ? 'var(--bad)' : 'var(--tx)' }}>{totalContacts}</span>
+                </div>
+                <div className="ro">
+                  <span className="ro-k">{t('YOĞUNLUK')}</span>
+                  <span className="nm ro-v" style={{ color: 'var(--gold)', fontSize: 16 }}>{String(PLYO_INT[(itemLib && itemLib.int) || 2]).replace(/\s*\(.*\)/, '')}</span>
+                </div>
+              </div>
+              ) : isIsoEx ? (
               <div className="px-ro-grid three">
                 <div className="ro">
                   <span className="ro-k">RPE</span>
@@ -2411,7 +2459,7 @@ export const FreePixelSession: React.FC<Props> = ({
                     : lastLogged.skill
                     ? skillSetTxt(lastLogged)
                     : lastLogged.plyo
-                      ? (Number(lastLogged.kg) ? '+' + fk(Number(lastLogged.kg)) + '×' : '') + t('{n} temas', { n: lastLogged.reps })
+                      ? (Number(lastLogged.kg) ? '+' + fk(Number(lastLogged.kg)) + '×' : '') + (lastLogged.timed ? t('{n} sn', { n: Number(lastLogged.hold) || 0 }) : t('{n} temas', { n: lastLogged.reps }))
                       : `${fk(Number(lastLogged.kg))} × ${lastLogged.reps}`}
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--mt)' }}>
@@ -2542,7 +2590,7 @@ export const FreePixelSession: React.FC<Props> = ({
               ) : sx.plyo ? (
                 <React.Fragment>
                   <div className="num" style={{ fontSize: 20, lineHeight: 1.2 }}>
-                    {t('{n} temas', { n: sx.reps })}{Number(sx.kg) ? ` · +${fk(Number(sx.kg))} kg` : ''}
+                    {plyoSetTxt(sx)}{Number(sx.kg) ? ` · +${fk(Number(sx.kg))} kg` : ''}
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                     <div className="cell"><span className="k">{t('KALİTE')}</span><span className="v" style={{ color: PX_PLYO_Q[sx.q || 0].c }}>{PX_PLYO_Q[sx.q || 0].k}</span></div>

@@ -11,6 +11,13 @@ export function readFxSettings(settings: Setting[] = []): FxSettings {
 }
 /** V33 · sürükleme hız çarpanı: normal 1, yavaş 0,4. */
 
+/** V47 · sekme sesleri (Hz): Dashboard C majör, Gözlem D açık beşli, Lab E majör. Antrenman'ın sesi modeWarm / modeInto. */
+export const TAB_NOTES: Record<string, number[]> = {
+  bugun: [262, 330, 392],
+  gozlem: [294, 440, 587],
+  lab: [330, 415, 494],
+};
+
 class PixelFxEngine {
   private ac: AudioContext | null = null;
 
@@ -194,6 +201,15 @@ class PixelFxEngine {
     this.unlock(fx);
     [110, 165, 220].forEach((f, i) => this.blip(fx, f, 0.08, 'square', 0.04, i * 0.06));
     this.buzz(fx, 10);
+  }
+
+  /** V47 · Dashboard, Gözlem ve Lab'a geçişte de Antrenman'daki gibi kısa üç nota; her sekmenin kendi akoru. */
+  tabTap(fx: FxSettings, tab: string) {
+    const notes = TAB_NOTES[tab];
+    if (!notes) return;
+    this.unlock(fx);
+    notes.forEach((f, i) => this.blip(fx, f, 0.08, 'square', 0.04, i * 0.06));
+    this.buzz(fx, 8);
   }
 
   // V42 · bildirim seslerinin uygulama içi karşılıkları (scripts/pixel-sound.py ile aynı notalar): kısa ve birbirinden ayrı.

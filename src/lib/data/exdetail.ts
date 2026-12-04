@@ -189,6 +189,7 @@ const DET_BY_ID: Record<string, Partial<Record<G, string>>> = {
   'hex-press': { G: 'GO,GU:.5' },
   'svend-press': { G: 'GO,GU:.5' },
   'yan-plank': { K: 'OBL,TVA:.5' },
+  'ters-plank': { KA: 'GMX', H: 'BFU,SM', OA: 'ODA', TR: 'TRU,TRY' },
   'copenhagen-plank': { AD: 'ADL,ADM:.5', K: 'OBL' },
   'kisa-copenhagen': { K: 'OBL' },
   'ciftci-yuruyusu': { OK: 'OKF', T: 'TU,LS:.25' },

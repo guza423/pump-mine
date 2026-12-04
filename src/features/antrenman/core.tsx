@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { clamp, Icon, reducedMotion } from '../lab/Cns';
 import { EX_LIB, MUS_CODE, EQ, PLYO_INT, addShares, canBodyweight, warmFirst, WARMUP_ID } from '../../lib/data/exlib';
+import { plyoTimed } from '../../lib/data/exattrs';
 import { e1Ok, bestE1, setE1, romF, setTon } from '../../lib/models/training';
 import { dbMultiplier } from '../../lib/models/session';
 import { nextPlanned } from '../plan/plans';
@@ -193,6 +194,16 @@ const rpeLabel = (rpe, rir) => (rpe <= 6 && rir > 4 ? '≤6' : nf(Number(rpe)));
 const vlColor = (vl) => (vl < 0.2 ? 'var(--neuro)' : vl < 0.35 ? 'var(--amber)' : vl < 0.5 ? 'var(--fire)' : 'var(--burn)');
 // V42 · izometrik tutuş: kilo × süre (ek yük yoksa yalnız süre)
 const isoSetTxt = (z) => (Number(z.kg) ? nf(Number(z.kg)) + '×' : '') + t('{n} sn', { n: nf(Number(z.hold) || 0) });
+// V47 · pliometrik set: süreliyse saniye (+ tahmini temas), değilse temas sayısı
+const plyoChip = (z) => (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + (z.timed ? t('{n}sn', { n: Number(z.hold) || 0 }) : t('{n}t', { n: z.reps }));
+const plyoSetTxt = (z) => (z.timed ? t('{n} sn', { n: Number(z.hold) || 0 }) + ' · ~' + t('{n} temas', { n: z.reps }) : t('{n} temas', { n: z.reps }));
+/** Hareketin pliometrik setlerinin toplamı: süreli set varsa "90 sn · 120 temas", yoksa "40 temas". */
+const plyoSumTxt = (sets) => {
+  const ps = (sets || []).filter((z) => z.plyo);
+  const sec = ps.filter((z) => z.timed).reduce((a, z) => a + (Number(z.hold) || 0), 0);
+  const cnt = ps.reduce((a, z) => a + (Number(z.reps) || 0), 0);
+  return sec ? t('{n} sn', { n: sec }) + ' · ' + t('{n} temas', { n: cnt }) : t('{n} temas', { n: cnt });
+};
 const skillSetTxt = (z) => t('{n} deneme', { n: z.reps }) + ' · ' + (SKILL_Q[z.q || 0] ? SKILL_Q[z.q || 0].k : SKILL_Q[0].k) + (Number(z.hold) > 0 ? ' · ' + t('{n} sn', { n: nf(Number(z.hold)) }) : '');
 
 function blankProgram() {
@@ -219,7 +230,8 @@ function itemFromEx(ex) {
   if (lib && lib.kind === 'isinma') return { ...base, rest: 60, sets: 1, repMin: 1, repMax: 1, rpeMin: null, rpeMax: null, dur: 10, z: 2 };
   if (lib && lib.kind === 'dovus') return { ...base, rest: ex.rest || 60, sets: 3, repMin: 1, repMax: 1, rpeMin: null, rpeMax: null, dur: 3, z: 3 };
   if (lib && lib.kind === 'beceri') return { ...base, rest: ex.rest || 90, sets: 5, repMin: 3, repMax: 3, rpeMin: null, rpeMax: null };
-  if (lib && lib.kind === 'plyo') return { ...base, sets: 3, repMin: 5, repMax: 5, rpeMin: null, rpeMax: null };
+  // V47 · süreyle ölçülen pliometrikte hedef saniye
+  if (lib && lib.kind === 'plyo') return plyoTimed(exId) ? { ...base, sets: 3, repMin: 20, repMax: 30, rpeMin: null, rpeMax: null } : { ...base, sets: 3, repMin: 5, repMax: 5, rpeMin: null, rpeMax: null };
   if (lib && lib.kind === 'olimpik') return { ...base, sets: 4, repMin: 2, repMax: 3, rpeMin: 7, rpeMax: 8 };
   if (lib && lib.kind === 'izometrik') return { ...base, sets: 3, repMin: 20, repMax: 30, rpeMin: 8, rpeMax: 9 };
   return { ...base, sets: 3, repMin: 8, repMax: 12, rpeMin: 7, rpeMax: 9 };
@@ -231,7 +243,7 @@ function targetTxt(tg, exId) {
   if (isFight(exId)) return t('{n} raund', { n: Number(tg.sets) || 1 }) + ' × ' + minTxt(fightDur(tg.dur)) + ' · ' + fightZ(tg.z).k;
   const plyo = isPlyo(exId);
   const skill = isSkill(exId);
-  const parts = [tg.sets + ' × ' + repTxt(tg.repMin, tg.repMax) + (plyo ? ' ' + t('temas') : skill ? ' ' + t('deneme') : isIso(exId) ? ' ' + t('sn') : '')];
+  const parts = [tg.sets + ' × ' + repTxt(tg.repMin, tg.repMax) + (plyo ? ' ' + (plyoTimed(exId) ? t('sn') : t('temas')) : skill ? ' ' + t('deneme') : isIso(exId) ? ' ' + t('sn') : '')];
   // V33 · ek yüksüz yapılabilen harekette 0 kg = vücut ağırlığı
   if (!skill && hasNum(tg.kg)) parts.push(Number(tg.kg) === 0 && canBodyweight(libById(exId)) ? t('vücut ağırlığı') : kgTxt(tg.kg));
   const r = skill ? null : rpeTxt(tg.rpeMin, tg.rpeMax);
@@ -371,8 +383,9 @@ function ItemEditor({ it, idx, n, onChange, onMove, onRemove, fx = { sound: true
       </div>
     );
   }
-  const iso = isIso(it.exId);
-  const repWord = plyo ? t('Temas') : skill ? t('Deneme') : iso ? t('Süre') : t('Tekrar');
+  // V47 · süreyle ölçülen pliometrik de izometrik gibi saniye aralığı alır
+  const iso = isIso(it.exId) || (plyo && plyoTimed(it.exId, it.name));
+  const repWord = plyo && !iso ? t('Temas') : skill ? t('Deneme') : iso ? t('Süre') : t('Tekrar');
   const rMin = hasNum(it.repMin) ? Number(it.repMin) : iso ? 20 : 8;
   const rMax = hasNum(it.repMax) ? Number(it.repMax) : rMin;
   // V42 · izometrikte süre aralığı (sn): 5 sn adımla 5–120
@@ -556,7 +569,7 @@ function RestBar({ rest, now, onAdd, onClose }) {
 /* ---------- sekme ---------- */
 export {
   WD_LONG, WD_SHORT, WEEK_ORDER, MONTHS, MUSCLES, REST_OPTS,
-  EX_LIB, EQ, PLYO_INT, isPlyo, isSkill, isIso, PLYO_W, PLYO_Q, SKILL_W, SKILL_Q, skillSetTxt, isoSetTxt, PROF, FAT, libById, clone, rid, newId, nf, hasNum,
+  EX_LIB, EQ, PLYO_INT, isPlyo, isSkill, isIso, PLYO_W, PLYO_Q, SKILL_W, SKILL_Q, skillSetTxt, isoSetTxt, plyoChip, plyoSetTxt, plyoSumTxt, PROF, FAT, libById, clone, rid, newId, nf, hasNum,
   kgTxt, restTxt, mmss, durTxt, dateTxt, sameDay, normTr,
   SPEED, rirTxt, rirFromSpeed, animVl, BENCH_IDS, rpeFromRir, repVelocities,
   e1rm, rpeLabel, e1Ok, bestE1, setE1, vlColor,

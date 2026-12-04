@@ -566,6 +566,9 @@ const EX_ROWS: Row[] = [
   ['izometrik-leg-curl', 'İzometrik leg curl tutuşu', 'Isometric lying leg curl hold', 'H', 'BA:.25', 'mk', 1, 'd', { k: 's' }],
   ['smith-izometrik-hip-thrust', 'Smith makinede izometrik hip thrust tutuşu', 'Smith machine isometric hip thrust hold', 'KA', 'H:.25', 'sm', 1, 'd', { k: 's' }],
   ['smith-izometrik-calf', 'Smith makinede izometrik baldır tutuşu', 'Smith machine isometric calf raise hold', 'BA', '', 'sm', 1, 'd', { k: 's' }],
+  /* V47 · kullanıcının yaptığı hareket, kütüphanede hep durur: sırtüstü, eller ve topuklar yerde, kalça açık tutuş.
+     Arka zincir (bel dikleştiricileri, kalça, hamstring) + omuz ekstansiyonu (arka omuz) ve kilitli dirsek (triceps). */
+  ['ters-plank', 'Ters plank', 'Reverse plank', 'B', 'KA,H,OA:.25,TR:.25', 'bw', 1, 'd', { k: 's' }],
 ];
 const EX_LIB: LibraryExercise[] = EX_ROWS.map(([id, name, en, mus, sec, eq, fat, prof, x]) => {
   const o = x || {};
@@ -623,6 +626,7 @@ function addShares(map: Record<string, number>, it: { exId?: string | null; musc
 }
 /** Kütüphanedeki adla bulunamayan yaygın adlar (arama için). */
 const SEARCH_ALIAS: Record<string, string> = {
+  'ters-plank': 'reversed plank reverse plank ters plank',
   'ardisik-makas': 'jump lunge jumping lunge',
   'makas-sicrama': 'jump lunge',
   'dizden-sicrama': 'kneel to squat jump kneeling squat jump',
@@ -642,4 +646,39 @@ const warmFirst = <T extends { id?: string; exId?: string | null }>(list: T[]) =
   return i > 0 ? [list[i], ...list.slice(0, i), ...list.slice(i + 1)] : list;
 };
 
-export { EX_LIB, MUS_CODE, EQ, KIND, PLYO_INT, canBodyweight, WARMUP_ID, warmFirst, exShare, itemShares, addShares, searchAlias };
+/* V47 · Özel hareketin kütüphanede ikizi: kullanıcı kütüphanede olmayan bir hareketi özel olarak eklemiş, sonra hareket
+   kütüphaneye girmişse (ör. "Reverse plank" / "Reversed plank" → Ters plank) seçicilerde yalnız kütüphanedeki görünür.
+   Kayıtlar değişmez; eski setler kendi özel kimliğiyle kalır. Eşleşme ad (Türkçe, İngilizce) ve bilinen diğer adlarla. */
+const ALT_NAMES: Record<string, string[]> = {
+  'ters-plank': ['Reversed plank', 'Reverse planks', 'Reverse plank hold'],
+};
+const nameKey = (s: string) =>
+  (s || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+let twinIdx: Map<string, LibraryExercise> | null = null;
+/** Ada göre kütüphanedeki karşılık (yoksa null). */
+function libTwinOf(name: string | null | undefined): LibraryExercise | null {
+  if (!name) return null;
+  if (!twinIdx) {
+    twinIdx = new Map();
+    for (const e of EX_LIB) for (const n of [e.name, e.en, ...(ALT_NAMES[e.id] || [])]) if (!twinIdx.has(nameKey(n))) twinIdx.set(nameKey(n), e);
+  }
+  return twinIdx.get(nameKey(name)) || null;
+}
+/** Seçicilerde gösterilecek özel hareketler: kütüphanede ikizi olanlar çıkar. */
+function customsNoTwin<T extends { name: string }>(custom: T[] = []): T[] {
+  return custom.filter((c) => !libTwinOf(c.name));
+}
+/** Son yapılma haritası: ikizi olan özel hareketin tarihi kütüphanedeki karşılığına da yazılır (listede üste çıksın). */
+function twinRecency(last: Map<string, number>, custom: { id: string; name: string }[] = []): Map<string, number> {
+  let out = last;
+  for (const c of custom) {
+    const lib = libTwinOf(c.name);
+    const at = lib ? Math.max(last.get(c.id) || 0, last.get(c.name) || 0) : 0;
+    if (!lib || !(at > (out.get(lib.id) || 0))) continue;
+    if (out === last) out = new Map(last);
+    out.set(lib.id, at);
+  }
+  return out;
+}
+
+export { EX_LIB, MUS_CODE, EQ, KIND, PLYO_INT, canBodyweight, WARMUP_ID, warmFirst, exShare, itemShares, addShares, searchAlias, libTwinOf, customsNoTwin, twinRecency };

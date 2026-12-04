@@ -43,7 +43,7 @@ export function ExAttrsPicker({ value, onChange, canType, chip = 'fchip sm', idp
           <span className="st-k exattrs-k">{t('Tür')}</span>
           <div className="exattrs-row" role="radiogroup" aria-label={t('Tür')}>
             {MOVE_TYPES.map((k) => (
-              <button key={k} type="button" id={idp + '-type-' + k} role="radio" aria-checked={value.type === k} className={chip + (value.type === k ? ' on' : '')} onClick={() => onChange(k === 'izometrik' ? { type: k, measure: 'sure' } : { type: k })}>
+              <button key={k} type="button" id={idp + '-type-' + k} role="radio" aria-checked={value.type === k} className={chip + (value.type === k ? ' on' : '')} onClick={() => onChange(k === 'izometrik' || k === 'plyo' ? { type: k, measure: 'sure' } : { type: k })}>
                 {TYPE_LABEL[k]}
               </button>
             ))}
@@ -61,7 +61,7 @@ export function ExAttrsPicker({ value, onChange, canType, chip = 'fchip sm', idp
           );
         })}
       </div>
-      {value.measure === 'sure' && value.type === 'plyo' ? <p className="exattrs-hint">{t('Süreli sette temas, saniye başına ~2 temas sayılarak yorgunluğa girer.')}</p> : null}
+      {value.measure === 'sure' && value.type === 'plyo' ? <p className="exattrs-hint">{t('Süreli sette temas hareketin ritminden tahmin edilip yorgunluğa girer (pogo ≈ 2,5/sn, tek tek sıçrama ≈ 0,3/sn).')}</p> : null}
     </div>
   );
 }

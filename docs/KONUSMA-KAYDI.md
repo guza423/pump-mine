@@ -1019,3 +1019,25 @@ tamam bunları parça parça yap. şimdi  . madde madde bitir en son build al . 
 - **ROM:** tonaj ve zor set hacmi ROM payıyla sayılır.
 - **RPE 0:** ay özetinde artık ort. RIR; RPE hızdan türetiliyor.
 - Commit: `1000008`. Kontroller: `npm test` (215), lint, `tsc -b`, build, `test:layout`.
+
+### 2026-12-04 · Claude (claude.ai, PERFORMANCE projesi · Claude Code) · V47
+**Kullanıcı:** "outmove eklenicekler:
+
+1. Ilk resimde gördüğün gibi bu diğer sekmelerden geçerken de ses çıksın sadece antrenman sekmesine değil, antrenmana basınca güzel bir ses çıkıyor, diğerinde de çıksın.
+2. Ikinci resimde gördüğün gibi o küçük böyle işaretler var ya renkli renkli o işaretlerin renk kontrastı çok yüksek olsun ya bak iki renk birbirine çok benziyor. Çok yüksek kontrastlı, böyle gözüm çok hızlı ayırt edebildiği renkler tercih olsun her zaman.
+3. Bu üçüncü resimde de reversed plank ile reverse plank var da birini ben ekledim. Birini sen ekledin ama hata var bir şekilde çıkmıyor da biri revers plank her zaman bizim kütüphanemizde olsun. O yaptığım bir harekettir.
+4. Bu dördüncü resimde gördüğün yerde bir+ butonu olsun da istediğim zaman hareket ekleyebilirim. Olmayan hareketleri buraya yazabilirim.
+5. Şu pogo hopstur  ne bileyim plometriklerdeki egzersiz arayüzlü hâlâ eskisi gibi onu düzeltelim. Orada tuşlarla hâlâ seçiliyor. Ve orada işte contact sayısını seçiyorsun. Hayır süre mürre seçilmesi gerekiyor. Tıpkı izometrik imiş gibi davranacak yanlış orası.
+
+Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yaptığın gibi tutup da işte bir yere biz prompt atmayacağız. Sen yapacaksın. Buradan iki dakikada erişip repoya yap. Diğer sessionlar  öyle yapıyoruz."
+
+(4 ekran görüntüsü. İşaretler: alt çubukta Dashboard, Insights ve Lab daire içinde; takvimde 1, 2 ve 4 Aralık sembollerine oklar; "Reverse plank" ve "Reversed plank" satırları çizili; ADD EXERCISE başlığının sağ üstü kırmızı kutu içinde.)
+
+**Yapılan:** **V47** (`docs/gorevler/V47-ses-kontrast-ters-plank-pliometrik.md`), beş madde:
+- **Sekme sesi:** Dashboard, Gözlem ve Lab'a geçişte de kısa üç nota (her sekmenin kendi akoru).
+- **Kontrast:** sembol renkleri macenta, turkuaz, turuncu (planlar) ve limon (plansız); yeşil ve mor çıktı. Test semboller arası farkı ölçüyor.
+- **Ters plank:** kütüphanede (izometrik, vücut ağırlığı). Aynı adlı özel hareketler seçicide gizli, kayıtları duruyor. Özel hareketler seçicide kendi türüyle (izometrik filtresinde görünmeme hatası).
+- **+ düğmesi:** hareket seçicinin sağ üstünde; ad yazılır, kütüphanede varsa o seçilir.
+- **Pliometrik:** izometrik ekranı (kilo + süre sürgüsü, kalite); varsayılan süre, temas hareketin ritminden tahmin (pogo 2,5/sn … tek sıçrama 0,3/sn). Plan hedefi saniye.
+- Commit: `COMMIT`. Kontroller: `npm test` (219), lint, `tsc -b`, build, `test:layout`.
+

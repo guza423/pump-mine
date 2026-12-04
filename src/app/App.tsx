@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BackupContext } from '../lib/store/BackupContext';
 import { AccountChip, AccountBody, ConsentBody, PrivacyBody } from '../features/hesap/Account';
-import { addShares, exShare, searchAlias } from '../lib/data/exlib';
+import { addShares, customsNoTwin, exShare, libTwinOf, searchAlias, twinRecency } from '../lib/data/exlib';
 import { addDetail, detName, detailSearch, exDetail } from '../lib/data/exdetail';
 import { PlanSym } from '../features/plan/PlanSym';
 import { daySymbol, planOrder, sessionSymbol } from '../features/plan/planSymbols';
@@ -13,7 +13,7 @@ import { acceptanceCurrent } from '../legal/acceptance';
 import { BiomechTab, Tile } from '../features/lab/Biomekanik';
 import { CompactCtx, Icon, NeedleGauge, Range, STAGES, StageFatigue, StageRate, StageRecruit, StageSignal, Switch, clamp } from '../features/lab/Cns';
 import {
-  BENCH_IDS, EX_LIB, FAT, EQ, PLYO_INT, isPlyo, isSkill, PLYO_W, PLYO_Q, SKILL_W, SKILL_Q, skillSetTxt, isoSetTxt, libById, MONTHS, MUSCLES, PROF, SPEED,
+  BENCH_IDS, EX_LIB, FAT, EQ, PLYO_INT, isPlyo, isSkill, PLYO_W, PLYO_Q, SKILL_W, SKILL_Q, skillSetTxt, isoSetTxt, plyoChip, plyoSetTxt, plyoSumTxt, libById, MONTHS, MUSCLES, PROF, SPEED,
   WD_LONG, WD_SHORT, WEEK_ORDER, ItemEditor, SetReplay, Stepper, noteLabel,
   bestE1, clone, dateTxt, durTxt, e1Ok, e1rm, setE1,
   hasNum, itemFromEx, newId, nextPlanned, nf, normTr,
@@ -38,7 +38,7 @@ import { exerciseIndex, RECENT_DAYS } from '../lib/models/progress';
 import { ProgressListBody, ProgressDetailBody } from '../features/gozlem/ProgressSheets';
 import { useSessionDrag } from '../features/gozlem/useSessionDrag';
 import { ExAttrsPicker } from '../features/antrenman/ExAttrsPicker';
-import { attrsEditable, exAttrsOf, patchExAttrs, readExAttrs } from '../lib/data/exattrs';
+import { attrsEditable, customPick, exAttrsOf, patchExAttrs, readExAttrs, syncExAttrs } from '../lib/data/exattrs';
 import { readLastInput, useIdleWatch } from '../features/antrenman/idleWatch';
 import { focusPrefs, planReminders, remindersOn } from '../features/plan/reminders';
 import { hideWorkout, setFocus, setReminders, showWorkout, stopFocus } from '../lib/native/restTimer';
@@ -763,7 +763,7 @@ function SetDetailBody({ set, idx, exId, name, onDelete, onClose }) {
       <div className="setd">
         <div className="setd-top">
           <span className="setd-n mono">{t('Set')} {idx + 1}</span>
-          <span className="setd-v mono">{t('{n} temas', { n: set.reps })}{Number(set.kg) ? ' · +' + nf(Number(set.kg)) + ' kg' : ''}</span>
+          <span className="setd-v mono">{plyoSetTxt(set)}{Number(set.kg) ? ' · +' + nf(Number(set.kg)) + ' kg' : ''}</span>
           <span className="setd-t mono">{hm(set.at)}</span>
         </div>
         <div className="setd-grid two">
@@ -924,7 +924,7 @@ function SummaryBody({ session, st, put, del, openSheet, onDelete, onClose }) {
                     : skill
                       ? t('{n} deneme', { n: it.sets.reduce((a, z) => a + z.reps, 0) })
                       : isPlyo(it.exId)
-                        ? t('{n} temas', { n: it.sets.reduce((a, z) => a + z.reps, 0) })
+                        ? plyoSumTxt(it.sets)
                         : 'e1RM –'}
                 </span>
               </div>
@@ -941,7 +941,7 @@ function SummaryBody({ session, st, put, del, openSheet, onDelete, onClose }) {
                         : z.iso
                         ? isoSetTxt(z)
                         : z.plyo
-                          ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' + z.reps : t('{n} temas', { n: z.reps }))
+                          ? (z.timed ? plyoChip(z) : Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' + z.reps : t('{n} temas', { n: z.reps }))
                           : nf(Number(z.kg)) + '×' + z.reps}
                     </span>
                     <i style={z.warm ? { background: '#4aa8ff', width: '100%', opacity: 0.6 } : z.skill ? { background: (SKILL_Q[z.q || 0] || SKILL_Q[0]).c, width: '100%' } : z.plyo ? { background: PLYO_Q[z.q || 0].c, width: '100%' } : { background: vlColor(z.vl), width: Math.max(10, z.vl * 100) + '%' }} />
@@ -1657,10 +1657,10 @@ function PickerBody({ custom, sessions, addCustom, onPick, onClose, low, openShe
   // V42 · daha önce yapılan hareketler en üstte (son yapılandan eskiye)
   const all = useMemo(() => recentFirst([
     ...warmFirst(EX_LIB.map((e) => ({ ...e, exId: e.id, src: 'lib' }))),
-    ...custom.map((c) => ({ id: c.id, exId: c.id, name: c.name, muscle: c.muscle, rest: 90, kind: 'kuvvet', src: 'custom' })),
-  ], lastDoneMap(sessions)), [custom, sessions]);
+    ...customsNoTwin(custom).map((c) => ({ id: c.id, exId: c.id, name: c.name, muscle: c.muscle, rest: 90, ...customPick(c), src: 'custom' })),
+  ], twinRecency(lastDoneMap(sessions), custom)), [custom, sessions]);
   const f = useExFilter(all);
-  const exact = all.some((e) => normTr(e.name) === normTr(f.q));
+  const exact = !!libTwinOf(f.q) || all.some((e) => normTr(e.name) === normTr(f.q));
   const pick = (e) => { onPick(e); onClose(); };
   return (
     <div className="picker2">
@@ -1955,7 +1955,7 @@ function GoalBody({ id, st, put, del, addCustom, onClose }) {
   const allSkillCandidates = useMemo(() => {
     const skills = EX_LIB.filter((e) => e.kind === 'beceri');
     const others = EX_LIB.filter((e) => e.kind !== 'beceri' && e.kind !== 'isinma' && e.kind !== 'dovus');
-    const customs = (st.custom || []).map((c) => ({ id: c.id, name: c.name, en: '', muscle: c.muscle, kind: 'kuvvet' }));
+    const customs = customsNoTwin(st.custom || []).map((c) => ({ id: c.id, name: c.name, en: '', muscle: c.muscle, kind: 'kuvvet' }));
     return [...skills, ...others, ...customs];
   }, [st.custom]);
   const skillMatches = toks.length
@@ -2287,6 +2287,8 @@ function App() {
   useEffect(() => { const id = setTimeout(() => setBooted(true), 8000); return () => clearTimeout(id); }, []);
   const acct = st.account;
   const actions = apiRef.current;
+  // V47 · plan metinleri ve düzenleyici hareket özelliklerini (pliometrik süre/temas) buradan okur
+  syncExAttrs(st.settings, st.custom);
   const [tab, setTab] = useState(() => {
     try {
       const h = (location.hash || '').slice(1);
@@ -2333,7 +2335,8 @@ function App() {
     const from = prevTab.current;
     prevTab.current = tab;
     const kind = tabTransition(from, tab, live);
-    if (!kind) return;
+    // V47 · Antrenman dışındaki sekmelere geçişte de ses (görsel geçiş yalnız Antrenman'da)
+    if (!kind) { if (from !== tab) pixelFx.tabTap(fxLive.current, tab); return; }
     playTr(kind);
     if (kind === 'into') pixelFx.modeInto(fxLive.current);
     else if (kind === 'out') pixelFx.modeOut(fxLive.current);
@@ -2468,6 +2471,7 @@ function App() {
   };
 
   const pick = (id) => {
+    pixelFx.unlock(fxLive.current);
     setPlanEd(null);
     if (id !== 'antrenman') setPixelSummary(null);
     setTab(id);

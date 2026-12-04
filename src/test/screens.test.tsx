@@ -663,7 +663,8 @@ describe('ana ekran akışları', () => {
     await waitFor(() => expect(container.querySelector('#rest-big')).toBeTruthy());
     click('#log-set');
     fireEvent.click(await screen.findByRole('button', { name: 'GEÇ' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Set 1: 5 temas. Ayrıntı' }));
+    // V47: pliometrik süreyle ölçülür; box jump'ta temas ≈ 0,3/sn (30 sn → ~9 temas)
+    fireEvent.click(screen.getByRole('button', { name: 'Set 1: 30 sn · ~9 temas. Ayrıntı' }));
     expect(within(screen.getByRole('dialog', { name: 'Set ayrıntısı' })).getByText('Biraz düştü')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'KAPAT' }));
     fireEvent.click(screen.getByRole('button', { name: 'Geri: antrenman listesi' }));
@@ -681,9 +682,28 @@ describe('ana ekran akışları', () => {
     await waitFor(async () => {
       const done = (await db.sessions.toArray()).find(s => s.status === 'done');
       expect(done.items[0].sets).toHaveLength(2);
-      expect(done.items[0].sets[0]).toMatchObject({ plyo: true, reps: 5, rpe: null, q: 1 });
+      expect(done.items[0].sets[0]).toMatchObject({ plyo: true, timed: true, hold: 30, reps: 9, rpe: null, q: 1 });
       expect(done.items[1].sets).toHaveLength(1);
     });
+    expectHealthy();
+  });
+
+  it('V47 · seçicide + ile adı yazılarak özel hareket eklenir; kütüphanede olan önerilir', async () => {
+    const { container } = render(<App />);
+    const click = (selector) => fireEvent.click(container.querySelector(selector));
+    await screen.findByRole('heading', { name: 'Dashboard' });
+    click('#tab-antrenman');
+    click('#free-session');
+    await waitFor(() => expect(container.querySelector('#ses-add-first')).toBeTruthy());
+    click('#ses-add-first');
+    click('#ex-plus');
+    fireEvent.change(container.querySelector('#ex-new-name'), { target: { value: 'Reversed plank' } });
+    expect(screen.getByText(/Kütüphanede var/)).toBeTruthy();
+    fireEvent.change(container.querySelector('#ex-new-name'), { target: { value: 'Kendi hareketim' } });
+    click('#ex-plus-add');
+    expect(container.querySelector('#ex-new-name')).toBeNull();
+    await waitFor(async () => expect((await db.exercises.toArray()).map((e) => e.name)).toContain('Kendi hareketim'));
+    expect(container.querySelector('#pick-add').textContent).toMatch(/1/);
     expectHealthy();
   });
 
