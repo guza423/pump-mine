@@ -1050,3 +1050,7 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 **Kullanıcı:** (ekran görüntüsü: Yayın özeti › İncelenmekte olan değişiklikler "Değişiklikleriniz şu anda inceleniyor": **Açık test** · 23 (1.0.1) tam kullanıma sunma, 177 ülke + dünyanın geri kalanı, üretimle senkronizasyonu kaldır; "Reklam kimliği" beyanı güncellendi)
 **Not:** İncelemeye giden **açık test**, üretim değil. Öneri: incelemeyi iptal etme (sıra sıfırlanır); onay gelince Üretim › Yeni sürüm › Kitaplıktan 23 › ülkeler › incelemeye gönder.
 **Kayıt:** bu commit (`[skip ci]`).
+
+**Kullanıcı:** (ekran görüntüsü: IARC "Live Rating Notice" e-postası, OUTMOVE, wworks, Google Play, 4 Aralık 2026)
+**Cevap:** İçerik derecelendirmesi sonucu, bilgi amaçlı; yapılacak bir şey yok. İnceleme onayı ayrı e-postayla gelecek.
+**Kayıt:** bu commit (`[skip ci]`).
