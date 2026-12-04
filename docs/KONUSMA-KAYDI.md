@@ -1046,3 +1046,7 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 **Kullanıcı:** (ekran görüntüsü: Kontrol paneli › "İsteyen herkesin Google Play'de uygulamanızı test etmek için kaydolmasına izin verin" (açık test) 1/4: Ülke ve bölge seçin, Yeni sürüm oluşturun ✓, Sürümü önizleyin ve onaylayın, Sürümü incelenmek üzere Google'a gönderin) "Ya biz hiç yapmamışız ki. Bak hala burada. Biz daha Google'a göndermemişiz bile yaptığımız sürümü. Ben de sanıyorum ki arkada gidiyor. Neyse dalmışım. Bu zaten benim yan projelerden yan projesi ya. Bayağı yorgunum. Neyse kısa cevap ver tabii ki bana yine. Ne yapayım şimdi? Göndermemişiz değil mi biz kesin? Daha inceleme bile gitmemiş. Sadece test yapmışız bugüne kadar."
 **Cevap:** Evet, üretime hiç gönderilmedi; yalnız dahili test (otomatik yükleme). Ekrandaki kart açık test, gerekmez. Üretim › Yeni sürüm › Kitaplıktan en yeni paket › ülkeler › Yayınlama özeti › İncelemeye gönder.
 **Kayıt:** bu commit (`[skip ci]`).
+
+**Kullanıcı:** (ekran görüntüsü: Yayın özeti › İncelenmekte olan değişiklikler "Değişiklikleriniz şu anda inceleniyor": **Açık test** · 23 (1.0.1) tam kullanıma sunma, 177 ülke + dünyanın geri kalanı, üretimle senkronizasyonu kaldır; "Reklam kimliği" beyanı güncellendi)
+**Not:** İncelemeye giden **açık test**, üretim değil. Öneri: incelemeyi iptal etme (sıra sıfırlanır); onay gelince Üretim › Yeni sürüm › Kitaplıktan 23 › ülkeler › incelemeye gönder.
+**Kayıt:** bu commit (`[skip ci]`).
