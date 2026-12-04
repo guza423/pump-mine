@@ -1039,5 +1039,5 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 - **Ters plank:** kütüphanede (izometrik, vücut ağırlığı). Aynı adlı özel hareketler seçicide gizli, kayıtları duruyor. Özel hareketler seçicide kendi türüyle (izometrik filtresinde görünmeme hatası).
 - **+ düğmesi:** hareket seçicinin sağ üstünde; ad yazılır, kütüphanede varsa o seçilir.
 - **Pliometrik:** izometrik ekranı (kilo + süre sürgüsü, kalite); varsayılan süre, temas hareketin ritminden tahmin (pogo 2,5/sn … tek sıçrama 0,3/sn). Plan hedefi saniye.
-- Commit: `COMMIT`. Kontroller: `npm test` (219), lint, `tsc -b`, build, `test:layout`.
+- Commit: `8e50e07`. Kontroller: `npm test` (219), lint, `tsc -b`, build, `test:layout`.
 
