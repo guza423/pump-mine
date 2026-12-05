@@ -1133,4 +1133,4 @@ Direkt yap sen artık herşeyi anlattım başla"
 - **Çöp kutusu:** idman 30 gün (Ayarlar › Çöp kutusu); planlar doğrudan silinir.
 - **Yarım setlerin kaynağı:** idman özetinde kasa basınca hareket hareket dağılım.
 - **Isınma setleri** hiçbir set sayısına girmez.
-- Commit: `COMMIT`. Kontroller: `npm test` (231), lint, `tsc -b`, build, `test:layout` (yeni `seans-drop`).
+- Commit: `e959694`. Kontroller: `npm test` (231), lint, `tsc -b`, build, `test:layout` (yeni `seans-drop`).
