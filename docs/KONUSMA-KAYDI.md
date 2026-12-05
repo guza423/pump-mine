@@ -1078,3 +1078,7 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 **Kullanıcı:** "e hani yayınlanmıştı anlamadım play store da aratiyimi"
 **Cevap:** Yayınlanan açık test sürümü; mağaza bağlantısı `play.google.com/store/apps/details?id=app.performance.training`. Erken erişim/test etiketiyle görünür, aramada çıkması gecikebilir; tam yayın için üretim gerekir.
 **Kayıt:** bu commit (`[skip ci]`).
+
+**Kullanıcı:** "ee bu linki attım açılmadı arkadaşımda test için. yeni sürümü yayına gönderdim bakalım bekliom"
+**Durum:** Üretim sürümü incelemeye gönderildi (5 Aralık). Mağaza linki arkadaşında açılmadı (açık test fiilen etkin görünmüyordu; Test etme sayfasında Açık test "Başla"). Arkadaşın hemen denemesi için: Dahili test › Test kullanıcıları › listeye Gmail'ini ekle, katılma bağlantısını gönder. Üretim onaylanınca mağaza linki herkese açılır.
+**Kayıt:** bu commit (`[skip ci]`).
