@@ -1086,3 +1086,8 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 **Kullanıcı:** (ekran görüntüleri: Yayın özeti, "Yönetilen yayınlama etkinleştirildi", "Yayınlanmaya hazır olan değişiklikler" › Üretim: 177 ülke/bölge ekle, Dünyanın geri kalanını ekle, düğme "2 değişikliği yayınla"; bildirim 5 Ara "Son uygulama güncellemeniz onaylandı ve yayınlanmaya hazır") "oldu mu yeni bildirim gelmiş bak"
 **Cevap:** Onaylandı; yönetilen yayınlama açık olduğu için "2 değişikliği yayınla"ya basılmalı. Sonra Üretim sayfasında sürümün (24) göründüğü kontrol edilmeli; listede yalnızca ülke değişiklikleri vardı.
 **Kayıt:** bu commit (`[skip ci]`).
+
+**Kullanıcı:** (ekran görüntüleri: Test etme ve yayınlama "Yayınlanmamış değişiklik yok"; Kontrol paneli: Üretim "Etkin değil", Açık test "Etkin değil", Kapalı test "Etkin · 1 kanal", Dahili test "Etkin") "böyle"
+**Teşhis:** Yayınlanan yalnızca üretimin ülke listesiydi; üretimde sürüm (AAB) yok. Açık test de etkin değil.
+**Cevap:** Üretim › Yeni sürüm oluştur › Kitaplıktan ekle 24 › Kaydet › Yayın özeti › İncelemeye gönder; onaydan sonra Yayınla. İsteğe bağlı: yönetilen yayınlamayı kapat.
+**Kayıt:** bu commit (`[skip ci]`).
