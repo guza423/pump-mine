@@ -1074,3 +1074,7 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 **Kullanıcı:** (ekran görüntüsü: Test etme ve yayınlama: Yayın özeti "Yayınlanmamış değişiklik yok"; Açık test "Başla"; Kapalı test alpha 5 (1.0.1); Dahili test 1.0.1 (24) 11 saat önce; "Dikkat edilmesi gerekiyor: DEX kodu optimizasyonu, eşiğimizin altında")
 **Cevap:** Üretim bu sayfada kart olarak yok; doğrudan bağlantı verildi (`…/app/4972263028829274073/tracks/production`). Kitaplıktan en yeni paket (24). DEX uyarısı engel değil (R8/küçültme kapalı; sonra bakılabilir).
 **Kayıt:** bu commit (`[skip ci]`).
+
+**Kullanıcı:** "e hani yayınlanmıştı anlamadım play store da aratiyimi"
+**Cevap:** Yayınlanan açık test sürümü; mağaza bağlantısı `play.google.com/store/apps/details?id=app.performance.training`. Erken erişim/test etiketiyle görünür, aramada çıkması gecikebilir; tam yayın için üretim gerekir.
+**Kayıt:** bu commit (`[skip ci]`).
