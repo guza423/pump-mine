@@ -1082,3 +1082,7 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 **Kullanıcı:** "ee bu linki attım açılmadı arkadaşımda test için. yeni sürümü yayına gönderdim bakalım bekliom"
 **Durum:** Üretim sürümü incelemeye gönderildi (5 Aralık). Mağaza linki arkadaşında açılmadı (açık test fiilen etkin görünmüyordu; Test etme sayfasında Açık test "Başla"). Arkadaşın hemen denemesi için: Dahili test › Test kullanıcıları › listeye Gmail'ini ekle, katılma bağlantısını gönder. Üretim onaylanınca mağaza linki herkese açılır.
 **Kayıt:** bu commit (`[skip ci]`).
+
+**Kullanıcı:** (ekran görüntüleri: Yayın özeti, "Yönetilen yayınlama etkinleştirildi", "Yayınlanmaya hazır olan değişiklikler" › Üretim: 177 ülke/bölge ekle, Dünyanın geri kalanını ekle, düğme "2 değişikliği yayınla"; bildirim 5 Ara "Son uygulama güncellemeniz onaylandı ve yayınlanmaya hazır") "oldu mu yeni bildirim gelmiş bak"
+**Cevap:** Onaylandı; yönetilen yayınlama açık olduğu için "2 değişikliği yayınla"ya basılmalı. Sonra Üretim sayfasında sürümün (24) göründüğü kontrol edilmeli; listede yalnızca ülke değişiklikleri vardı.
+**Kayıt:** bu commit (`[skip ci]`).
