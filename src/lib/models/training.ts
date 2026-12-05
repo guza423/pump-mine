@@ -57,19 +57,49 @@ export const animVl = (reps: number, rir: number) => velocityLossFor(Math.max(1,
  *  aynı kiloyla yarım açıklıkta yapılan set tam açıklıktakiyle aynı hacim ve tonaj değildir. Yorgunluk etkilenmez. */
 export const romF = (set: { rom?: number | null }) =>
   Math.min(1, Math.max(0.1, (set.rom == null || !Number.isFinite(Number(set.rom)) ? 100 : Number(set.rom)) / 100));
-/** V46 · setin tonajı: kilo × tekrar × (dambılda 2) × ROM payı. Pliometrik, beceri, ısınma, izometrik ve dövüş girmez. */
-export const setTon = (set: { kg?: number | null; reps?: number; rom?: number | null; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; fight?: boolean }, mult = 1) =>
-  set.plyo || set.skill || set.warm || set.iso || set.fight ? 0 : (Number(set.kg) || 0) * (Number(set.reps) || 0) * mult * romF(set);
+/* ---------- V49 · set tarzı ----------
+   Set ekranındaki çekmeceden, set bitmeden seçilir; her set boş başlar (seçilmezse eskisi gibi, çarpan 1).
+   Kazanım = kas başına zor set payı çarpanı:
+   - focus (ODAK) 1,1: içsel odakla (kası sıkarak) 8 haftada dirsek fleksör kalınlığı %12,4'e karşı %6,9 arttı, bacakta fark
+     çıkmadı (Schoenfeld ve ark. 2018); kas aktivitesi %20–60 1RM'de arttı, %80'de artmadı (Calatayud ve ark. 2016).
+     Etki gerçek ama küçük ve bölgeye bağlı: temkinli +%10.
+   - pump (PUMP) 0,9: hileli tekrarlarda yükün bir kısmını momentum ve yardımcı kaslar taşır, hedef kastaki gerilim düşer.
+     Doğrudan çalışma az; temkinli −%10. Hile tekrarı gerçek gücü göstermez: 1RM serisine girmez.
+   - load (YÜK) 1: dış odak ("ağırlığı kaldır") kuvvet üretimini destekler; büyüme referansı, 1RM verisi en temiz set.
+   - drop (DROP) 2: tükeniş + ardışık yük düşüşleri. Tek drop set 3 normal setle benzer ya da daha fazla büyüme verdi
+     (Ozaki ve ark. 2018; Fink ve ark. 2018); meta-analizde drop set geleneksel setlerle benzer büyüme, ½–⅓ sürede
+     (Sødal ve ark. 2023). Temkinli 2 set payı. Kilo ve tekrar anlamsız: tonaja, 1RM'e girmez. Yorgunluk DROP_FAT. */
+export type SetStyle = 'focus' | 'pump' | 'load' | 'drop';
+export const SET_STYLES: SetStyle[] = ['focus', 'pump', 'load', 'drop'];
+export const STYLE_GAIN: Record<SetStyle, number> = { focus: 1.1, pump: 0.9, load: 1, drop: 2 };
+/** Drop set yorgunluğu ≈ iki tükeniş ötesi set: RPE, laktat ve nöromüsküler yorgunluk geleneksel setten belirgin yüksek
+ *  (drop set akut + kronik meta-analizi, Sports Medicine – Open 2026). */
+export const DROP_FAT = 2;
+type StyledSet = { style?: SetStyle | null; rom?: number | null; rir?: number | null; plyo?: boolean; skill?: boolean; warm?: boolean; fight?: boolean };
+export const isDrop = (set: StyledSet | null | undefined) => !!set && set.style === 'drop';
+/** Zor set (kas başına set payına ve yorgunluğa girer): ısınma, pliometrik, beceri, dövüş girmez; drop her zaman zor. */
+export const isHard = (set: StyledSet | null | undefined) =>
+  !!set && !set.plyo && !set.skill && !set.warm && !set.fight && (isDrop(set) || Number(set.rir) <= 4);
+/** Setin kas başına zor set payı (kazanım): ROM payı × tarz çarpanı; drop'ta 2. */
+export const setCredit = (set: StyledSet) =>
+  isDrop(set) ? STYLE_GAIN.drop : romF(set) * ((set.style && STYLE_GAIN[set.style]) || 1);
+/** V49 · ısınma setleri hiçbir yerde set sayılmaz. */
+export const workSets = <T extends { warm?: boolean }>(sets: T[] | null | undefined): T[] => (sets || []).filter((x) => !x.warm);
+
+/** V46 · setin tonajı: kilo × tekrar × (dambılda 2) × ROM payı. Pliometrik, beceri, ısınma, izometrik, dövüş ve drop girmez. */
+export const setTon = (set: { kg?: number | null; reps?: number; rom?: number | null; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; fight?: boolean; style?: SetStyle | null }, mult = 1) =>
+  set.plyo || set.skill || set.warm || set.iso || set.fight || set.style === 'drop' ? 0 : (Number(set.kg) || 0) * (Number(set.reps) || 0) * mult * romF(set);
 
 // V33 · ısınma setleri (warm) 1RM'e girmez. V42 · izometrik tutuş (iso: kilo × süre) da girmez.
-export const e1Ok = (set: { kg: number; reps: number; rir: number; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; rom?: number }) =>
-  !set.plyo && !set.skill && !set.warm && !set.iso && (set.rom ?? 100) >= 90 && Number(set.kg) > 0 && isE1rmEligible(set.reps, set.rir);
+// V49 · drop (kilo anlamsız) ve pump (hileli tekrar) setleri de girmez.
+export const e1Ok = (set: { kg: number; reps: number; rir: number; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; rom?: number; style?: SetStyle | null }) =>
+  !set.plyo && !set.skill && !set.warm && !set.iso && set.style !== 'drop' && set.style !== 'pump' && (set.rom ?? 100) >= 90 && Number(set.kg) > 0 && isE1rmEligible(set.reps, set.rir);
 
 // V34 · Setin kendi 1RM tahmini her zaman gösterilir. `ok`: gelişim ve 1RM serisine giren güvenilir aralık
 // (RIR ≤ 4, tekrar + RIR ≤ 12, ROM ≥ %90). Dışındaysa yaklaşık (≈): yüksek tekrarda ya da kalan tekrar belirsizken
 // (hız "Aynı" = RIR 5+, 5 alınır) formüller sapar; kısmi tekrarda tam hareketin 1RM'si olmaz.
-export function setE1(set: { kg: number; reps: number; rir?: number | null; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; rom?: number }): { v: number; ok: boolean } | null {
-  if (!set || set.plyo || set.skill || set.warm || set.iso) return null;
+export function setE1(set: { kg: number; reps: number; rir?: number | null; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; rom?: number; style?: SetStyle | null }): { v: number; ok: boolean } | null {
+  if (!set || set.plyo || set.skill || set.warm || set.iso || set.style === 'drop') return null;
   const kg = Number(set.kg);
   const reps = Number(set.reps);
   if (!(kg > 0) || !(reps > 0)) return null;
@@ -78,7 +108,7 @@ export function setE1(set: { kg: number; reps: number; rir?: number | null; plyo
   return { v, ok: e1Ok({ ...set, rir }) && rir <= 4 };
 }
 
-export const bestE1 = (sets: Array<{ kg: number; reps: number; rir: number; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; rom?: number }>) =>
+export const bestE1 = (sets: Array<{ kg: number; reps: number; rir: number; plyo?: boolean; skill?: boolean; warm?: boolean; iso?: boolean; rom?: number; style?: SetStyle | null }>) =>
   sets.filter(e1Ok).reduce((best, set) => Math.max(best, e1rm(set.kg, set.reps, set.rir)), 0);
 
 export function e1Series(sessions: any[], exId?: string | null, name?: string) {
@@ -97,7 +127,7 @@ export function prevPerf(sessions: any[], item: any, beforeTs: number) {
     .find((candidate) => candidate.items.some((entry: any) => (item.exId && entry.exId === item.exId) || entry.name === item.name));
   if (!session) return null;
   const entry = session.items.find((candidate: any) => (item.exId && candidate.exId === item.exId) || candidate.name === item.name);
-  return entry?.sets.length ? entry.sets.map((set: any) => `${Number(set.kg).toLocaleString('tr-TR')}×${set.reps}`).join(', ') : null;
+  return entry?.sets.length ? entry.sets.map((set: any) => (set.style === 'drop' ? 'DROP' : `${Number(set.kg).toLocaleString('tr-TR')}×${set.reps}`)).join(', ') : null;
 }
 
 const sameDay = (left: number | Date, right: number | Date) => {

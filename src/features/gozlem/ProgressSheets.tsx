@@ -6,6 +6,7 @@ import { exerciseIndex, METRICS, seriesOf, bestOf, lastOf, bestE1Set, PLYO_REF_K
 import { readGoals } from '../bugun/goals';
 import { dateTxt, nf, PLYO_Q } from '../antrenman/core';
 import { PxIcon } from '../../app/PxIcon';
+import { HoldButton } from '../../app/HoldButton';
 import { pct, t } from '../../i18n';
 import { exName } from '../../i18n/names';
 
@@ -126,8 +127,48 @@ function Stat({ k, v, sub }) {
   );
 }
 
+/* ---------- V49 · elle 1RM ----------
+   Başka yerde ölçülen 1RM yazılabilir (settings 'manual1rm': { [hareket anahtarı]: { kg, at } }). Basılı tutarak kaydedilir.
+   OUTMOVE'un hesapladığı en iyi 1RM daha yüksekse o gösterilir; değilse elle yazılan, yanında kalem işaretiyle. */
+export const readManual1rm = (settings) => {
+  const v = (settings || []).find((x) => x.key === 'manual1rm')?.value;
+  return v && typeof v === 'object' ? v : {};
+};
+/** En iyi 1RM: hesaplanan ile elle yazılandan yüksek olan. `manual` true ise elle yazılan geçerli. */
+export function best1rm(computed, manual) {
+  const c = computed ? Number(computed.v) || 0 : 0;
+  const m = manual && Number(manual.kg) > 0 ? Number(manual.kg) : 0;
+  if (m > 0 && m >= c) return { v: m, manual: true, at: manual.at };
+  return c > 0 ? { v: c, manual: false, at: computed.t, kg: computed.kg, reps: computed.reps, over: m > 0 ? m : 0 } : null;
+}
+const Pencil = () => (
+  <svg className="pen-ic" width="11" height="11" viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
+    <path d="M6 0h1v1H6zM7 1h1v1H7zM8 2h1v1H8zM5 1h1v1H5zM4 2h1v1H4zM3 3h1v1H3zM2 4h1v1H2zM1 5h1v1H1zM6 3h1v1H6zM5 4h1v1H5zM4 5h1v1H4zM3 6h1v1H3zM2 7h1v1H2zM0 6h1v3H0zM1 8h2v1H1z" fill="currentColor" />
+  </svg>
+);
+function Manual1rmEditor({ init, onSave, onClear, onClose }) {
+  const [txt, setTxt] = useState(init ? String(init).replace('.', ',') : '');
+  const v = Math.round(parseFloat(String(txt).replace(',', '.')) * 2) / 2;
+  const ok = Number.isFinite(v) && v > 0 && v <= 600;
+  return (
+    <div className="m1rm-ed" role="group" aria-label={t('1RM’i elle yaz')}>
+      <label className="st-k" htmlFor="m1rm-in">{t('1RM’i elle yaz (kg)')}</label>
+      <div className="m1rm-row">
+        <input id="m1rm-in" className="st-in mono" inputMode="decimal" value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="100" autoFocus />
+        <HoldButton id="m1rm-save" ms={700} tone="go" className="btn primary sm" disabled={!ok} onHold={() => { onSave(v); onClose(); }}>{t('Kaydet')}</HoldButton>
+      </div>
+      <p className="muted-p sm">{t('Başka yerde ölçtüysen yaz. Basılı tutarak kaydedilir. OUTMOVE daha yüksek hesaplarsa o görünür.')}</p>
+      <div className="m1rm-row">
+        {onClear ? <HoldButton id="m1rm-clear" className="btn ghost sm danger-t" onHold={() => { onClear(); onClose(); }}>{t('Elle yazılanı sil')}</HoldButton> : <span />}
+        <button type="button" className="btn ghost sm" onClick={onClose}>{t('Vazgeç')}</button>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- hareket gelişimi ---------- */
-export function ProgressDetailBody({ exKey, st }) {
+export function ProgressDetailBody({ exKey, st, onManual1rm = null }) {
+  const [edit1, setEdit1] = useState(false);
   const entry = useMemo(() => exerciseIndex(st.sessions).find((e) => e.key === exKey), [st.sessions, exKey]);
   const metrics = entry ? METRICS[entry.kind].filter((k) => bestOf(entry, k) > 0) : [];
   const [sel, setSel] = useState(null);
@@ -140,19 +181,34 @@ export function ProgressDetailBody({ exKey, st }) {
   const lastP = P[P.length - 1];
   const at = (key) => { let b = null; P.forEach((p) => { if (!b || (Number(p[key]) || 0) > (Number(b[key]) || 0)) b = p; }); return b; };
 
-  let stats = null, note = null;
+  let stats = null, note = null, editor = null;
   if (entry.kind === 'e1') {
-    const best = bestE1Set(st.sessions, entry.key);
+    const manualMap = readManual1rm(st.settings);
+    const man = manualMap[entry.key];
+    const best = best1rm(bestE1Set(st.sessions, entry.key), man);
     const tonP = at('ton');
+    const saveMan = (kg) => onManual1rm && onManual1rm({ ...manualMap, [entry.key]: { kg, at: Date.now() } });
+    const clearMan = () => { if (!onManual1rm) return; const n = { ...manualMap }; delete n[entry.key]; onManual1rm(n); };
     stats = (
       <React.Fragment>
-        <Stat k={t('En iyi 1RM')} v={best ? nf(halfKg(best.v)) + ' kg' : '–'} sub={best ? nf(best.kg) + '×' + best.reps + ' · ' + dateTxt(best.t) : t('tükenişe yakın set yok')} />
+        {/* V49 · basınca elle 1RM; elle yazılan geçerliyse kalem işareti */}
+        <button type="button" id="best-1rm" className="metric metric-btn" onClick={() => onManual1rm && setEdit1(true)} aria-label={t('En iyi 1RM') + ': ' + (best ? nf(halfKg(best.v)) + ' kg' : '–') + (best && best.manual ? ' · ' + t('elle yazıldı') : '') + '. ' + t('Elle yazmak için dokun.')}>
+          <span className="metric-k">{t('En iyi 1RM')}{best && best.manual ? <span className="pen-tag" title={t('elle yazıldı')}><Pencil /></span> : null}</span>
+          <span className="metric-v mono">{best ? nf(halfKg(best.v)) + ' kg' : '–'}</span>
+          <span className="metric-s mono">{best ? (best.manual ? t('elle · {d}', { d: dateTxt(best.at) }) : nf(best.kg) + '×' + best.reps + ' · ' + dateTxt(best.at)) : t('tükenişe yakın set yok')}</span>
+        </button>
         <Stat k={t('Son 1RM')} v={lastOf(entry, 'e1') ? nf(halfKg(lastOf(entry, 'e1'))) + ' kg' : '–'} sub={dateTxt(lastP.t)} />
         <Stat k={t('Tek seansta en çok tonaj')} v={tonP ? tonTxt(tonP.ton) : '–'} sub={tonP ? dateTxt(tonP.t) : null} />
         <Stat k={t('En ağır set')} v={at('topKg') ? nf(at('topKg').topKg) + '×' + at('topKg').topReps : '–'} sub={t('kg × tekrar') + ' · ' + t('{n} seans', { n: entry.n })} />
       </React.Fragment>
     );
-    note = t('Tahmini 1RM (Epley) yalnızca tükenişe yakın (RIR ≤ 4), tekrar + RIR ≤ 12 ve hareket açıklığı en az %90 olan setlerden. Tonaj = kilo × tekrar (dambılda iki el).');
+    editor = edit1 ? <Manual1rmEditor init={man ? man.kg : best ? halfKg(best.v) : ''} onSave={saveMan} onClear={man ? clearMan : null} onClose={() => setEdit1(false)} /> : null;
+    note = (
+      <React.Fragment>
+        {t('Tahmini 1RM (Epley) yalnızca tükenişe yakın (RIR ≤ 4), tekrar + RIR ≤ 12 ve hareket açıklığı en az %90 olan setlerden. Tonaj = kilo × tekrar (dambılda iki el).')}
+        {best && !best.manual && best.over ? ' ' + t('Elle yazdığın {x} kg, hesaplanandan düşük olduğu için gösterilmiyor.', { x: nf(best.over) }) : ''}
+      </React.Fragment>
+    );
   } else if (entry.kind === 'reps') {
     stats = (
       <React.Fragment>
@@ -210,6 +266,7 @@ export function ProgressDetailBody({ exKey, st }) {
   return (
     <div className="prog-detail">
       <div className="mgrid">{stats}</div>
+      {editor}
       {metrics.length > 1 ? (
         <div className="segmented seg2" role="tablist" aria-label={t('Grafik')}>
           {metrics.map((k) => <button key={k} type="button" role="tab" id={'prog-m-' + k} aria-selected={metric === k} className={metric === k ? 'on' : ''} onClick={() => setSel(k)}>{metricLabel(k)}</button>)}

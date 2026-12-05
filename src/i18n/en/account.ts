@@ -125,4 +125,11 @@ export const account: Record<string, Entry> = {
   "İdmanda uygulamadan çıkarsan 2 dk sonra geri aç": "Leave the app mid-workout and it reopens after 2 min",
   "40 dk sonra 3 dk dokunmazsan titret (bitirmeyi unutma)": "After 40 min, buzz if untouched for 3 min (don't forget to finish)",
   "Uygulamanın kendiliğinden açılması için \"Diğer uygulamaların üzerinde göster\" iznini aç. İzin yoksa 2 dk'da bir yalnız bildirim gelir.": "To let the app reopen by itself, turn on \"Display over other apps\". Without it you only get a notification every 2 min.",
+  // V49 · çöp kutusu
+  "Çöp kutusu": "Trash",
+  "Çöp kutusu boş. Silinen idmanlar 30 gün burada durur.": "Trash is empty. Deleted workouts stay here for 30 days.",
+  "Silinen idmanlar 30 gün burada durur, sonra kalıcı silinir. Geri getirirsen bütün hesaplara yeniden girer.": "Deleted workouts stay here for 30 days, then are removed for good. Restore one and it counts in every calculation again.",
+  "{n} gün kaldı": "{n} days left",
+  "Geri getir": "Restore",
+  "Kalıcı sil": "Delete forever",
 };

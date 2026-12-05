@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { clamp, Icon, reducedMotion } from '../lab/Cns';
 import { EX_LIB, MUS_CODE, EQ, PLYO_INT, addShares, canBodyweight, warmFirst, WARMUP_ID } from '../../lib/data/exlib';
 import { plyoTimed } from '../../lib/data/exattrs';
-import { e1Ok, bestE1, setE1, romF, setTon } from '../../lib/models/training';
+import { e1Ok, bestE1, setE1, romF, setTon, isHard, setCredit, workSets } from '../../lib/models/training';
 import { dbMultiplier } from '../../lib/models/session';
 import { nextPlanned } from '../plan/plans';
 import { PxKgTape, PxStair } from './PxDrag';
@@ -261,21 +261,22 @@ function sessionStats(s) {
       tonnage += setTon(x, mult);
     });
   });
-  const hard = sets.filter((x) => !x.plyo && !x.skill && !x.warm && x.rir <= 4);
-  // V46 · hacim: zor setler ROM payıyla (yarım açıklık = yarım set)
-  const hardN = hard.reduce((a, x) => a + romF(x), 0);
+  const hard = sets.filter(isHard);
+  // V46 · hacim: zor setler ROM payıyla (yarım açıklık = yarım set). V49 · set tarzı çarpanı (drop 2, odak 1,1, pump 0,9)
+  const hardN = hard.reduce((a, x) => a + setCredit(x), 0);
   const contacts = sets.reduce((a, x) => a + (x.plyo ? x.reps : 0), 0);
   const attempts = sets.reduce((a, x) => a + (x.skill ? x.reps : 0), 0);
   // V39 · dövüş raundları: sayı ve toplam dakika
   const rounds = sets.filter((x) => x.fight).length;
   const fightMin = sets.reduce((a, x) => a + (x.fight ? Number(x.dur) || 0 : 0), 0);
-  return { sets, hard, hardN, tonnage, contacts, attempts, rounds, fightMin, warm: sets.filter((x) => x.warm).length, dur: s.ready ? 0 : (s.endedAt || Date.now()) - s.startedAt };
+  // V49 · n: ısınma hariç set sayısı (ısınma setleri hiçbir yerde set sayılmaz)
+  return { sets, n: sets.filter((x) => !x.warm).length, hard, hardN, tonnage, contacts, attempts, rounds, fightMin, warm: sets.filter((x) => x.warm).length, dur: s.ready ? 0 : (s.endedAt || Date.now()) - s.startedAt };
 }
 function weeklyHard(sessions, endTs) {
   const from = endTs - 7 * 864e5;
   const map = {};
   sessions.filter((s) => s.status === 'done' && s.startedAt >= from && s.startedAt <= endTs + 1000).forEach((s) => s.items.forEach((it) => {
-    const h = it.sets.filter((x) => !x.plyo && !x.skill && !x.warm && x.rir <= 4).reduce((a, x) => a + romF(x), 0);
+    const h = it.sets.filter(isHard).reduce((a, x) => a + setCredit(x), 0);
     addShares(map, it, h);
   }));
   return Object.entries(map).sort((a, b) => b[1] - a[1]);

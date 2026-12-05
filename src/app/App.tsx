@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BackupContext } from '../lib/store/BackupContext';
 import { AccountChip, AccountBody, ConsentBody, PrivacyBody } from '../features/hesap/Account';
-import { addShares, customsNoTwin, exShare, libTwinOf, searchAlias, twinRecency } from '../lib/data/exlib';
+import { addShares, customsNoTwin, exShare, itemShares, libTwinOf, searchAlias, twinRecency } from '../lib/data/exlib';
 import { addDetail, detName, detailSearch, exDetail } from '../lib/data/exdetail';
 import { PlanSym } from '../features/plan/PlanSym';
 import { daySymbol, planOrder, sessionSymbol } from '../features/plan/planSymbols';
@@ -54,9 +54,11 @@ import '../styles/px-theme.css';
 import '../styles/modes.css';
 import { PxIcon } from './PxIcon';
 import { pixelFx, readFxSettings } from '../lib/native/fx';
-import { romF, setTon } from '../lib/models/training';
+import { isHard, romF, setCredit, setTon, workSets } from '../lib/models/training';
 import { LiveStrip, ModeAmbient, ModeFrame, ModeTransition } from './ModeLayer';
 import { ErrorBoundary } from './ErrorBoundary';
+import { TrashBody, toTrash } from '../features/hesap/Trash';
+import { STYLE_META, styleColor, styleName } from '../features/antrenman/SetStylePicker';
 import { TR_MS, motionAllowed, screenMode, tabTransition } from './modes';
 import { dbMultiplier } from '../lib/models/session';
 import { MusclesPart } from '../features/kaslar/MusclesPart';
@@ -165,7 +167,8 @@ function Ring({ score, zone, size = 76, label, pixel = false }) {
 const MBAR_ST = byLang('mbar', { tr: { none: 'yok', low: 'az', ok: 'iyi', high: 'fazla' }, en: { none: 'none', low: 'low', ok: 'good', high: 'high' } });
 // lo–hi: taralı hedef şeridi (haftalık 10–20; V46: tek antrenman 3–15)
 // V48 · count: sağ sütunda durum yazısı yerine kaç zor set yapıldığı (durum rengiyle) ve varsa altında planlanan
-function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan, lo = 10, hi = 20, noNum = false, count = false }) {
+// V49 · onPick: satıra (set sayısına) basınca o kasın setlerinin nereden geldiği açılır (idman özeti)
+function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan, lo = 10, hi = 20, noNum = false, count = false, onPick = null, picked = null }) {
   const names = list || Object.keys(muscles).sort((a, b) => (muscles[b] || 0) - (muscles[a] || 0));
   return (
     <div className={'mbars' + (compact ? ' compact' : '') + (status ? ' with-st' : '') + (plan ? ' with-plan' : '') + (noNum ? ' no-num' : '') + (count ? ' with-count' : '')}>
@@ -174,7 +177,11 @@ function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan, lo =
         const st = n === 0 ? 'none' : n < lo ? 'low' : n > hi ? 'high' : 'ok';
         const p = plan ? plan[m] || 0 : 0;
         return (
-          <div key={m} className={'mbar ' + st + (mark && mark[m] ? ' hit' : '')}>
+          <div
+            key={m}
+            className={'mbar ' + st + (mark && mark[m] ? ' hit' : '') + (onPick ? ' pickable' : '') + (picked === m ? ' picked' : '')}
+            {...(onPick ? { role: 'button', tabIndex: 0, 'aria-expanded': picked === m, 'aria-label': muscleName(m) + ': ' + t('{n} zor set', { n: nf(n) }) + '. ' + t('Nereden geldiğini göster'), onClick: () => onPick(m), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(m); } } } : {})}
+          >
             <span className="mbar-m">{muscleName(m)}{mark && mark[m] ? <em className="mbar-hit">+{nf(mark[m])}</em> : null}</span>
             <div className="mbar-t">
               <span className="mbar-z" style={{ left: (lo / max) * 100 + '%', width: ((hi - lo) / max) * 100 + '%' }} />
@@ -199,14 +206,22 @@ function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan, lo =
   );
 }
 
+// V49 · kesirli payları yuvarlamadan yaz (¼ → 0,25)
+const nf2 = (v) => nf(Math.round(v * 100) / 100, Math.abs(Math.round(v * 100) % 10) > 0 ? 2 : undefined);
+const roleTxt = (f) => (f >= 1 ? t('ana kas') : f === 0.5 ? t('yardımcı · ½') : f === 0.25 ? t('dengeleyici · ¼') : '×' + nf2(f));
+
 // Antrenman özeti: bu seansta kas başına zor set (V46: tek antrenman hedefi 3–15) + son 7 günün uyarıları.
 function SessionMuscles({ session, week }) {
   // V35: yardımcı kaslar da paylarıyla sayılır (ana 1, yardımcı ½, dengeleyici ¼)
   const here = {};
   const det = {}; // V39 · ayrıntılı kaslar (yalnız kütüphane hareketleri, kası değiştirilmemişse)
+  const src = {}; // V49 · kas → hangi hareketten kaç pay geldi
+  const [pick, setPick] = useState(null);
   session.items.forEach((it) => {
-    const h = it.sets.filter((x) => !x.plyo && !x.skill && !x.warm && x.rir <= 4).reduce((a, x) => a + romF(x), 0);   // V46: ROM payı
+    const hs = it.sets.filter(isHard);
+    const h = hs.reduce((a, x) => a + setCredit(x), 0);   // V46: ROM payı · V49: set tarzı
     addShares(here, it, h);
+    if (h > 0) for (const [m, f] of itemShares(it)) (src[m] = src[m] || []).push({ it, n: hs.length, h, f, v: h * f });
     const lib = it.exId ? libById(it.exId) : null;
     if (lib && (!it.muscle || it.muscle === lib.muscle)) addDetail(det, lib, h);
   });
@@ -222,8 +237,24 @@ function SessionMuscles({ session, week }) {
       {hits.length ? (
         <React.Fragment>
           <div className="sum-week-h"><span className="st-k">{t('Bu antrenman · kas başına zor set')}</span><span className="mus-leg mono">{t('hedef 3–15')}</span></div>
-          <div id="sum-session-bars"><MuscleBars muscles={here} list={hits.map(([m]) => m)} max={18} lo={3} hi={15} compact status /></div>
-          <p className="mus-help">{t('Taralı şerit tek antrenmanda kas başına 3–15 zor set. Yardımcı kaslar yarım, dengeleyiciler çeyrek set sayılır.')}</p>
+          <div id="sum-session-bars"><MuscleBars muscles={here} list={hits.map(([m]) => m)} max={18} lo={3} hi={15} compact status onPick={(m) => setPick((p) => (p === m ? null : m))} picked={pick} /></div>
+          {pick && src[pick] ? (
+            <div className="mus-src" id="sum-mus-src" role="region" aria-label={t('{m}: setler nereden geldi', { m: muscleName(pick) })}>
+              <div className="mus-src-h"><b>{muscleName(pick)}</b><span className="mono">{t('{n} zor set', { n: nf(here[pick] || 0) })}</span></div>
+              <ul>
+                {src[pick].sort((a, b) => b.v - a.v).map((r) => (
+                  <li key={r.it.id}>
+                    <span className="mus-src-ex">{exName(r.it)}</span>
+                    <span className="mus-src-f mono">
+                      {t('{n} set', { n: r.n })}{Math.abs(r.h - r.n) > 1e-6 ? ' → ' + t('{n} pay', { n: nf2(r.h) }) : ''} × {roleTxt(r.f)} = <b>{nf2(r.v)}</b>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mus-help">{t('Ana kas 1, yardımcı ½, dengeleyici ¼ set sayılır. Pay: yarım ROM yarım set; set tarzı ODAK ×1,1 · PUMP ×0,9 · DROP 2.')}</p>
+            </div>
+          ) : null}
+          <p className="mus-help">{t('Taralı şerit tek antrenmanda kas başına 3–15 zor set. Yardımcı kaslar yarım, dengeleyiciler çeyrek set sayılır. Kasa basınca setlerin nereden geldiği açılır.')}</p>
           {detHits.length ? (
             <details className="mus-det" id="sum-mus-det">
               <summary className="st-k">{t('Ayrıntılı kaslar')}</summary>
@@ -440,7 +471,7 @@ function TodayScreen({ st, put, openSheet, startSession, newPlan, practiceSkill,
 
         {loading ? <div className="skeleton"><span /><span /></div> : active ? (
           <section className="hero-card live">
-            <div className="hc-top"><span className="live-dot" /><span className="eyebrow fire">{active.backfill ? t('GEÇMİŞ KAYIT') : active.ready ? t('Hazır') : t('Antrenman sürüyor')}</span><span className="hc-when mono">{active.ready ? t('başlamadı') : t('{n} set', { n: active.items.reduce((a, it) => a + it.sets.length, 0) })}</span></div>
+            <div className="hc-top"><span className="live-dot" /><span className="eyebrow fire">{active.backfill ? t('GEÇMİŞ KAYIT') : active.ready ? t('Hazır') : t('Antrenman sürüyor')}</span><span className="hc-when mono">{active.ready ? t('başlamadı') : t('{n} set', { n: active.items.reduce((a, it) => a + workSets(it.sets).length, 0) })}</span></div>
             <h3>{sessionName(active)}</h3>
             <button type="button" id="resume-btn" className="btn fire full" onClick={() => goTab('antrenman')}>{t('Devam et')} <PxIcon name="right" size={16} /></button>
           </section>
@@ -632,7 +663,7 @@ function StartView({ st, startSession, newPlan, openSheet }) {
                             <span className="hrow-t">
                               <strong>{sessionName(s)}</strong>
                               <small className="mono">{WD_SHORT[d.getDay()]} {hm(s.startedAt)}–{hm(s.endedAt || s.startedAt)} · {durTxt(ss.dur)}</small>
-                              <small className="mono">{t('{n} set', { n: ss.sets.length })} · {sessionSubTxt(ss)}{nn ? ' · ✎ ' + nn : ''}</small>
+                              <small className="mono">{t('{n} set', { n: ss.n })} · {sessionSubTxt(ss)}{nn ? ' · ✎ ' + nn : ''}</small>
                               {s.autoEnd ? <small className="hrow-auto">{t('Kendiliğinden bitirildi')}</small> : null}
                             </span>
                             {f != null ? <span className="hrow-f mono" style={{ color: zoneOf(f).c, borderColor: zoneOf(f).c }}>{Math.round(f)}</span> : <span />}
@@ -818,14 +849,15 @@ function SetDetailBody({ set, idx, exId, name, onDelete, onClose }) {
     <div className="setd">
       <div className="setd-top">
         <span className="setd-n mono">{t('Set')} {idx + 1}</span>
-        <span className="setd-v mono">{nf(Number(set.kg))} kg × {set.reps}</span>
+        <span className="setd-v mono" style={set.style ? { color: styleColor(set.style) } : undefined}>{set.style === 'drop' ? 'DROP' : nf(Number(set.kg)) + ' kg × ' + set.reps}{set.style && set.style !== 'drop' ? ' · ' + styleName(set.style) : ''}</span>
         <span className="setd-t mono">{hm(set.at)}</span>
       </div>
-      <SetReplay set={set} bench={BENCH_IDS.includes(exId)} />
+      {set.style ? <p className="sd-note" style={{ color: 'var(--mt)' }}>{t(STYLE_META[set.style].d)} · {t(STYLE_META[set.style].fx)}</p> : null}
+      {set.style === 'drop' ? null : <SetReplay set={set} bench={BENCH_IDS.includes(exId)} />}
       <div className="setd-grid">
         <div><small>RPE</small><b className="mono">{rpeLabel(set.rpe, set.rir)}</b></div>
         <div><small>{t('Kalan tekrar')}</small><b className="mono">{rirTxt(set.rir)}</b></div>
-        <div><small>{t('Zor set')}</small><b className="mono" style={{ color: set.rir <= 4 ? 'var(--ok)' : 'var(--faint)' }}>{set.rir <= 4 ? t('evet') : t('hayır')}</b></div>
+        <div><small>{t('Zor set')}</small><b className="mono" style={{ color: isHard(set) ? 'var(--ok)' : 'var(--faint)' }}>{isHard(set) ? (setCredit(set) !== 1 ? t('evet') + ' · ' + nf(Math.round(setCredit(set) * 100) / 100) : t('evet')) : t('hayır')}</b></div>
         <div><small>1RM</small><b className="mono" style={e1 && !e1.ok ? { color: 'var(--faint)' } : undefined}>{e1 ? (e1.ok ? '' : '≈') + nf(e1.v) : '–'}</b></div>
       </div>
       {/* Set kaydında seçilenler: son tekrarın hızı, ROM ve tonaj */}
@@ -914,7 +946,7 @@ function SummaryBody({ session, st, put, del, openSheet, onDelete, onClose }) {
       {session.autoEnd ? <p className="auto-end-note">{t('Kendiliğinden bitirildi: 15 dakika giriş olmadı. Bitiş saati son girişin saati.')}</p> : null}
       <div className="tiles">
         <Tile k={t('Süre')} v={durTxt(ss.dur)} unit="" />
-        <Tile k={t('Set')} v={ss.sets.length} unit="" sub={t('{n} zor set', { n: nf(Math.round(ss.hardN * 10) / 10) })} />
+        <Tile k={t('Set')} v={ss.n} unit="" sub={t('{n} zor set', { n: nf(Math.round(ss.hardN * 10) / 10) })} />
         <Tile k={t('Tonaj')} v={nf(Math.round(ss.tonnage))} unit=" kg" />
         <button type="button" className="tile tile-btn" onClick={() => openSheet('fatigue', {})}>
           <span className="tile-k">{t('Yorgunluk')}</span>
@@ -942,7 +974,7 @@ function SummaryBody({ session, st, put, del, openSheet, onDelete, onClose }) {
               </div>
               <div className="se-sets">
                 {it.sets.map((z, j) => (
-                  <button key={j} type="button" className="se-set" aria-label={t('Set {n} ayrıntısı', { n: j + 1 })} onClick={() => openSheet('setdetail', { title: exName(it), exId: it.exId, set: z, idx: j })}>
+                  <button key={j} type="button" className={'se-set' + (z.style && !z.warm ? ' sty' : '')} style={z.style && !z.warm ? { '--sc': styleColor(z.style) } : undefined} aria-label={t('Set {n} ayrıntısı', { n: j + 1 }) + (z.style && !z.warm ? ' · ' + styleName(z.style) : '')} onClick={() => openSheet('setdetail', { title: exName(it), exId: it.exId, set: z, idx: j })}>
                     <span className="mono">
                       {z.dur
                         ? warmSetTxt(z)
@@ -954,7 +986,7 @@ function SummaryBody({ session, st, put, del, openSheet, onDelete, onClose }) {
                         ? isoSetTxt(z)
                         : z.plyo
                           ? (z.timed ? plyoChip(z) : Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' + z.reps : t('{n} temas', { n: z.reps }))
-                          : nf(Number(z.kg)) + '×' + z.reps}
+                          : z.style === 'drop' ? 'DROP' : nf(Number(z.kg)) + '×' + z.reps}
                     </span>
                     <i style={z.warm ? { background: '#4aa8ff', width: '100%', opacity: 0.6 } : z.skill ? { background: (SKILL_Q[z.q || 0] || SKILL_Q[0]).c, width: '100%' } : z.plyo ? { background: PLYO_Q[z.q || 0].c, width: '100%' } : { background: vlColor(z.vl), width: Math.max(10, z.vl * 100) + '%' }} />
                     <small className="mono">{hm(z.at)}</small>
@@ -1469,7 +1501,7 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
                 <PlanSym sym={sessionSymbol(s, symOrder, isSkillHeavySession(s))} size={12} className="hrow-sym" />
                 <span className="hrow-t">
                   <strong>{sessionName(s)}</strong>
-                  <small className="mono">{durTxt(ss.dur)} · {t('{n} set', { n: ss.sets.length })}</small>
+                  <small className="mono">{durTxt(ss.dur)} · {t('{n} set', { n: ss.n })}</small>
                 </span>
                 {f != null ? <span className="hrow-f mono" style={{ color: zoneOf(f).c, borderColor: zoneOf(f).c }}>{Math.round(f)}</span> : <span />}
               </button>
@@ -1548,7 +1580,7 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
           <div className="mgrid">
             <Metric k={tc('metric', 'Antrenman')} v={m.n} sub={t('{n} / hafta', { n: nf(Math.round(m.perWeek * 10) / 10) })} />
             <Metric k={t('Toplam süre')} v={m.n ? durTxt(m.dur) : '–'} sub={m.n ? t('ort. {x}', { x: durTxt(m.avgDur) }) : null} />
-            <Metric k={tc('metric', 'Set')} v={m.sets} sub={t('{n} zor set', { n: m.hard })} />
+            <Metric k={tc('metric', 'Set')} v={m.sets} sub={t('{n} zor set', { n: nf(Math.round(m.hard * 10) / 10) })} />
             <Metric k={t('Tonaj')} v={m.sets ? tonTxt(m.ton) : '–'} sub={m.sets && m.avgRir != null ? t('ort. RIR {n}', { n: nf(Math.round(m.avgRir * 10) / 10) }) : null} />
           </div>
         </section>
@@ -1894,7 +1926,7 @@ function ExerciseBody({ exId, name, st, put }) {
   const latKind = m && m.id === 'band-yana-acis' ? 'band' : m && m.id === 'kablo-yana-acis' ? 'cable' : 'db';
   const plyo = m && m.kind === 'plyo';
   const skill = m && m.kind === 'beceri';
-  const setTxt = (z) => (z.dur ? warmSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo && z.timed ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + t('{n} sn', { n: nf(Number(z.hold) || 0) }) : z.plyo ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps : (z.warm ? t('ısn') : nf(Number(z.kg)) + '×' + z.reps));
+  const setTxt = (z) => (z.dur ? warmSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo && z.timed ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + t('{n} sn', { n: nf(Number(z.hold) || 0) }) : z.plyo ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps : (z.warm ? t('ısn') : z.style === 'drop' ? 'DROP' : nf(Number(z.kg)) + '×' + z.reps));
   return (
     <div className="exsheet">
       <FactChips ex={m} />
@@ -2259,6 +2291,7 @@ const SHEET_TITLES = {
   weekDone: 'Yapılan haftalık yük',
   progress: 'Hareket gelişimi',
   exprog: 'Hareket gelişimi',
+  trash: 'Çöp kutusu',
   goal: 'Hedef',
   measure: 'Yorgunluk nasıl ölçülür?',
   wtype: 'Antrenman planı',
@@ -2328,7 +2361,15 @@ function App() {
   const previousAccount = useRef(acct.mode + ':' + acct.uid);
   // V38: planın haftalık günlerine başlangıç tarihi yazılır (öncesi takvimde kaçırıldı sayılmaz)
   const put = (kind, obj) => (apiRef.current ? apiRef.current.put(kind, kind === 'programs' ? stampProgram(obj) : obj) : null);
-  const del = (kind, id) => (apiRef.current ? apiRef.current.del(kind, id) : null);
+  // V49 · silinen idman 30 gün çöp kutusunda (Ayarlar › Çöp kutusu); hiç seti olmayan idman doğrudan silinir
+  const del = (kind, id) => {
+    if (!apiRef.current) return null;
+    if (kind === 'sessions') {
+      const s = st.sessions.find((x) => x.id === id);
+      if (s && s.items.some((it) => it.sets && it.sets.length)) return apiRef.current.put('sessions', toTrash(s));
+    }
+    return apiRef.current.del(kind, id);
+  };
   // V46 · özel hareket özellikleriyle (ağırlık seçici, tür, ölçüm) kaydedilir
   const addCustom = (name, muscle, attrs = null) => { const doc = { id: newId('x'), name, muscle: muscle || 'Diğer', createdAt: Date.now(), pending: true, ...(attrs ? { load: attrs.load, type: attrs.type, measure: attrs.measure } : {}) }; put('custom', doc); return doc; };
   const openSheet = (type, props) => setSheets((a) => [...a, { key: newId('sh'), type, props: props || {} }]);
@@ -2504,6 +2545,7 @@ function App() {
     const close = closeTop;
     switch (sh.type) {
       case 'account': return <AccountBody st={st} acct={acct} actions={actions} openSheet={openSheet} onClose={close} put={put} />;
+      case 'trash': return <TrashBody st={st} put={put} hardDel={(id) => apiRef.current && apiRef.current.del('sessions', id)} />;
       case 'consent': return <ConsentBody onAccept={actions.acceptConsent} onClose={actions.rejectConsent} busy={acct.busy} openSheet={openSheet} />;
       case 'privacy': return <PrivacyBody openSheet={openSheet} />;
       case 'legal': return <LegalDoc id={appDocId(p.doc)} onOpen={(id) => openSheet('legal', { doc: id })} hideTitle />;
@@ -2522,7 +2564,7 @@ function App() {
       case 'plan': return <PlanBody getProgram={p.getProgram} st={st} openSheet={openSheet} />;
       case 'weekDone': return <WeekDoneBody st={st} />;
       case 'progress': return <ProgressListBody st={st} openSheet={openSheet} />;
-      case 'exprog': return <ProgressDetailBody exKey={p.key} st={st} />;
+      case 'exprog': return <ProgressDetailBody exKey={p.key} st={st} onManual1rm={(map) => put('settings', { key: 'manual1rm', value: map })} />;
       case 'goal': return <GoalBody id={p.id} st={st} put={put} del={del} addCustom={addCustom} onClose={close} />;
       case 'planPick': return <PlanPickBody dayKey={p.dayKey} st={st} put={put} newPlan={newPlan} onClose={close} />;
       default: return null;

@@ -83,6 +83,12 @@ function AccountBody({ st, acct, actions, openSheet, onClose, put }) {
       ) : null}
     </div>
   ) : null;
+  // V49 · silinen idmanlar 30 gün çöp kutusunda
+  const trashBtn = (
+    <button type="button" id="open-trash" className="btn ghost full" onClick={() => openSheet('trash', {})}>
+      <Icon name="trash" size={14} /> {t('Çöp kutusu')}{st.trash && st.trash.length ? ' · ' + st.trash.length : ''}
+    </button>
+  );
   if (acct.mode === 'guest') {
     return (
       <div className="acct">{status}
@@ -110,6 +116,7 @@ function AccountBody({ st, acct, actions, openSheet, onClose, put }) {
         ) : <button type="button" id="email-signin" className="btn ghost full" onClick={() => setMode('email')}><Icon name="mail" size={15} /> {t('E-posta ile devam et')}</button>}
         <BackupPanel />
         {fxSection}
+        {trashBtn}
         <button type="button" className="linkbtn" onClick={() => openSheet('privacy', {})}><Icon name="shield" size={13} /> {t('Verilerin nasıl saklanır?')}</button>
         {confirm === 'wipe' ? (
           <div className="lg-pop">
@@ -139,6 +146,7 @@ function AccountBody({ st, acct, actions, openSheet, onClose, put }) {
       <p className="acct-move mono">{t('{n} plan', { n: n.p })} · {t('{n} antrenman', { n: n.s })} · {t('{n} uyku kaydı', { n: n.c })}</p>
       <BackupPanel />
       {fxSection}
+      {trashBtn}
       <button type="button" className="btn ghost full" disabled={busy} onClick={() => run(() => exportBackup(actions.readBackup))}>{t('Verilerimi dışa aktar (JSON)')}</button>
       <button type="button" className="linkbtn" onClick={() => openSheet('privacy', {})}><Icon name="shield" size={13} /> {t('Gizlilik ve veri kullanımı')}</button>
       {confirm === 'withdraw' ? (

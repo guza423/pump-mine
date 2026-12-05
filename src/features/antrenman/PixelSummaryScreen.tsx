@@ -85,7 +85,7 @@ export const PixelSummaryScreen: React.FC<Props> = ({ session, st, put, del, ope
             <div className="cell"><span className="k">{t('SÜRE')}</span><span className="v" style={{ color: 'var(--tx)' }}>{hms(Math.round(ss.dur / 1000))}</span></div>
             <div className="cell"><span className="k">{t('TONAJ')}</span><span className="v" style={{ color: 'var(--gold)' }}>{num(Math.round(ss.tonnage))} kg</span></div>
             <div className="cell"><span className="k">{t('HAREKET')}</span><span className="v" style={{ color: 'var(--tx)' }}>{itemsWithSets.length}</span></div>
-            <div className="cell"><span className="k">{t('SET · ZOR SET')}</span><span className="v" style={{ color: 'var(--tx)' }}>{ss.sets.length} · {num(Math.round(ss.hardN * 10) / 10)}</span></div>
+            <div className="cell"><span className="k">{t('SET · ZOR SET')}</span><span className="v" style={{ color: 'var(--tx)' }}>{ss.n} · {num(Math.round(ss.hardN * 10) / 10)}</span></div>
           </div>
 
           <div className="pxb" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -135,7 +135,7 @@ export const PixelSummaryScreen: React.FC<Props> = ({ session, st, put, del, ope
               <div key={it.id} className="pxb" style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--tx)' }}>{exName(it)}</span>
                 <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 14, color: 'var(--mt)' }}>
-                  <span>{fight ? t('{n} raund', { n: it.sets.length }) : t('{n} set', { n: it.sets.length })}</span>
+                  <span>{fight ? t('{n} raund', { n: it.sets.length }) : t('{n} set', { n: it.sets.filter((x: any) => !x.warm).length })}</span>
                   <span>{rightStat}</span>
                 </span>
                 {!skill && !plyo && !fight ? (

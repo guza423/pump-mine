@@ -2,7 +2,7 @@
 import { EX_LIB, PLYO_W, SKILL_W, FIGHT_RPE, isPlyo, isSkill, isWarmEx, isFight, fightSetTxt, skillSetTxt, isoSetTxt, plyoChip, sessionStats, bestE1, hasNum, nf } from "../../features/antrenman/core";
 import { weekProgram } from "../../features/plan/plans";
 import { addShares } from "../data/exlib";
-import { clamp, romF, SPEED } from "./training";
+import { clamp, DROP_FAT, isDrop, isHard, setCredit, SPEED } from "./training";
 import { muscleName, pct, t } from "../../i18n";
 import { exName } from "../../i18n/names";
 const DAY_MS = 864e5;
@@ -128,7 +128,7 @@ export function weekDoneStats(sessions, now = Date.now()) {
     s.items.forEach((it) => it.sets.forEach((x) => {
       if (x.plyo) contacts += Number(x.reps) || 0;
       else if (x.skill) attempts += Number(x.reps) || 0;
-      else if (!x.warm && x.rir <= 4) { addShares(muscles, it, romF(x)); hard += romF(x); }   // V46: ROM payı
+      else if (isHard(x)) { addShares(muscles, it, setCredit(x)); hard += setCredit(x); }   // V46: ROM payı · V49: set tarzı
     }));
   });
   return { muscles, n, hard, contacts, attempts, from };
@@ -137,7 +137,7 @@ export function logStats(sessions, endTs) {
   const from = endTs - 7 * DAY_MS;
   const muscles = {};
   sessions.filter((s) => (s.status === 'done' || s.status === 'active') && !s.ready && s.startedAt >= from && s.startedAt <= endTs + 1000).forEach((s) => s.items.forEach((it) => {
-    it.sets.forEach((x) => { if (!x.plyo && !x.skill && !x.warm && x.rir <= 4) addShares(muscles, it, romF(x)); });
+    it.sets.forEach((x) => { if (isHard(x)) addShares(muscles, it, setCredit(x)); });
   }));
   return { muscles };
 }
@@ -159,7 +159,8 @@ export const proxW = (rir) => (rir <= 0.5 ? 1.6 : rir <= 1.5 ? 1.3 : rir <= 2.5 
 /* V46 · tükeniş ötesi (Zar zor basılı tutularak; kısmi tekrar / yardımlı devam): tükenişe giden setten (1,6) ağır, 2,0.
    Tükeniş sonrası devam eden tekrarlar merkezi ve çevresel yorgunluğu artırır, toparlanmayı uzatır; katsayı tahmindir. */
 export const BEYOND_W = 2;
-export const setProx = (x) => ((x.tags || []).includes('Tükeniş ötesi') ? BEYOND_W : proxW(x.rir));
+// V49 · drop set ≈ iki tükeniş ötesi set (DROP_FAT)
+export const setProx = (x) => (isDrop(x) ? BEYOND_W * DROP_FAT : (x.tags || []).includes('Tükeniş ötesi') ? BEYOND_W : proxW(x.rir));
 export const costW = (exId, name) => { const m = exMeta(exId, name); return m ? [1, 0.6, 1, 1.5][m.fat] : 1; };
 export const loadScore = (sum) => 100 * (1 - Math.exp(-sum / FK));
 export const hoursToFresh = (sum) => (sum > FRESH ? Math.ceil(TAU_H * Math.log(sum / FRESH)) : 0);
@@ -176,7 +177,7 @@ export function setLoads(sessions, t) {
         if (x.plyo) { out.push({ at: x.at, w: x.reps * PLYO_W[(lib && lib.int) || 2], plyo: true, contacts: x.reps }); return; }
         if (x.skill) { out.push({ at: x.at, w: x.reps * SKILL_W[(lib && lib.fat) || 1], skill: true, attempts: x.reps }); return; }
         if (x.fight) { out.push({ at: x.at, w: fightW(x, lib), fight: true, mins: Number(x.dur) || 0 }); return; }
-        if (!x.warm && x.rir <= 4) out.push({ at: x.at, w: setProx(x) * c, rir: x.rir, heavy: c >= 1.5 });
+        if (isHard(x)) out.push({ at: x.at, w: setProx(x) * c, rir: isDrop(x) ? 0 : x.rir, heavy: c >= 1.5 });
       });
     });
   });
@@ -260,7 +261,7 @@ export function periodFatigue(st, days, now = Date.now()) {
       if (x.plyo) loads.push({ at: x.at, w: x.reps * PLYO_W[(lib && lib.int) || 2] });
       else if (x.skill) loads.push({ at: x.at, w: x.reps * SKILL_W[(lib && lib.fat) || 1] });
       else if (x.fight) loads.push({ at: x.at, w: fightW(x, lib) });
-      else if (!x.warm && x.rir <= 4) loads.push({ at: x.at, w: setProx(x) * c });
+      else if (isHard(x)) loads.push({ at: x.at, w: setProx(x) * c });
     });
   }));
   loads.sort((a, b) => a.at - b.at);
@@ -375,7 +376,7 @@ export function prevPerf(sessions, item, beforeTs) {
     .find((x) => x.items.some((it) => (item.exId && it.exId === item.exId) || it.name === item.name));
   if (!s) return null;
   const it = s.items.find((i) => (item.exId && i.exId === item.exId) || i.name === item.name);
-  return it && it.sets.length ? it.sets.map((z) => z.fight ? fightSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo ? (z.timed ? plyoChip(z) : (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps) : nf(Number(z.kg)) + '×' + z.reps).join(', ') : null;
+  return it && it.sets.length ? it.sets.map((z) => z.fight ? fightSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo ? (z.timed ? plyoChip(z) : (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps) : z.style === 'drop' ? 'DROP' : nf(Number(z.kg)) + '×' + z.reps).join(', ') : null;
 }
 
 // Antrenmana başlarken ve bitirirken yorgunluk (o günün uykusu dahil)
@@ -396,7 +397,7 @@ export function periodMetrics(list, days) {
   let dur = 0, sets = 0, hard = 0, ton = 0, rpe = 0, rset = 0, rir = 0, riset = 0, contacts = 0;
   list.forEach((s) => {
     const ss = sessionStats(s);
-    dur += ss.dur; sets += ss.sets.length; hard += ss.hardN; ton += ss.tonnage;
+    dur += ss.dur; sets += ss.n; hard += ss.hardN; ton += ss.tonnage;   // V49: ısınma set sayılmaz
     // V46: RPE kayıtta boşsa 0 sayılıyordu (ort. RPE 0). Artık hızdan türetilir; ısınma dışarıda. Gösterilen ort. RIR.
     ss.sets.filter(effortSet).forEach((x) => {
       const r = setRpe(x);
@@ -419,7 +420,7 @@ export function historyWarnings(st, list) {
   else if (sc >= 40) w.push({ lv: 'warn', t: t('Yorgunluk birikiyor · {n}', { n: sc }), d: t('Setleri 2–3 tekrar kala bitir; aynı kası ağır çalışmadan önce 48 sa ver.') });
   if (fz.sleep.known && !fz.sleep.lastAvg && fz.sleep.last < 6.5) w.push({ lv: 'warn', t: t('Dün gece {h} sa uyku', { h: nf(fz.sleep.last) }), d: t('Maksimal kuvvet ~%3, çok tekrarlı setler ~%10 düşebilir. Ağır setlerde 1 tekrar erken bitir.') });
   const ls = logStats(st.sessions, now);
-  Object.entries(ls.muscles).filter(([, n]) => n > 20).sort((a, b) => b[1] - a[1]).forEach(([m, n]) => w.push({ lv: 'bad', t: t('{m} · 7 günde {n} zor set', { m: muscleName(m), n }), d: t('20 setin üstünde toparlanma uzar. Hacmi azalt ya da 2–3 güne böl.') }));
+  Object.entries(ls.muscles).filter(([, n]) => n > 20).sort((a, b) => b[1] - a[1]).forEach(([m, n]) => w.push({ lv: 'bad', t: t('{m} · 7 günde {n} zor set', { m: muscleName(m), n: nf(Math.round(Number(n) * 10) / 10) }), d: t('20 setin üstünde toparlanma uzar. Hacmi azalt ya da 2–3 güne böl.') }));
   const sets = [];
   list.forEach((s) => s.items.forEach((it) => it.sets.forEach((x) => { if (effortSet(x)) sets.push(x); })));
   if (sets.length >= 6) {

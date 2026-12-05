@@ -8,7 +8,7 @@ import {
 } from './core';
 import { PxStair } from './PxDrag';
 import { dbMultiplier, freeEntry, isFree, sessionName } from '../../lib/models/session';
-import { setTon } from '../../lib/models/training';
+import { setTon, workSets } from '../../lib/models/training';
 import { customPick, exAttrsOf, readExAttrs, timedContacts, type ExAttrs } from '../../lib/data/exattrs';
 import { ExAttrsPicker } from './ExAttrsPicker';
 import { customsNoTwin, libTwinOf, searchAlias, twinRecency } from '../../lib/data/exlib';
@@ -21,6 +21,8 @@ import { clamp } from '../lab/Cns';
 import { useBack } from '../../app/back';
 import { pixelFx, readFxSettings } from '../../lib/native/fx';
 import { PixelWeightVisual } from './PixelWeightVisual';
+import { SetStylePicker, STYLE_META, styleColor, styleName } from './SetStylePicker';
+import type { SetStyle } from '../../lib/models/training';
 import { HoldButton } from '../../app/HoldButton';
 import {
   dragRate, eqConfig, eqLabel, loadConfig, fk, hms, P_ALL, P_UP, par, PX_ISO_EFFORT, PX_PLYO_Q, PX_SKILL_Q, PX_SPEED, PX_SPEED_COLORS, upTr,
@@ -114,6 +116,8 @@ export const FreePixelSession: React.FC<Props> = ({
   const [warm, setWarm] = useState(false);
   // V46 · Zar zor basılı tutulunca: tükeniş ötesi (kısmi tekrar / yardımla devam). Sete etiket olarak yazılır, yorgunluğu artırır.
   const [beyond, setBeyond] = useState(false);
+  // V49 · set tarzı (çekmeceden; her set boş başlar)
+  const [setStyle, setSetStyle] = useState<SetStyle | null>(null);
   const beyondT = useRef(0);
   // V48 · Zar zor basılı tutulurken dolan çubuk + yükselen tık: basılı tutulabildiği hissedilsin
   const [grindHold, setGrindHold] = useState<{ on: boolean; n: number } | null>(null);
@@ -269,6 +273,7 @@ export const FreePixelSession: React.FC<Props> = ({
     setQQuality(0);
     setHold(initHold);
     setWarm(false);
+    setSetStyle(null);
     setRangeOpen(false);
     {
       const lastW = target.sets.filter((x: any) => x.dur).at(-1);
@@ -553,7 +558,7 @@ export const FreePixelSession: React.FC<Props> = ({
     if (!item) return;
     const idx = cur;
     mutate((ns) => { if (ns.items[idx]) ns.items[idx].done = true; });
-    setExFx({ name: exLabel(item), n: item.sets.length });
+    setExFx({ name: exLabel(item), n: workSets(item.sets).length });
     pixelFx.land(fxRef.current);
     setTimeout(() => {
       setExFx(null);
@@ -967,6 +972,9 @@ export const FreePixelSession: React.FC<Props> = ({
             rir: 9,
             at: nowTs,
           }
+        : setStyle === 'drop'
+        // V49 · DROP: kilo ve tekrar anlamsız (0); tükeniş ötesi, 2 set payı, yorgunluk 2 × tükeniş ötesi
+        ? { kg: 0, reps: 0, lvl: 4, vl: PX_SPEED[4].vl, rpe: 10, rir: 0, rirEst: 0, rom: 100, style: 'drop', tags: [BEYOND_TAG], at: nowTs }
         : {
             kg: curVals.current.kg,
             reps: curVals.current.reps,
@@ -977,6 +985,7 @@ export const FreePixelSession: React.FC<Props> = ({
             rirEst: PX_SPEED[curVals.current.lvl].rir,
             rom: curVals.current.rom,
             ...(beyond && curVals.current.lvl === 4 ? { tags: [BEYOND_TAG, 'Kısmi tekrar'] } : {}),
+            ...(setStyle ? { style: setStyle } : {}),
             at: nowTs,
           };
     const nextRest = {
@@ -984,7 +993,8 @@ export const FreePixelSession: React.FC<Props> = ({
       // ısınma setinden sonra en çok 60 sn
       total: set.warm ? Math.min(60, restDuration(sRef.current, item, prefsRef.current)) : restDuration(sRef.current, item, prefsRef.current),
       exId: item.exId,
-      setNo: item.sets.length + 1,
+      // V49 · ısınma setleri set sayılmaz: bildirimdeki "n. set sırada" iş setlerinden
+      setNo: workSets(item.sets).length + (set.warm ? 0 : 1),
     };
 
     mutate((ns) => {
@@ -1003,6 +1013,8 @@ export const FreePixelSession: React.FC<Props> = ({
     setQQuality(0);
     // her ısınma seti ayrıca seçilir: unutulursa iş seti ısınma sayılmasın
     setWarm(false);
+    // V49 · set tarzı her sete boş başlar
+    setSetStyle(null);
     setSelIdx(null);
     setFxLog((x) => x + 1);
     setNow(Date.now());
@@ -1174,7 +1186,7 @@ export const FreePixelSession: React.FC<Props> = ({
 
   // Ortak oturum hesapları
   const ss = sessionStats(s);
-  const totalSets = ss.sets.length;
+  const totalSets = ss.n;   // V49: ısınma set sayılmaz
   const elapsedSec = s.ready ? 0 : Math.max(0, Math.floor((now - s.startedAt) / 1000));
   const sesD = new Date(s.ready ? now : s.startedAt);
   const sesDate = sesD.toLocaleDateString(locale(), { day: 'numeric', month: 'short', weekday: 'short' });
@@ -1344,12 +1356,12 @@ export const FreePixelSession: React.FC<Props> = ({
                 : !n
                 ? t('set yok')
                 : plyo
-                  ? t('{n} set', { n }) + ' · ' + plyoSumTxt(it.sets)
+                  ? t('{n} set', { n: nWork }) + ' · ' + plyoSumTxt(it.sets)
                   : skill
-                    ? t('{n} set', { n }) + ' · ' + t('{n} deneme', { n: it.sets.reduce((a: number, x: any) => a + x.reps, 0) })
+                    ? t('{n} set', { n: nWork }) + ' · ' + t('{n} deneme', { n: it.sets.reduce((a: number, x: any) => a + x.reps, 0) })
                     : iso
-                      ? t('{n} set', { n }) + ' · ' + t('{n} sn', { n: it.sets.reduce((a: number, x: any) => a + (x.warm ? 0 : Number(x.hold) || 0), 0) })
-                      : t('{n} set', { n }) + ' · ' + num(Math.round(ton)) + ' kg';
+                      ? t('{n} set', { n: nWork }) + ' · ' + t('{n} sn', { n: it.sets.reduce((a: number, x: any) => a + (x.warm ? 0 : Number(x.hold) || 0), 0) })
+                      : t('{n} set', { n: nWork }) + ' · ' + num(Math.round(ton)) + ' kg';   // V49: ısınma set sayılmaz
               const recent = it.sets.slice(-4).reverse();
 
               return (
@@ -1403,9 +1415,11 @@ export const FreePixelSession: React.FC<Props> = ({
                             ? t('{n}d', { n: x.reps })
                             : x.plyo
                               ? plyoChip(x)
-                              : `${fk(Number(x.kg))}×${x.reps}`;
+                              : x.style === 'drop'
+                                ? 'DROP'
+                                : `${fk(Number(x.kg))}×${x.reps}`;
                           return (
-                            <span key={rIdx} className="chp nm" style={{ color: chipColor }}>{chipTxt}</span>
+                            <span key={rIdx} className="chp nm" style={{ color: chipColor, ...(x.style && !x.warm ? { boxShadow: 'inset 0 -3px 0 0 ' + styleColor(x.style) } : {}) }}>{chipTxt}</span>
                           );
                         })}
                         {n > 4 ? <span className="chp nm" style={{ color: 'var(--mt)' }}>+{n - 4}</span> : null}
@@ -1749,7 +1763,8 @@ export const FreePixelSession: React.FC<Props> = ({
   const curSp = PX_SPEED[lvl];
   const rir = curSp.rir;
   // V34 · setin 1RM tahmini her zaman yazılır; güvenilir aralığın dışında ≈ ile ve soluk (gelişime girmez)
-  const e1L = warm || isIsoEx ? null : setE1({ kg, reps, rir, rom });
+  const dropOn = setStyle === 'drop' && !warm && !isIsoEx && !isPlyoEx && !isSkillEx && !isFightEx && !isWarmupEx;
+  const e1L = warm || isIsoEx || dropOn ? null : setE1({ kg, reps, rir, rom });
   const e1okLive = !!(e1L && e1L.ok);
   const e1Live = e1L ? (e1L.ok ? '' : '≈') + fk(e1L.v) : '—';
 
@@ -1871,7 +1886,9 @@ export const FreePixelSession: React.FC<Props> = ({
                     ? t('{n}d', { n: x.reps }) + (Number(x.hold) > 0 ? '·' + x.hold + 's' : '')
                     : x.plyo
                       ? plyoChip(x)
-                      : `${fk(Number(x.kg))}×${x.reps}`;
+                      : x.style === 'drop'
+                        ? 'DROP'
+                        : `${fk(Number(x.kg))}×${x.reps}`;
                   const rightBadge = x.dur
                     ? String(x.z || 1)
                     : x.warm
@@ -1893,13 +1910,16 @@ export const FreePixelSession: React.FC<Props> = ({
                     ? t('Set {n}: {x}, RPE {rpe}. Ayrıntı için dokun.', { n: i + 1, x: isoChip(x), rpe: rightBadge })
                     : x.plyo
                       ? t('Set {n}: {x}. Ayrıntı', { n: i + 1, x: plyoSetTxt(x) })
-                      : t('Set {n}: {kg} kilo, {r} tekrar, RPE {rpe}. Ayrıntı için dokun.', { n: i + 1, kg: fk(Number(x.kg)), r: x.reps, rpe: rightBadge });
+                      : x.style === 'drop'
+                        ? t('Set {n}: {x}. Ayrıntı', { n: i + 1, x: 'DROP' })
+                        : t('Set {n}: {kg} kilo, {r} tekrar, RPE {rpe}. Ayrıntı için dokun.', { n: i + 1, kg: fk(Number(x.kg)), r: x.reps, rpe: rightBadge }) + (x.style ? ' · ' + styleName(x.style) : '');
 
                   return (
                     <button
                       key={x.at + '-' + i}
                       type="button"
-                      className={'st' + (x.warm && !x.dur ? ' wu' : '') + (isNewest ? ' new ' + par(fxLog, 'px-landA', 'px-landB') : '')}
+                      className={'st' + (x.warm && !x.dur ? ' wu' : '') + (x.style && !x.warm ? ' sty' : '') + (isNewest ? ' new ' + par(fxLog, 'px-landA', 'px-landB') : '')}
+                      style={x.style && !x.warm ? ({ '--sc': styleColor(x.style) } as React.CSSProperties) : undefined}
                       aria-label={aria}
                       onClick={() => { setSelIdx(i); setConfirmDelSet(false); pixelFx.openSel(fxRef.current); }}
                     >
@@ -1924,12 +1944,13 @@ export const FreePixelSession: React.FC<Props> = ({
                     <button
                       key={x.at + '-' + i}
                       type="button"
-                      className={'st slot slot-done' + (isNewest ? ' new ' + par(fxLog, 'px-landA', 'px-landB') : '')}
+                      className={'st slot slot-done' + (x.style && !x.warm ? ' sty' : '') + (isNewest ? ' new ' + par(fxLog, 'px-landA', 'px-landB') : '')}
+                      style={x.style && !x.warm ? ({ '--sc': styleColor(x.style) } as React.CSSProperties) : undefined}
                       aria-label={t('Set {n}: {kg} kilo, {r} tekrar, RPE {rpe}. Ayrıntı için dokun.', { n: k + 1, kg: fk(Number(x.kg)), r: x.reps, rpe: x.skill || x.plyo ? '–' : rpeForSet(x) })}
                       onClick={() => { setSelIdx(i); setConfirmDelSet(false); pixelFx.openSel(fxRef.current); }}
                     >
                       <span className="st-no">{t('SET')} {k + 1}</span>
-                      <span className="nm st-main">{x.iso ? isoChip(x) : x.skill ? t('{n}d', { n: x.reps }) : x.plyo ? plyoChip(x) : `${fk(Number(x.kg))}×${x.reps}`}</span>
+                      <span className="nm st-main">{x.iso ? isoChip(x) : x.skill ? t('{n}d', { n: x.reps }) : x.plyo ? plyoChip(x) : x.style === 'drop' ? 'DROP' : `${fk(Number(x.kg))}×${x.reps}`}</span>
                       <span className="nm st-rpe" style={{ background: x.plyo ? PX_PLYO_Q[x.q || 0].c : x.skill ? PX_SKILL_Q[x.q || 0].c : PX_SPEED_COLORS[x.lvl ?? 1] }}>{x.skill ? PX_SKILL_Q[x.q || 0].k.slice(0, 3) : x.plyo ? (x.q === 0 ? '✓' : x.q === 1 ? '~' : '!') : rpeForSet(x)}</span>
                       {(x.tags && x.tags.length) || x.note ? <i className="st-attr" aria-hidden="true" /> : null}
                     </button>
@@ -2094,6 +2115,16 @@ export const FreePixelSession: React.FC<Props> = ({
           ) : (
             /* Kuvvet / Olimpik: Pixel görsel + sürüklemeli barlar */
             <React.Fragment>
+              {dropOn ? (
+                /* V49 · DROP: ağırlık ve tekrar yok; set tükeniş ötesi ve 2 set payı sayılır */
+                <div className="px-drop-panel pxb" role="note">
+                  <span className="px-drop-stairs" aria-hidden="true"><i /><i /><i /><i /></span>
+                  <b className="num">DROP</b>
+                  <span>{t('Ağırlığı düşüre düşüre tamamen tükendin')}</span>
+                  <small>{t('Kilo ve tekrar sayılmaz · tükeniş ötesi · 2 set payı')}</small>
+                </div>
+              ) : (
+              <React.Fragment>
               <PixelWeightVisual vis={cfg.vis} eq={itemLib?.eq} kg={kg} kgPop={kgPop} itemName={item.name} />
 
               {/* Kilo barı */}
@@ -2352,6 +2383,9 @@ export const FreePixelSession: React.FC<Props> = ({
 
               )}
 
+              </React.Fragment>
+              )}
+
               {/* RPE · 1RM · ROM (V34: RIR yazılmaz, RPE aynı bilgiyi verir). V42: izometrikte RPE · TUTUŞ · TOPLAM.
                   V47: pliometrikte YOĞUNLUK · bu setin TEMASI · seanstaki TOPLAM temas */}
               {isPlyoEx ? (
@@ -2388,12 +2422,16 @@ export const FreePixelSession: React.FC<Props> = ({
               <div className="px-ro-grid three">
                 <div className="ro">
                   <span className="ro-k">RPE</span>
-                  <span className="nm ro-v" style={{ color: warm ? 'var(--mt)' : 'var(--tx)' }}>{warm ? '–' : beyond && lvl === 4 ? '10+' : rir >= 5 ? '≤6' : String(10 - rir)}</span>
+                  <span className="nm ro-v" style={{ color: warm ? 'var(--mt)' : 'var(--tx)' }}>{warm ? '–' : dropOn || (beyond && lvl === 4) ? '10+' : rir >= 5 ? '≤6' : String(10 - rir)}</span>
                 </div>
-                <div className="ro">
-                  <span className="ro-k">1RM</span>
-                  <span className={'nm ro-v ' + (e1okLive ? kgPop : '')} style={{ color: e1okLive ? 'var(--gold)' : 'var(--mt)' }} aria-label={e1L && !e1L.ok ? t('yaklaşık {x} kg', { x: fk(e1L.v) }) : undefined}>{e1Live}</span>
-                </div>
+                {/* V49 · 1RM kutusu yerine set tarzı (1RM: Insights › Hareket gelişimi) */}
+                <SetStylePicker value={warm ? null : setStyle} onChange={setSetStyle} fx={fxRef.current} disabled={warm} />
+                {dropOn ? (
+                  <div className="ro" aria-label={t('Hareket açıklığı (ROM)') + ': –'}>
+                    <span className="ro-k">ROM</span>
+                    <span className="nm ro-v" style={{ color: 'var(--mt)' }}>—</span>
+                  </div>
+                ) : (
                 <div
                   className={'ro ctl' + (rom < 100 ? ' px-part' : '')}
                   role="slider"
@@ -2420,6 +2458,7 @@ export const FreePixelSession: React.FC<Props> = ({
                     ))}
                   </span>
                 </div>
+                )}
               </div>
               )}
             </React.Fragment>
@@ -2483,7 +2522,9 @@ export const FreePixelSession: React.FC<Props> = ({
                     ? skillSetTxt(lastLogged)
                     : lastLogged.plyo
                       ? (Number(lastLogged.kg) ? '+' + fk(Number(lastLogged.kg)) + '×' : '') + (lastLogged.timed ? t('{n} sn', { n: Number(lastLogged.hold) || 0 }) : t('{n} temas', { n: lastLogged.reps }))
-                      : `${fk(Number(lastLogged.kg))} × ${lastLogged.reps}`}
+                      : lastLogged.style === 'drop'
+                        ? 'DROP'
+                        : `${fk(Number(lastLogged.kg))} × ${lastLogged.reps}` + (lastLogged.style ? ' · ' + styleName(lastLogged.style) : '')}
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--mt)' }}>
                   <i
@@ -2636,9 +2677,18 @@ export const FreePixelSession: React.FC<Props> = ({
                   return (
                     <React.Fragment>
                       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
-                        <span className="num" style={{ fontSize: 24, lineHeight: 1, color: 'var(--tx)' }}>{fk(Number(sx.kg))} × {sx.reps}</span>
-                        <span style={{ fontSize: 13, color: 'var(--mt)', paddingBottom: 2 }}>{t('kg × tekrar')}</span>
+                        {sx.style === 'drop' ? (
+                          <span className="num" style={{ fontSize: 24, lineHeight: 1, color: styleColor('drop') || undefined }}>DROP</span>
+                        ) : (
+                          <React.Fragment>
+                            <span className="num" style={{ fontSize: 24, lineHeight: 1, color: 'var(--tx)' }}>{fk(Number(sx.kg))} × {sx.reps}</span>
+                            <span style={{ fontSize: 13, color: 'var(--mt)', paddingBottom: 2 }}>{t('kg × tekrar')}</span>
+                          </React.Fragment>
+                        )}
+                        {/* V49 · set tarzı */}
+                        {sx.style ? <span className="chp" style={{ color: styleColor(sx.style) || undefined, marginLeft: 'auto' }}>{styleName(sx.style)}</span> : null}
                       </div>
+                      {sx.style ? <div style={{ fontSize: 13, color: 'var(--mt)' }}>{t(STYLE_META[sx.style as SetStyle].d)} · {t(STYLE_META[sx.style as SetStyle].fx)}</div> : null}
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                         <div className="cell"><span className="k">{t('HIZ')}</span><span className="v" style={{ color: PX_SPEED_COLORS[sLvl] }}>{sSp.k}</span></div>
                         <div className="cell"><span className="k">{t('TONAJ')}</span><span className="v" style={{ color: 'var(--gold)' }}>{sTon}</span></div>

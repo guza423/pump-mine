@@ -84,7 +84,8 @@ export function LiveStrip({ session, onOpen }: { session: any; onOpen: () => voi
     return () => clearInterval(iv);
   }, []);
   const sec = Math.max(0, Math.floor((now - (session.startedAt || now)) / 1000));
-  const sets = (session.items || []).reduce((a: number, it: any) => a + (it.sets ? it.sets.length : 0), 0);
+  // V49 · ısınma setleri set sayılmaz
+  const sets = (session.items || []).reduce((a: number, it: any) => a + (it.sets ? it.sets.filter((x: any) => !x.warm).length : 0), 0);
   const time = hms(sec);
   return (
     <button type="button" id="live-strip" className="px-md-strip" onClick={onOpen} aria-label={t('İdmana dön') + ' · ' + time + ' · ' + t('{n} set', { n: sets })}>

@@ -236,6 +236,14 @@ async function flow(viewport, scale = 1, tablet = false, safeArea = false) {
     await page.locator('#log-set').waitFor();
     screen = 'seans-kuvvet';
     await check(page, label, screen, { session: true });
+    // V49 · set tarzı DROP: kilo ve tekrar yerine DROP paneli (klavyeyle seçilir, Delete temizler)
+    await page.locator('#set-style').focus();
+    for (let k = 0; k < 4; k++) await page.keyboard.press('ArrowUp');
+    await page.locator('.px-drop-panel').waitFor();
+    screen = 'seans-drop';
+    await check(page, label, screen, { session: true });
+    await page.keyboard.press('Delete');
+    await page.locator('.px-drop-panel').waitFor({ state: 'detached' });
     // V33 · ısınma seti, hedef tekrar aralığı penceresi
     await page.locator('#speed-warm').click();
     screen = 'seans-isinma-seti';

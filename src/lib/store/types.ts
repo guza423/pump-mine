@@ -64,6 +64,9 @@ export interface RecordedSet {
   /** V42 · izometrik tutuş: kilo (`kg`) × süre (`hold`, sn), `reps` 1; efor (lvl → rir) ne kadar yandığı. Zor sete sayılır,
    *  tonaja ve 1RM'ye girmez. */
   iso?: boolean;
+  /** V49 · set tarzı (set bitmeden çekmeceden; yoksa çarpan 1): focus ODAK ×1,1 kazanım · pump ×0,9, 1RM'e girmez ·
+   *  load YÜK 1 · drop: kilo ve tekrar 0 ve anlamsız, tükeniş ötesi, 2 set payı, yorgunluk 2 × tükeniş ötesi. */
+  style?: 'focus' | 'pump' | 'load' | 'drop';
 }
 
 export interface FxSettings {
@@ -132,6 +135,8 @@ export interface Session {
   rest?: SessionRest;
   /** V32 · 15 dk giriş olmadığı için kendiliğinden bitti: `at` bitirildiği an, `last` son giriş (= endedAt). */
   autoEnd?: { at: number; last: number };
+  /** V49 · çöp kutusuna atıldığı an: 30 gün durur, Ayarlar › Çöp kutusu'ndan geri getirilir; hiçbir hesaba girmez. */
+  trashedAt?: number;
   items: SessionItem[];
 }
 

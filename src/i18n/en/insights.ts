@@ -138,4 +138,22 @@ export const insights: Record<string, Entry> = {
   "Altında:": "Underneath:",
   "Kasa dokun, birden çok seçebilirsin. Altında o kaslara vuran hareketler çıkar.": "Tap a muscle; you can pick several. Exercises that hit them show up below.",
   "Listeden seç": "Pick from list",
+  // V49 · elle 1RM
+  "1RM’i elle yaz": "Enter 1RM manually",
+  "1RM’i elle yaz (kg)": "Enter 1RM manually (kg)",
+  "Başka yerde ölçtüysen yaz. Basılı tutarak kaydedilir. OUTMOVE daha yüksek hesaplarsa o görünür.": "Measured it elsewhere? Enter it. Press and hold to save. If OUTMOVE calculates a higher one, that is shown.",
+  "Elle yazılanı sil": "Delete manual value",
+  "elle yazıldı": "entered manually",
+  "elle · {d}": "manual · {d}",
+  "Elle yazmak için dokun.": "Tap to enter manually.",
+  "Elle yazdığın {x} kg, hesaplanandan düşük olduğu için gösterilmiyor.": "Your manual {x} kg is lower than the calculated value, so it is not shown.",
+  // V49 · yarım setlerin kaynağı
+  "Nereden geldiğini göster": "Show where it comes from",
+  "{m}: setler nereden geldi": "{m}: where the sets come from",
+  "ana kas": "main muscle",
+  "yardımcı · ½": "secondary · ½",
+  "dengeleyici · ¼": "stabilizer · ¼",
+  "{n} pay": "{n} credit",
+  "Ana kas 1, yardımcı ½, dengeleyici ¼ set sayılır. Pay: yarım ROM yarım set; set tarzı ODAK ×1,1 · PUMP ×0,9 · DROP 2.": "Main muscle counts 1 set, secondary ½, stabilizer ¼. Credit: half ROM is half a set; set style FOCUS ×1.1 · PUMP ×0.9 · DROP 2.",
+  "Taralı şerit tek antrenmanda kas başına 3–15 zor set. Yardımcı kaslar yarım, dengeleyiciler çeyrek set sayılır. Kasa basınca setlerin nereden geldiği açılır.": "The shaded band is 3–15 hard sets per muscle in one workout. Secondary muscles count half, stabilizers a quarter. Tap a muscle to see where its sets come from.",
 };

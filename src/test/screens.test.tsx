@@ -998,6 +998,72 @@ describe('ana ekran akışları', () => {
     expect((await db.sessions.get(s.id)).status).toBe('active');
   });
   // V33 · ısınma seti, set özelliği, hedef aralık, sürükleme hızı
+  it('V49 · set tarzı çekmecesi: DROP seçilince kilo ve tekrar kalkar, set drop kaydedilir', async () => {
+    const { container } = render(<App />);
+    const click = (selector) => fireEvent.click(container.querySelector(selector));
+    await waitFor(() => expect(container.querySelector('.skeleton')).toBeNull());
+    click('#tab-antrenman');
+    click('#free-session');
+    await waitFor(() => expect(container.querySelector('#ses-add-first')).toBeTruthy());
+    click('#ses-add-first');
+    fireEvent.change(container.querySelector('#ex-search'), { target: { value: 'düz bench' } });
+    fireEvent.click(container.querySelector('.pk'));
+    click('#pick-add');
+    await waitFor(() => expect(container.querySelector('.card-main')).toBeTruthy());
+    fireEvent.click(container.querySelector('.card-main'));
+    const sty = container.querySelector('#set-style');
+    // dokunmak seçmez
+    fireEvent.pointerDown(sty, { button: 0, pointerId: 1 });
+    fireEvent.pointerUp(sty, { button: 0, pointerId: 1 });
+    expect(sty.getAttribute('aria-label')).toContain('seçilmedi');
+    // klavye: yukarı ok sırayla ODAK → PUMP → YÜK → DROP
+    fireEvent.keyDown(sty, { key: 'ArrowUp' });
+    expect(container.querySelector('#set-style').textContent).toContain('ODAK');
+    fireEvent.keyDown(sty, { key: 'ArrowUp' });
+    fireEvent.keyDown(sty, { key: 'ArrowUp' });
+    fireEvent.keyDown(sty, { key: 'ArrowUp' });
+    expect(container.querySelector('.px-drop-panel')).toBeTruthy();
+    expect(container.querySelector('[id^="kg-"]')).toBeNull();
+    expect(container.querySelector('#speed-4')).toBeNull();
+    click('#log-set');
+    await waitFor(async () => {
+      const s = (await db.sessions.toArray())[0];
+      expect(s.items[0].sets[0]).toMatchObject({ style: 'drop', kg: 0, reps: 0, rir: 0 });
+    });
+    // sonraki set boş başlar
+    expect(container.querySelector('#set-style').getAttribute('aria-label')).toContain('seçilmedi');
+    expect(container.querySelector('[id^="kg-"]')).toBeTruthy();
+    expectHealthy();
+  });
+
+  it('V49 · silinen idman 30 gün çöp kutusunda, ayarlardan geri gelir; ısınma seti sayılmaz', async () => {
+    const now = Date.now();
+    const st = (o = {}) => ({ kg: 60, reps: 8, rir: 2, lvl: 2, vl: 0.2, rpe: null, rom: 100, at: now - 3000e3, ...o });
+    await db.sessions.put({ id: 'sx', programId: null, programName: '', dayId: null, dayName: '', startedAt: now - 3600e3, endedAt: now - 2400e3, status: 'done', items: [
+      { id: 'e1', exId: 'duz-bench', name: 'Düz bench press', muscle: 'Göğüs', note: '', target: { sets: 3, repMin: 8, repMax: 12, kg: null, rpeMin: null, rpeMax: null, rest: 120 }, sets: [st({ warm: true, rir: 9 }), st({ warm: true, rir: 9 }), st(), st()] },
+    ] });
+    const { container } = render(<App />);
+    const click = (selector) => fireEvent.click(container.querySelector(selector));
+    await waitFor(() => expect(container.querySelector('.skeleton')).toBeNull());
+    click('#tab-antrenman');
+    await waitFor(() => expect(container.querySelector('.hrow')).toBeTruthy());
+    // iki ısınma + iki iş seti: 2 set yazar
+    expect(container.querySelector('.hrow').textContent).toContain('2 set');
+    click('.hrow');
+    await waitFor(() => expect(container.querySelector('#sum-del')).toBeTruthy());
+    click('#sum-del');
+    await waitFor(async () => expect((await db.sessions.get('sx')).trashedAt).toBeGreaterThan(0));
+    await waitFor(() => expect(container.querySelector('.hrow')).toBeNull());
+    click('#tab-bugun');
+    fireEvent.click(screen.getAllByRole('button', { name: /Hesap|Misafir|Account/ })[0]);
+    await waitFor(() => expect(container.querySelector('#open-trash')).toBeTruthy());
+    click('#open-trash');
+    await waitFor(() => expect(container.querySelector('#trash-back-sx')).toBeTruthy());
+    click('#trash-back-sx');
+    await waitFor(async () => expect((await db.sessions.get('sx')).trashedAt).toBeUndefined());
+    expectHealthy();
+  });
+
   it('ısınma seti yalnız ISN görünür ve hesaplara girmez; set özelliği dinlenmede kaydedilen sete yazılır; hedef aralık hatırlanır', async () => {
     const { container } = render(<App />);
     const click = (selector) => fireEvent.click(container.querySelector(selector));
@@ -1017,11 +1083,12 @@ describe('ana ekran akışları', () => {
     fireEvent.keyDown(kgBar, { key: 'ArrowLeft' });
     expect(kgBar.getAttribute('aria-valuenow')).toBe('20');
 
-    // V34 · RIR kutusu yok; setin 1RM'si her zaman yazılır (güvenilir aralık dışında ≈)
+    // V34 · RIR kutusu yok. V49 · 1RM kutusu yerine set tarzı (boş başlar); 1RM Insights › Hareket gelişimi'nde
     const ro = container.querySelector('.px-ro-grid');
     expect(ro.textContent).not.toContain('RIR');
-    expect(ro.textContent).toContain('1RM');
-    expect(ro.textContent).not.toContain('—');
+    expect(ro.textContent).not.toContain('1RM');
+    expect(ro.textContent).toContain('TARZ');
+    expect(container.querySelector('#set-style').getAttribute('aria-label')).toContain('seçilmedi');
 
     click('#speed-warm');
     expect(container.querySelector('#log-set').textContent).toBe('ISINMA SETİ BİTTİ');

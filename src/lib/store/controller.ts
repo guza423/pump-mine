@@ -23,6 +23,11 @@ export interface AccountRuntime {
 const ACCT_KEY = 'outmove.acct';
 const lastUid = () => { try { return localStorage.getItem(ACCT_KEY); } catch { return null; } };
 const rememberUid = (uid: string | null) => { try { if (uid) localStorage.setItem(ACCT_KEY, uid); else localStorage.removeItem(ACCT_KEY); } catch { /* yok */ } };
+/* V49 · çöp kutusu: silinen idman (session) hemen gitmez, `trashedAt` ile 30 gün durur; Ayarlar › Çöp kutusu'ndan geri
+   getirilir. Uygulama durumunda `sessions` çöptekileri içermez (hiçbir hesaba girmez), `trash` onları tutar. 30 günü dolan
+   kalıcı silinir. Planlar çöpe gitmez (kullanıcı: "silinen planlar bitsin gitsin"). */
+export const TRASH_DAYS = 30;
+const TRASH_MS = TRASH_DAYS * 864e5;
 const guest = () => ({ mode: 'guest' as 'guest' | 'user', uid: null as string | null, email: null as string | null, provider: '', pending: 0, lastSync: null as number | null, online: navigator.onLine, needsConsent: false, migrating: false, waiting: false, busy: false });
 export class LogController {
   private listeners = new Set<() => void>();
@@ -37,7 +42,8 @@ export class LogController {
   private attached = false;
   private stopped = false;
   private fallback?: ReturnType<typeof setTimeout>;
-  state = { status: 'loading', ...emptyData(), custom: [] as ReturnType<typeof emptyData>['exercises'], loaded: {} as Record<Kind, boolean>, error: null as string | null, account: guest() };
+  private purged = new Set<string>();
+  state = { status: 'loading', ...emptyData(), trash: [] as ReturnType<typeof emptyData>['sessions'], custom: [] as ReturnType<typeof emptyData>['exercises'], loaded: {} as Record<Kind, boolean>, error: null as string | null, account: guest() };
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   getSnapshot = () => this.state;
   private patch(value: Partial<typeof this.state>) { this.state = { ...this.state, ...value }; this.listeners.forEach(fn => fn()); }
@@ -47,10 +53,20 @@ export class LogController {
   private attach(backend: Backend) {
     this.unsubscribe?.(); this.backend = backend; this.attached = true;
     if (this.fallback) { clearTimeout(this.fallback); this.fallback = undefined; }
-    this.patch({ status: 'loading', ...emptyData(), custom: [], loaded: {} as Record<Kind, boolean> });
+    this.patch({ status: 'loading', ...emptyData(), trash: [], custom: [], loaded: {} as Record<Kind, boolean> });
     this.unsubscribe = backend.listen(update => {
       const data = update.data;
-      this.patch({ ...data, programs: [...data.programs].sort((a, b) => b.updatedAt - a.updatedAt), sessions: [...data.sessions].sort((a, b) => b.startedAt - a.startedAt), custom: [...data.exercises].sort((a, b) => a.name.localeCompare(b.name, 'tr')), status: update.ready ? 'db' : 'loading', loaded: Object.fromEntries(kinds.map(k => [k, update.ready])) as Record<Kind, boolean>, account: { ...this.state.account, pending: update.pending, online: update.online, lastSync: update.lastSync } });
+      const now = Date.now();
+      const live = data.sessions.filter(s => !s.trashedAt);
+      const trash = data.sessions.filter(s => s.trashedAt && now - s.trashedAt < TRASH_MS).sort((a, b) => (b.trashedAt || 0) - (a.trashedAt || 0));
+      if (update.ready) {
+        // 30 günü dolan çöp kalıcı silinir (her kimlik bir kez)
+        data.sessions.filter(s => s.trashedAt && now - s.trashedAt >= TRASH_MS && !this.purged.has(s.id)).forEach(s => {
+          this.purged.add(s.id);
+          void Promise.resolve(backend.del('sessions', s.id)).catch(() => undefined);
+        });
+      }
+      this.patch({ ...data, programs: [...data.programs].sort((a, b) => b.updatedAt - a.updatedAt), sessions: live.sort((a, b) => b.startedAt - a.startedAt), trash, custom: [...data.exercises].sort((a, b) => a.name.localeCompare(b.name, 'tr')), status: update.ready ? 'db' : 'loading', loaded: Object.fromEntries(kinds.map(k => [k, update.ready])) as Record<Kind, boolean>, account: { ...this.state.account, pending: update.pending, online: update.online, lastSync: update.lastSync } });
     }, this.failure);
   }
   /** V46: Firebase paketi yüklenmeden çağrılır. Misafir cihazda yerel veri hemen gelir; hesaplı cihazda yerel (boş) veri

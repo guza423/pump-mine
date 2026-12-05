@@ -144,6 +144,24 @@ class PixelFxEngine {
     this.buzz(fx, [8, 30, 8]);
   }
 
+  /** V49 · set tarzı çekmecesi açıldı / raf seçildi (drop daha derin) */
+  drawerOpen(fx: FxSettings) {
+    this.unlock(fx);
+    [262, 330, 392, 523].forEach((f, i) => this.blip(fx, f, 0.035, 'square', 0.03, i * 0.035));
+    this.buzz(fx, 14);
+  }
+
+  styleSet(fx: FxSettings, deep: boolean) {
+    if (deep) {
+      [392, 294, 220, 165].forEach((f, i) => this.blip(fx, f, 0.05, 'square', 0.04, i * 0.05));
+      this.buzz(fx, [16, 30, 22]);
+    } else {
+      this.blip(fx, 523, 0.05, 'square', 0.035);
+      this.blip(fx, 784, 0.06, 'square', 0.035, 0.05);
+      this.buzz(fx, 12);
+    }
+  }
+
   /** V48 · Zar zor basılı tutulurken yükselen tık (adım 0–3); dolunca beyond kendi sesini çalar */
   holdTick(fx: FxSettings, k: number) {
     this.blip(fx, 196 * Math.pow(1.26, k), 0.035, 'square', 0.03);

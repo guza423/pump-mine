@@ -6,6 +6,7 @@ Hangi AI olursa olsun: önce `git pull --rebase origin main`, sonra `AGENTS.md`'
 Şu an bekleyen kod görevi yok. Play Store hazırlığı (V27) bitti; kalan adımlar kullanıcıda (`docs/PROJE.md` › Açık işler › Play Store). Dil geçişi (V21–V25) ve çok dil hazırlığı (V26) bitti; yeni dil eklemek için `AGENTS.md` › Dil › "Yeni dil ekleme".
 
 ## Tamamlanan
+- [V49 · Set tarzı çekmecesi (ODAK · PUMP · YÜK · DROP), elle 1RM, idman çöp kutusu, yarım setlerin kaynağı, ısınma set sayılmaz](docs/gorevler/V49-set-tarzi-elle-1rm-cop-kutusu.md): 2026-12-06 · `COMMIT` · Claude doğrudan
 - [V48 · Siyah ekran yerine hata kartı, plan hareketlerini sürükleyerek sıralama, haftalık yükte set sayısı, grind basılı tutma animasyonu](docs/gorevler/V48-hata-karti-plan-siralama-haftalik-set-grind.md): 2026-12-04 · `95c4477` · Claude doğrudan
 - [V47 · Sekme sesi, yüksek kontrastlı semboller, ters plank, + ile hareket, pliometrik izometrik ekranında](docs/gorevler/V47-ses-kontrast-ters-plank-pliometrik.md): 2026-12-04 · `8e50e07` · Claude doğrudan
 - [V46 · Aralık geri bildirimleri: açılış, takvim, sürükle-bırak, hareket özellikleri, tükeniş ötesi, ROM](docs/gorevler/V46-aralik-geri-bildirimleri.md): 2026-12-02 · `1000008` · Claude doğrudan

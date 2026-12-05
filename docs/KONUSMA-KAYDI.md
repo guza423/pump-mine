@@ -1095,3 +1095,42 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 **Kullanıcı:** (ekran görüntüsü: Üretim › "Etkin değil · Taslak sürüm: 24 (1.0.1) · 178 ülke/bölge · 1 yükleme"; "Yeni sürüm oluştur" pasif)
 **Cevap:** Taslak sürüm 24 var ama kaydedilip incelemeye gönderilmemiş. Sürümler sekmesi › taslak 24 › Düzenle › İleri › Kaydet › Yayın özeti › İncelemeye gönder.
 **Kayıt:** bu commit (`[skip ci]`).
+
+### 2026-12-06 · Claude (claude.ai, PERFORMANCE projesi · Claude Code) · V49
+**Kullanıcı:** (ekran görüntüsü: kuvvet set ekranı, RPE · 1RM · ROM satırı) "Şimdi ilk resimde diyormki antrenman anında setleri kaydederken yeni attribute ekleyelim mesela şu 1 rm yazan yere. Bir buton olsun bu buton ile attribute seçelm. Meslea şöyle. O butona basılmıyacak. O bir çeşit Dropdown. Ama ona basılı tutunca açılan bir çekmece gibi. Yukarıya doğru 4 raflı çekmece. Basılı tutup hangi seçenekte yada rafta elimizi çekersek o seçilmiş olucak. Default olarak bişi seçili gelmiyecek. Seçenekler şı olsun; 1. Set odaklanarak yapıldı mind muscle sağlandı kas hissedildi her tekrar düzgünce sayıldı anlatan bir seçenek 2. Biraz cheatingler ve pump odaklı yapıldı 3. Ağırlığı itemye odaklandık sadece 4. Süperset oldu ağırlığı seçip başlayıp sona değiştim giderek  bir sürü ağırlık azalttım ve iyice tükendimi anlatan bir attribute. Tüm bunları o küçük raflara sığdırmak imkansız gibi ama bir şekilde temsil etsin. Bunları çok kısa anlatsn kelimeler seç. Bu 4 seçeneği. Üstüne gelinmişken ve dururken onu anlatsn bir text çıksın ayrıca.   Mesela süperset olan attribute seçilirse o setin ağırlığının bir önemi kalmasın sadece beyond failed olsun ve yorgunluk yönetimi ona göre hesaplansın. Tabikide set sayılacak. Ama diğer hiçbiyin önemi yok süpersette ya. Ağırlık tekrar falan boşa çıkıo biraz. Bunu süperset olarak işaretleyeim sistemde onun yorgunluk ve kazanç dengesini ona göre hesaplayalım geröek bilimsel verilerle. Diğer 3 seçnek içinse 4 için anlattığım şekilde gidelim. Şimdi bana söyle bakalım neler anladın mimari konuşalım önce.  Bişi yapma. Kısa öz maddeler halinde yaz"
+**Cevap (özet):** Anlaşılan mimari maddeler halinde: 1RM kutusunun yerine basılı tutulan TARZ kutusu, yukarı 4 raf, bırakılan raf seçilir, varsayılan boş; adlar ODAK / PUMP / YÜK / DROP (4. seçenek aslında drop set, süperset değil); üstteyken açıklama paneli; sete `style` alanı; DROP'ta kilo/tekrar yok, tükeniş ötesi yorgunluk, kazanım drop set çalışmalarıyla (Ozaki 2018, Fink 2018, Sødal 2023); ODAK/PUMP/YÜK için küçük kazanım çarpanları ve 1RM'e girip girmemesi. Sorular: 1RM nerede görünecek, DROP'ta kilo gizlensin mi, seçim set bitmeden mi.
+
+**Kullanıcı:** "1rm zaten Insight sekmesinde var harketlerin gidişatına baktımız sekmede. Orda son 20 gün baz alınarak 1rm hesaplanıyor ordan baksın bakan.
+Drop seçince tabi ağırlık ve tekrar ypk olsun ve adıda Drop olsun
+İşte seti bitir diyoz ya tuşta ona basmadan seçmiş olacaz tıpkı ağırlık gibi
+Not olarak bide pump kelimesi türkçedede pump pompa değil onu sakın pompa yazma
+
+Bide exercises peogress içinde isterdek 1rm kendimiz belirleyebilelim çünkü dış kanyaktan hesaplamış olabiliriz onu not edelim ama not edildiyse (yani maks 1rm bizim yazığımız ise) yanına ibare olarak bunu biz editlediğimiz belli olsun. Best 1rm değişicek yani sadce istersek. O yüzden dedim. Mini bir kalem ibaresi ile okdr. Ama basılı tutucaz kayıt için yoksa saçma.
+
+Geçmişteki hiçbir idman günü yada hiçbir idman silinince hemen gitmiycek. 30gün trashte tutalım. Ayarlara girince istersek onu geri getirelim ama 30gün dursun yani. Dalgınlık olup silebiliriz çünkü. Nolur nolmaz.
+
+Bu weekly loaddaki buçuklu setler varya son ekledik. Yada idmanın özetindeki ordaki buçuklu setler. Onların nerden geldini yazalım. Weekly loada değilde idman özetinde yazılan o buçukları nerden geldini o set sayısına basınca yazsın işte hangi hareketlerden meseka ön omuza yarım setler geldi diye.
+
+Anladın mı şimdi"
+**Cevap (özet):** Güncellenmiş mimari: tarz set bitmeden seçilir, kilo gibi; DROP'ta kilo ve tekrar gizli; PUMP her yerde "PUMP"; Insights'ta elle 1RM (basılı tutarak kayıt, kalem); idman silinince 30 gün çöp (`trashedAt`), Ayarlar'dan geri; özette kasa basınca yarım setlerin kaynağı. Sorular: tarz bir sonraki sete taşınsın mı, elle 1RM hesaplanandan düşükse hangisi, planlar da çöpe gitsin mi.
+
+**Kullanıcı:** "Yok set tarzı her set default başlasın hiçbişeysiz
+
+Outmove hespladığı daha yüksekse outmove hesaplanan yazsın
+
+Silinen planlarda bitsin gitsin.
+
+Set tarzı sürgüsündeki seçeneklerin herbiri rengi olsun kendime özel o renl ile temsil edilsin o set renkli yerlerde. Deafultsa şuanki gibi boşbaş. Bişi olmasın. Eskisi gibi yani. Ordaki tuşunda basılı tutulup seçiliceği falan anlaşılsın animasyon falan ekle yani. Unutma odaklı yapınca mesela kas kazanım puanı yüksek oluyor faln falan.....
+
+Haaa bide warm up setler asla hiçbiryerde set olaraktan sayılmasın. Bazen harketin üstünde yazio 7 set did içine giriom 2 si warm up mesela olmaz öyle.
+
+Direkt yap sen artık herşeyi anlattım başla"
+
+**Yapılan:** **V49** (`docs/gorevler/V49-set-tarzi-elle-1rm-cop-kutusu.md`):
+- **Set tarzı:** set ekranında 1RM yerine TARZ; basılı tutunca 4 raflı çekmece (alttan ODAK, PUMP, YÜK, DROP), raf üstündeyken açıklama, bırakılan raf seçilir. Her set boş başlar. Kutuda yukarı dolan basamak animasyonu, ses ve titreşim. Renkler: ODAK turkuaz, PUMP limon, YÜK turuncu, DROP mor; set kutucukları tarzın renginde.
+- **Kazanım/yorgunluk:** ODAK ×1,1, PUMP ×0,9 (1RM dışı), YÜK ×1; DROP kilo/tekrar yok, 1 set, 2 kas payı, yorgunlukta 2 tükeniş ötesi set.
+- **Elle 1RM:** Insights › Hareket gelişimi › En iyi 1RM; basılı tutarak kayıt, kalem; hesaplanan yüksekse o görünür.
+- **Çöp kutusu:** idman 30 gün (Ayarlar › Çöp kutusu); planlar doğrudan silinir.
+- **Yarım setlerin kaynağı:** idman özetinde kasa basınca hareket hareket dağılım.
+- **Isınma setleri** hiçbir set sayısına girmez.
+- Commit: `COMMIT`. Kontroller: `npm test` (231), lint, `tsc -b`, build, `test:layout` (yeni `seans-drop`).

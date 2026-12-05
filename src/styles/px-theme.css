@@ -1280,3 +1280,35 @@
 .pxt .mbar-c.ok b { color: var(--ok); }
 .pxt .mbar-c.high b { color: var(--px-fire); }
 .pxt .mbar-c.none b { color: var(--px-mt); }
+
+/* V49 · Hareket gelişimi: elle 1RM */
+.pxt .metric-btn { display: grid; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
+.pxt .metric-btn:focus-visible { outline: 2px solid var(--px-gold); outline-offset: 2px; }
+.pxt .pen-tag { display: inline-flex; align-items: center; margin-left: 6px; color: var(--px-gold); vertical-align: middle; }
+.pxt .m1rm-ed { margin: 10px 0 4px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--px-pn2); box-shadow: inset 0 0 0 2px var(--px-gold); }
+.pxt .m1rm-row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.pxt .m1rm-row .st-in { flex: 1; min-width: 0; height: 40px; }
+
+/* V49 · çöp kutusu */
+.pxt .trash-ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pxt .trash-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--px-pn); box-shadow: inset 0 0 0 2px var(--px-ln); }
+.pxt .trash-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pxt .trash-t strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pxt .trash-t small { color: var(--px-mt); }
+.pxt .trash-act { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+
+/* V49 · idman özeti: kasa basınca setlerin kaynağı */
+.pxt .mbar.pickable { cursor: pointer; }
+.pxt .mbar.pickable .mbar-n { text-decoration: underline dotted; text-underline-offset: 3px; }
+.pxt .mbar.pickable:focus-visible { outline: 2px solid var(--px-gold); outline-offset: 2px; }
+.pxt .mbar.picked { background: var(--px-pn2); box-shadow: inset 3px 0 0 0 var(--px-gold); }
+.pxt .mus-src { margin: 8px 0 4px; padding: 10px 12px; background: var(--px-pn2); box-shadow: inset 0 0 0 2px var(--px-gold); }
+.pxt .mus-src-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.pxt .mus-src-h b { color: var(--px-gold); }
+.pxt .mus-src ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pxt .mus-src li { display: flex; flex-direction: column; gap: 1px; }
+.pxt .mus-src-ex { font-size: 13.5px; font-weight: 600; }
+.pxt .mus-src-f { font-size: 12.5px; color: var(--px-mt); }
+.pxt .mus-src-f b { color: var(--px-tx); }
+/* V49 · özet set kutularında set tarzının rengi */
+.pxt .se-set.sty { box-shadow: inset 0 0 0 2px var(--sc), inset 0 -4px 0 0 var(--sc); }
