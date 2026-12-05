@@ -1091,3 +1091,7 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 **Teşhis:** Yayınlanan yalnızca üretimin ülke listesiydi; üretimde sürüm (AAB) yok. Açık test de etkin değil.
 **Cevap:** Üretim › Yeni sürüm oluştur › Kitaplıktan ekle 24 › Kaydet › Yayın özeti › İncelemeye gönder; onaydan sonra Yayınla. İsteğe bağlı: yönetilen yayınlamayı kapat.
 **Kayıt:** bu commit (`[skip ci]`).
+
+**Kullanıcı:** (ekran görüntüsü: Üretim › "Etkin değil · Taslak sürüm: 24 (1.0.1) · 178 ülke/bölge · 1 yükleme"; "Yeni sürüm oluştur" pasif)
+**Cevap:** Taslak sürüm 24 var ama kaydedilip incelemeye gönderilmemiş. Sürümler sekmesi › taslak 24 › Düzenle › İleri › Kaydet › Yayın özeti › İncelemeye gönder.
+**Kayıt:** bu commit (`[skip ci]`).
