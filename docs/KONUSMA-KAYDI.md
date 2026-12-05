@@ -1070,3 +1070,7 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 **Kullanıcı:** (ekran görüntüsü: Play Console bildirimi, OUTMOVE, 4 Ara: "Uygulama güncellemesi yayınlandı. Kullanıcılar değişiklikleri hemen görür, ancak bu bazen daha uzun sürebilir.") "bildirim gelmiş şimdi bize"
 **Sonuç:** İlk inceleme geçti, açık test (versionCode 23, 1.0.1) yayında. Sırada: Üretim › Yeni sürüm › Kitaplıktan 23 › ülkeler › incelemeye gönder.
 **Kayıt:** bu commit (`[skip ci]`).
+
+**Kullanıcı:** (ekran görüntüsü: Test etme ve yayınlama: Yayın özeti "Yayınlanmamış değişiklik yok"; Açık test "Başla"; Kapalı test alpha 5 (1.0.1); Dahili test 1.0.1 (24) 11 saat önce; "Dikkat edilmesi gerekiyor: DEX kodu optimizasyonu, eşiğimizin altında")
+**Cevap:** Üretim bu sayfada kart olarak yok; doğrudan bağlantı verildi (`…/app/4972263028829274073/tracks/production`). Kitaplıktan en yeni paket (24). DEX uyarısı engel değil (R8/küçültme kapalı; sonra bakılabilir).
+**Kayıt:** bu commit (`[skip ci]`).
