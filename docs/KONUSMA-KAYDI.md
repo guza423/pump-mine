@@ -1065,3 +1065,8 @@ Bu söylediklerimi bu seçimin içerisinde hallet tıpkı diğer sessionlar  yap
 - **Grind:** köşede mor + işareti; basılı tutarken dolan mor dolgu, titreyen çerçeve, yükselen tık.
 - Commit: `95c4477`. Kontroller: `npm test` (222), lint, `tsc -b`, build, `test:layout`.
 
+
+### 2026-12-05 · Claude (claude.ai, PERFORMANCE projesi · Claude Code)
+**Kullanıcı:** (ekran görüntüsü: Play Console bildirimi, OUTMOVE, 4 Ara: "Uygulama güncellemesi yayınlandı. Kullanıcılar değişiklikleri hemen görür, ancak bu bazen daha uzun sürebilir.") "bildirim gelmiş şimdi bize"
+**Sonuç:** İlk inceleme geçti, açık test (versionCode 23, 1.0.1) yayında. Sırada: Üretim › Yeni sürüm › Kitaplıktan 23 › ülkeler › incelemeye gönder.
+**Kayıt:** bu commit (`[skip ci]`).
