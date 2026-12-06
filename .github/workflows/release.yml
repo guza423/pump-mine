@@ -97,13 +97,19 @@ jobs:
             echo "::notice::Play'e otomatik yükleme kapalı: GitHub Secrets'a PLAY_SERVICE_ACCOUNT_JSON ekle (docs/PLAY-MAGAZA.md › Otomatik dahili test). AAB yukarıdaki artifact'te."
           fi
 
-      - name: Release notes from commit
+      # V50: sürüm notu commit başlığı değil; uygulamayı kullanana yazılmış, dile göre ayrı metin
+      # (docs/play-store/whatsnew/whatsnew-<dil>, en fazla 500 karakter). Üretime terfi edince mağazada görünür.
+      - name: Release notes
         if: steps.play.outputs.ok == 'true'
         run: |
           mkdir -p whatsnew
-          msg="$(git log -1 --format=%s | cut -c1-480)"
-          printf '%s\n' "$msg" > whatsnew/whatsnew-en-US
-          printf '%s\n' "$msg" > whatsnew/whatsnew-tr-TR
+          for f in whatsnew-en-US whatsnew-tr-TR; do
+            src="docs/play-store/whatsnew/$f"
+            [ -s "$src" ] || { echo "::error::$src yok ya da boş"; exit 1; }
+            n=$(wc -m < "$src")
+            [ "$n" -le 500 ] || { echo "::error::$src $n karakter (Play sınırı 500)"; exit 1; }
+            cp "$src" "whatsnew/$f"
+          done
 
       - name: Upload to Play internal testing
         if: steps.play.outputs.ok == 'true'

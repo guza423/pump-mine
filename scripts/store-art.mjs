@@ -36,7 +36,7 @@ const SHOTS = {
     ['03-rest', 'REST TIMER', 'ON YOUR SIDE', 'Drag to adjust. It alerts you when rest is over.'],
     ['05-workout', 'PLAN IT', 'OR JUST LIFT', 'Build plans in minutes or start a quick workout.'],
     ['04-insights', 'YOUR WEEKS', 'AT A GLANCE', 'Calendar, repeating days and a monthly summary.'],
-    ['06-lab', '466', 'EXERCISES', 'Strength, Olympic, plyometric and skill. All searchable.'],
+    ['06-lab', '799', 'EXERCISES', 'Strength, Olympic, plyometric, skill and combat. All searchable.'],
     ['08-biomech', 'SEE THE', 'BIOMECHANICS', 'Joint torque through the full range of motion.'],
   ],
   tr: [
@@ -46,7 +46,7 @@ const SHOTS = {
     ['03-rest', 'DİNLENME', 'SAYACI YANINDA', 'Sürükleyerek ayarla. Dinlenme bitince haber verir.'],
     ['05-workout', 'PLANLA YA DA', 'HEMEN BAŞLA', 'Dakikalar içinde plan kur ya da plansız antrenmana gir.'],
     ['04-insights', 'HAFTALARIN', 'TEK BAKIŞTA', 'Takvim, tekrar eden günler ve aylık özet.'],
-    ['06-lab', '466', 'HAREKET', 'Kuvvet, olimpik, pliometrik ve beceri. Hepsi aranabilir.'],
+    ['06-lab', '799', 'HAREKET', 'Kuvvet, olimpik, pliometrik, beceri ve dövüş. Hepsi aranabilir.'],
     ['08-biomech', 'BİYOMEKANİĞİ', 'GÖR', 'Hareket boyunca eklem torku, adım adım.'],
   ],
 };

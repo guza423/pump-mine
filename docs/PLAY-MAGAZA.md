@@ -27,7 +27,8 @@ OUTMOVE is a workout log built for the gym floor. Open it, start a quick workout
 LOG A SET IN SECONDS
 • Drag bars to set weight and reps. No tiny buttons, no typing.
 • Tap how fast the last rep moved. OUTMOVE turns it into reps in reserve (RIR) for you.
-• Plates per side, your sets so far and estimated 1RM on the same screen.
+• Plates per side and your sets so far on the same screen.
+• Hold STYLE to mark how a set went: FOCUS, PUMP, LOAD or DROP. Drop sets need no weight or reps.
 • The rest timer starts on its own and alerts you when rest is over, even with the screen locked.
 
 KNOW WHEN TO PUSH
@@ -44,8 +45,8 @@ TRAIN WITH A PLAN OR WITHOUT ONE
 • Build plans day by day: sets, rep ranges, target effort and rest.
 • Or skip the plan: start a quick workout and add exercises as you go.
 
-466 EXERCISES, REAL BIOMECHANICS
-• Strength, Olympic lifts, plyometrics and skills, searchable in English or Turkish.
+799 EXERCISES, REAL BIOMECHANICS
+• Strength, Olympic lifts, isometrics, plyometrics, skills and combat rounds, searchable in English or Turkish.
 • Interactive biomechanics: see joint torque through the full range of motion.
 
 YOUR DATA, YOUR CALL
@@ -67,6 +68,8 @@ OUTMOVE is a training tool, not medical advice. If you have a health condition, 
 
 ## 2. Mağaza girişi · Türkçe (tr-TR)
 
+> **Eklenmezse** Google Play Türkçe kullanıcılara İngilizce sayfanın **makine çevirisini** gösterir ("Hızlıca kaydedin. Akıllıca antrenman yapın…", görseller İngilizce kalır). 6 Aralık'ta canlı sayfa böyleydi. Ekleme: Büyüme › Mağaza varlığı › Ana mağaza girişi › **Çevirileri yönet › Kendi çevirilerimi yönet / Dil ekle › Türkçe (tr-TR)** › aşağıdaki metinler + `tr/` görselleri › Kaydet › Yayın özeti › İncelemeye gönder.
+
 **Uygulama adı**:
 ```
 OUTMOVE: Antrenman Takibi
@@ -86,7 +89,8 @@ OUTMOVE, salonda kullanılmak için yapılmış bir antrenman günlüğü. Aç, 
 SETİ SANİYELER İÇİNDE KAYDET
 • Kilo ve tekrarı çubukları sürükleyerek ayarla. Küçük düğme yok, yazı yazmak yok.
 • Son tekrarın ne kadar yavaşladığına dokun. OUTMOVE bunu senin için yedek tekrara (RIR) çevirir.
-• Taraf başına plakalar, o ana kadarki setlerin ve tahmini 1RM aynı ekranda.
+• Taraf başına plakalar ve o ana kadarki setlerin aynı ekranda.
+• TARZ'a basılı tutup setin nasıl geçtiğini işaretle: ODAK, PUMP, YÜK ya da DROP. Drop sette kilo ve tekrar girilmez.
 • Dinlenme sayacı kendiliğinden başlar, ekran kilitliyken bile dinlenme bitince haber verir.
 
 NE ZAMAN YÜKLENECEĞİNİ BİL
@@ -103,8 +107,8 @@ PLANLA YA DA HEMEN BAŞLA
 • Günü gününe plan kur: set, tekrar aralığı, hedef zorluk ve dinlenme.
 • Ya da planı atla: plansız antrenmana gir, hareketleri yolda ekle.
 
-466 HAREKET, GERÇEK BİYOMEKANİK
-• Kuvvet, olimpik kaldırışlar, pliometrik ve beceri hareketleri; Türkçe ya da İngilizce aranabilir.
+799 HAREKET, GERÇEK BİYOMEKANİK
+• Kuvvet, olimpik kaldırışlar, izometrik, pliometrik, beceri ve dövüş raundları; Türkçe ya da İngilizce aranabilir.
 • Etkileşimli biyomekanik: hareket boyunca eklem torkunu gör.
 
 VERİN SENİN
@@ -188,7 +192,7 @@ OUTMOVE bir antrenman aracıdır, tıbbi tavsiye değildir. Bir sağlık sorunun
 
 ## 4b. Otomatik dahili test (V30)
 
-`main`'e her kod push'unda `release.yml` imzalı AAB üretir ve **dahili test** kanalına yükler; telefonda güncelleme Play Store'dan gelir (birkaç dakika). Yalnızca belge değişen push'lar ve `[skip ci]` atlanır. Sürüm notu commit başlığıdır.
+`main`'e her kod push'unda `release.yml` imzalı AAB üretir ve **dahili test** kanalına yükler; telefonda güncelleme Play Store'dan gelir (birkaç dakika). Yalnızca belge değişen push'lar ve `[skip ci]` atlanır. Sürüm notu (V50) `docs/play-store/whatsnew/whatsnew-en-US` ve `whatsnew-tr-TR`'den gelir: uygulamayı kullanana yazılmış, dile göre ayrı, en fazla 500 karakter (kural `AGENTS.md` › Her görevin sonunda › 10). Dahili testten üretime terfi edince bu not mağazada "Yenilikler"de görünür; Play Console'da üretim sürümünde not boş gelirse bu dosyalardan yapıştır.
 
 Bir kerelik kurulum (kullanıcı yapar; anahtar dosyası depoya **asla** girmez):
 1. Google Cloud Console, proje `outmove-cd140` › **API'ler ve Hizmetler › Kitaplık** › "Google Play Android Developer API" › **Etkinleştir**.

@@ -1134,3 +1134,12 @@ Direkt yap sen artık herşeyi anlattım başla"
 - **Yarım setlerin kaynağı:** idman özetinde kasa basınca hareket hareket dağılım.
 - **Isınma setleri** hiçbir set sayısına girmez.
 - Commit: `e959694`. Kontroller: `npm test` (231), lint, `tsc -b`, build, `test:layout` (yeni `seans-drop`).
+
+### 2026-12-06 · Claude (claude.ai, PERFORMANCE projesi · Claude Code) · V50
+**Kullanıcı:** (ekran görüntüsü: Google Play › OUTMOVE sayfası, tarayıcı Türkçe; görseller İngilizce "PLAN IT OR JUST LIFT … 466 EXERCISES …"; "Bu uygulama hakkında: Hızlıca kaydedin. Akıllıca antrenman yapın. OUTMOVE, spor salonu için tasarlanmış bir antrenman günlüğüdür… SANİYELER İÇİNDE BİR SET KAYDEDİN…"; Güncellenme tarihi 22 Kas 2026) "la bune türkçe yazio bu playstoreda şuan. onu düzeltek ya bide sanki bana yazarmışsın gibi öyle güncelemme notu yazion. playstoreda paylaşion. öyle olmaz"
+**Teşhis:** (1) Sayfadaki Türkçe bizim metnimiz değil, Google'ın İngilizce sayfayı makine çevirisi: tr-TR mağaza girişi Play Console'a hiç eklenmemiş, o yüzden görseller de İngilizce. (2) `release.yml` sürüm notunu commit başlığından alıyordu ("V48: siyah ekran yerine hata kartı…"), İngilizce nota da aynı Türkçe gidiyordu; üretime terfi edince mağazada "Yenilikler"de görünüyor.
+**Yapılan:** **V50**:
+- Sürüm notu artık `docs/play-store/whatsnew/whatsnew-en-US` ve `whatsnew-tr-TR`: uygulamayı kullanana yazılmış, ayrı dillerde (şimdiki: set tarzı, drop, elle 1RM, çöp kutusu, kas kaynağı, ısınma setleri). `release.yml` bunları alır, yoksa ya da 500 karakteri aşarsa durur; `whatsnew.test.ts` iç dili (sürüm kodu, dosya, "kullanıcı") yakalar; kural `AGENTS.md` › Her görevin sonunda › 10.
+- Mağaza metni (EN + TR) güncel: 799 hareket, set tarzı; set ekranında 1RM iddiası çıktı. 16 görsel güncel uygulamadan yeniden (`store-shots.mjs`: Hareket gelişimi artık pencere, grafik oradan).
+- Kullanıcıya kalan: Play Console'da Türkçe (tr-TR) girişi eklemek (metin `docs/PLAY-MAGAZA.md` › 2, görseller `docs/play-store/tr/`), İngilizce görselleri `en/` ile değiştirmek; yeni dahili test sürümünü üretime göndermek.
+- Commit: `COMMIT`.

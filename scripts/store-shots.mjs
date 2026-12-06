@@ -144,8 +144,15 @@ try {
   await page.locator('#tab-gozlem').click();
   await page.locator('#day-panel').waitFor();
   await shot('04-insights');
-  await page.locator('#obs-fatigue').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  // V50: Hareket gelişimi V32'den beri pencere; eğimli bench'in 1RM grafiği
+  await page.locator('#obs-progress').click();
+  await page.locator('.prog-row').filter({ hasText: lang === 'tr' ? 'Eğimli bench press' : 'Incline barbell bench press' }).first().click();
+  await page.locator('.prog-chart').waitFor();
+  await page.locator('.prog-chart').evaluate((el) => el.scrollIntoView({ block: 'end' }));
   await shot('07-progress');
+  await page.locator('.x-btn').last().click();
+  await page.locator('.x-btn').last().click();
+  await page.locator('.sheet-bg').first().waitFor({ state: 'detached' }).catch(() => {});
 
   await page.locator('#tab-antrenman').click();
   await shot('05-workout');
