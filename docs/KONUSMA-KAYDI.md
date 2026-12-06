@@ -1142,4 +1142,4 @@ Direkt yap sen artık herşeyi anlattım başla"
 - Sürüm notu artık `docs/play-store/whatsnew/whatsnew-en-US` ve `whatsnew-tr-TR`: uygulamayı kullanana yazılmış, ayrı dillerde (şimdiki: set tarzı, drop, elle 1RM, çöp kutusu, kas kaynağı, ısınma setleri). `release.yml` bunları alır, yoksa ya da 500 karakteri aşarsa durur; `whatsnew.test.ts` iç dili (sürüm kodu, dosya, "kullanıcı") yakalar; kural `AGENTS.md` › Her görevin sonunda › 10.
 - Mağaza metni (EN + TR) güncel: 799 hareket, set tarzı; set ekranında 1RM iddiası çıktı. 16 görsel güncel uygulamadan yeniden (`store-shots.mjs`: Hareket gelişimi artık pencere, grafik oradan).
 - Kullanıcıya kalan: Play Console'da Türkçe (tr-TR) girişi eklemek (metin `docs/PLAY-MAGAZA.md` › 2, görseller `docs/play-store/tr/`), İngilizce görselleri `en/` ile değiştirmek; yeni dahili test sürümünü üretime göndermek.
-- Commit: `COMMIT`.
+- Commit: `a663a4c`.
