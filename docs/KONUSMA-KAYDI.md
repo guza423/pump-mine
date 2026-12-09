@@ -1151,4 +1151,4 @@ Direkt yap sen artık herşeyi anlattım başla"
 **Kullanıcı:** (ekran görüntüsü: ADD EXERCISE penceresinde hata kartı "sheet:picker · Cannot read properties of undefined (reading 'k') · Fb › Vo") "Bu hatayı çok acil düzeltelim hızlıca. Bugün kullanacağım uygulamayı. Plan yapmaya basınca ya da plan oluştur deyince ya da işte bugüne plan ekle deyince falan bu hata çıkıyor."
 **Teşhis:** Hareket ekle penceresi (V42'den beri) yakında yapılan hareketleri en üste koyuyor. Özel hareketlerde (`customPick`) ekipman var ama zorluk profili (`prof`) yok; satır alt yazısı `exLine` `PROF[e.prof].k` okuyunca çöküyordu. Özel hareket ilk 40 satıra girince (yakında yapıldıysa) pencere her açılışta çöküyordu. Testte aynı hata birebir çıktı.
 **Yapılan:** **V51**: `exLine` profili yoksa atlıyor (kas · ekipman). Test: yakında yapılan özel kuvvet + özel izometrik hareketle plan › Hareket ekle açılır, hata kartı yok, özel hareket "özel" rozetiyle listede. Sürüm notuna düzeltme satırı. Aciliyet yüzünden push'tan sonra `test:layout` (yalnız metin değişti, CSS yok).
-- Commit: `COMMIT`.
+- Commit: `a9ecc21`.
