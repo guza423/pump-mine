@@ -1180,3 +1180,7 @@ bide şu var idman bitince ben unutup idmanı bitir yapmayıp kendisi eğer otom
 **Kullanıcı:** "Hala incelemiyor dio ya kaldı öyle"
 **Cevap:** Üretim incelemesi 4 gündür sürüyor; yeni hesapların ilk üretim sürümünde 7 güne kadar normal. İptal edip yeniden gönderme (sıra sıfırlanır). 7 günü geçerse gelen kutusu ve Politika durumu'na bak; 14 günü geçerse Play Console › Yardım › Bize ulaşın.
 **Kayıt:** bu commit (`[skip ci]`).
+
+**Kullanıcı:** "Bundan sonraki her Update böyle mi beklicek"
+**Cevap:** Hayır: ilk inceleme en uzunu; geçmişi olan uygulamanın güncellemeleri genelde saatler–1-2 gün, yeni izin/büyük değişiklik 7 güne kadar. Dahili test yüklemeleri incelemesiz, kullanıcının test akışı aynı. Öneri: değişiklikleri biriktirip üretime 1-2 haftada bir gönder.
+**Kayıt:** bu commit (`[skip ci]`).
