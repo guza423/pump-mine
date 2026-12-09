@@ -1036,6 +1036,29 @@ describe('ana ekran akışları', () => {
     expectHealthy();
   });
 
+  it('V51 · yakında yapılan özel hareket Hareket ekle penceresini çökertmez', async () => {
+    const now = Date.now();
+    await db.exercises.put({ id: 'x-ozel', name: 'Kablo bayrak', muscle: 'Göğüs', createdAt: now - 864e5, load: 'stack', type: 'kuvvet', measure: 'tekrar' });
+    await db.exercises.put({ id: 'x-iso', name: 'Duvar oturuşu yelekli', muscle: 'Quadriceps', createdAt: now - 864e5, load: 'free', type: 'izometrik', measure: 'sure' });
+    await db.sessions.put({ id: 'so', programId: null, programName: '', dayId: null, dayName: '', startedAt: now - 7200e3, endedAt: now - 3600e3, status: 'done', items: [
+      { id: 'o1', exId: 'x-ozel', name: 'Kablo bayrak', muscle: 'Göğüs', note: '', target: { sets: 3, repMin: 8, repMax: 12, kg: null, rpeMin: null, rpeMax: null, rest: 90 }, sets: [{ kg: 30, reps: 10, rir: 2, lvl: 2, vl: 0.2, rpe: null, rom: 100, at: now - 5000e3 }] },
+      { id: 'o2', exId: 'x-iso', name: 'Duvar oturuşu yelekli', muscle: 'Quadriceps', note: '', target: { sets: 3, repMin: 8, repMax: 12, kg: null, rpeMin: null, rpeMax: null, rest: 90 }, sets: [{ kg: 10, reps: 0, hold: 45, rir: 2, lvl: 2, vl: 0.2, rpe: null, rom: 100, at: now - 4900e3 }] },
+    ] });
+    const { container } = render(<App />);
+    const click = (selector) => fireEvent.click(container.querySelector(selector));
+    await waitFor(() => expect(container.querySelector('.skeleton')).toBeNull());
+    click('#tab-antrenman');
+    await waitFor(() => expect(container.querySelector('#new-plan')).toBeTruthy());
+    click('#new-plan');
+    click('#add-item');
+    await waitFor(() => expect(container.querySelector('.picker2')).toBeTruthy());
+    expect(container.querySelector('.err-msg')).toBeNull();
+    const rows = [...container.querySelectorAll('.ex-list2 .exr')].map((r) => r.textContent);
+    expect(rows[0]).toContain('Duvar oturuşu yelekli');
+    expect(rows.some((r) => r.includes('Kablo bayrak') && r.includes('özel'))).toBe(true);
+    expectHealthy();
+  });
+
   it('V49 · silinen idman 30 gün çöp kutusunda, ayarlardan geri gelir; ısınma seti sayılmaz', async () => {
     const now = Date.now();
     const st = (o = {}) => ({ kg: 60, reps: 8, rir: 2, lvl: 2, vl: 0.2, rpe: null, rom: 100, at: now - 3000e3, ...o });

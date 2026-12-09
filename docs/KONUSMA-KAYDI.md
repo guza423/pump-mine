@@ -1143,3 +1143,12 @@ Direkt yap sen artık herşeyi anlattım başla"
 - Mağaza metni (EN + TR) güncel: 799 hareket, set tarzı; set ekranında 1RM iddiası çıktı. 16 görsel güncel uygulamadan yeniden (`store-shots.mjs`: Hareket gelişimi artık pencere, grafik oradan).
 - Kullanıcıya kalan: Play Console'da Türkçe (tr-TR) girişi eklemek (metin `docs/PLAY-MAGAZA.md` › 2, görseller `docs/play-store/tr/`), İngilizce görselleri `en/` ile değiştirmek; yeni dahili test sürümünü üretime göndermek.
 - Commit: `a663a4c`.
+
+### 2026-12-09 · Claude (claude.ai, PERFORMANCE projesi · Claude Code) · V51
+**Kullanıcı:** "@"/mnt/user-data/uploads/b9454e74-_ClipboardTransferring.tmp" görebilion mu bunu"
+**Cevap:** Dosya boş geldi (0 bayt, panodan aktarım bitmeden gönderilmiş geçici dosya); yeniden yapıştırması istendi.
+
+**Kullanıcı:** (ekran görüntüsü: ADD EXERCISE penceresinde hata kartı "sheet:picker · Cannot read properties of undefined (reading 'k') · Fb › Vo") "Bu hatayı çok acil düzeltelim hızlıca. Bugün kullanacağım uygulamayı. Plan yapmaya basınca ya da plan oluştur deyince ya da işte bugüne plan ekle deyince falan bu hata çıkıyor."
+**Teşhis:** Hareket ekle penceresi (V42'den beri) yakında yapılan hareketleri en üste koyuyor. Özel hareketlerde (`customPick`) ekipman var ama zorluk profili (`prof`) yok; satır alt yazısı `exLine` `PROF[e.prof].k` okuyunca çöküyordu. Özel hareket ilk 40 satıra girince (yakında yapıldıysa) pencere her açılışta çöküyordu. Testte aynı hata birebir çıktı.
+**Yapılan:** **V51**: `exLine` profili yoksa atlıyor (kas · ekipman). Test: yakında yapılan özel kuvvet + özel izometrik hareketle plan › Hareket ekle açılır, hata kartı yok, özel hareket "özel" rozetiyle listede. Sürüm notuna düzeltme satırı. Aciliyet yüzünden push'tan sonra `test:layout` (yalnız metin değişti, CSS yok).
+- Commit: `COMMIT`.

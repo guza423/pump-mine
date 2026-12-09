@@ -6,6 +6,7 @@ Hangi AI olursa olsun: önce `git pull --rebase origin main`, sonra `AGENTS.md`'
 Şu an bekleyen kod görevi yok. Play Store hazırlığı (V27) bitti; kalan adımlar kullanıcıda (`docs/PROJE.md` › Açık işler › Play Store). Dil geçişi (V21–V25) ve çok dil hazırlığı (V26) bitti; yeni dil eklemek için `AGENTS.md` › Dil › "Yeni dil ekleme".
 
 ## Tamamlanan
+- V51 · ACİL: Hareket ekle penceresi (plan oluştur, plana hareket ekle, bugüne plan ekle) yakında yapılan özel harekette "Cannot read properties of undefined (reading 'k')" ile çöküyordu; `exLine` özel harekette `prof` aramıyor, test eklendi: 2026-12-09 · `COMMIT` · Claude doğrudan
 - V50 · Play sürüm notu uygulamayı kullanana, iki dilde (`docs/play-store/whatsnew/`, `release.yml`, `whatsnew.test.ts`); mağaza metni ve görselleri güncel (799 hareket, set tarzı, 1RM grafiği), Türkçe mağaza girişi adımları (`docs/PLAY-MAGAZA.md`): 2026-12-06 · `a663a4c` · Claude doğrudan
 - [V49 · Set tarzı çekmecesi (ODAK · PUMP · YÜK · DROP), elle 1RM, idman çöp kutusu, yarım setlerin kaynağı, ısınma set sayılmaz](docs/gorevler/V49-set-tarzi-elle-1rm-cop-kutusu.md): 2026-12-06 · `e959694` · Claude doğrudan
 - [V48 · Siyah ekran yerine hata kartı, plan hareketlerini sürükleyerek sıralama, haftalık yükte set sayısı, grind basılı tutma animasyonu](docs/gorevler/V48-hata-karti-plan-siralama-haftalik-set-grind.md): 2026-12-04 · `95c4477` · Claude doğrudan

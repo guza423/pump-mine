@@ -289,7 +289,9 @@ function exLine(e) {
   if (!e.eq) return muscleName(e.muscle);
   if (e.kind === 'beceri') return muscleName(e.muscle) + ' · ' + EQ[e.eq] + ' · ' + t('beceri') + (e.h ? ' · ' + t('süre') : '');
   if (e.kind === 'dovus') return muscleName(e.muscle) + ' · ' + EQ[e.eq] + ' · ' + t('raund × süre');
-  return muscleName(e.muscle) + ' · ' + EQ[e.eq] + ' · ' + (e.kind === 'plyo' ? t('yoğunluk {x}', { x: lower(PLYO_INT[e.int || 2].split(' ')[0]) }) : PROF[e.prof].k);
+  // V51: özel harekette (customPick) eq var, prof yok; PROF[undefined].k Hareket ekle penceresini çökertiyordu
+  const tail = e.kind === 'plyo' ? t('yoğunluk {x}', { x: lower(PLYO_INT[e.int || 2].split(' ')[0]) }) : PROF[e.prof]?.k;
+  return [muscleName(e.muscle), EQ[e.eq], tail].filter(Boolean).join(' · ');
 }
 // V35: yardımcı kasların set payı (½, ¼)
 const fracTxt = (f) => (f === 0.5 ? '½' : f === 0.25 ? '¼' : f === 0.75 ? '¾' : nf(f));
