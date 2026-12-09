@@ -1175,3 +1175,8 @@ bide şu var idman bitince ben unutup idmanı bitir yapmayıp kendisi eğer otom
 - Kendiliğinden biten idman: "⏱ Zaman aşımı · OUTMOVE bitirdi" (geçmiş, Gözlem gün paneli, özet). Bu özellik V32'den beri vardı; etiket netleşti ve gün paneline de eklendi.
 - Sürüm notu güncellendi; `release.yml` karakteri bayt değil karakter sayar.
 - Commit: `96e1373`.
+
+### 2026-12-09 · Claude (claude.ai, PERFORMANCE projesi · Claude Code)
+**Kullanıcı:** "Hala incelemiyor dio ya kaldı öyle"
+**Cevap:** Üretim incelemesi 4 gündür sürüyor; yeni hesapların ilk üretim sürümünde 7 güne kadar normal. İptal edip yeniden gönderme (sıra sıfırlanır). 7 günü geçerse gelen kutusu ve Politika durumu'na bak; 14 günü geçerse Play Console › Yardım › Bize ulaşın.
+**Kayıt:** bu commit (`[skip ci]`).
