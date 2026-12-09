@@ -1174,4 +1174,4 @@ bide şu var idman bitince ben unutup idmanı bitir yapmayıp kendisi eğer otom
 - Ağırlık türü seçilmemiş özel harekette set ekranında "Ağırlık türünü seç ›"; Hareket ekle ve plan düzenleyicide özel hareket ayarları.
 - Kendiliğinden biten idman: "⏱ Zaman aşımı · OUTMOVE bitirdi" (geçmiş, Gözlem gün paneli, özet). Bu özellik V32'den beri vardı; etiket netleşti ve gün paneline de eklendi.
 - Sürüm notu güncellendi; `release.yml` karakteri bayt değil karakter sayar.
-- Commit: `COMMIT`.
+- Commit: `96e1373`.
