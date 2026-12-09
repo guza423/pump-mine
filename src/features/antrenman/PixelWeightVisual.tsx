@@ -1,5 +1,5 @@
 import React from 'react';
-import { computeBarPlates, fk, PL_COLORS, PL_DIM, type VisKind } from './pixelHelpers';
+import { barKgOf, computeBarPlates, fk, PL_COLORS, PL_DIM, type VisKind } from './pixelHelpers';
 import { t } from '../../i18n';
 
 interface Props {
@@ -8,9 +8,11 @@ interface Props {
   kg: number;
   kgPop: string;
   itemName: string;
+  /** V52 · ağırlık türü seçilmemiş özel hareket: alt satır, hareket ayarlarını açan düğme olur */
+  onAskLoad?: () => void;
 }
 
-export const PixelWeightVisual: React.FC<Props> = ({ vis, eq, kg, kgPop, itemName }) => {
+export const PixelWeightVisual: React.FC<Props> = ({ vis, eq, kg, kgPop, itemName, onAskLoad }) => {
   const kgTxt = vis === 'bw' ? (kg > 0 ? '+' + fk(kg) : t('VA')) : fk(kg);
 
   if (vis === 'mk') {
@@ -52,14 +54,15 @@ export const PixelWeightVisual: React.FC<Props> = ({ vis, eq, kg, kgPop, itemNam
     );
   }
 
-  const plates = vis === 'bar' ? computeBarPlates(kg) : [];
+  const barKg = barKgOf(eq);
+  const plates = vis === 'bar' ? computeBarPlates(kg, barKg) : [];
   const nDisc = Math.min(6, 1 + Math.floor(kg / 8));
   const dH = Math.round(30 + Math.min(1, kg / 50) * 34);
   const dbCap = dH - 12;
 
   const sideTxt =
     vis === 'bar'
-      ? t('taraf başına: {x}', { x: plates.length ? plates.map((p) => fk(p)).join(' + ') : kg < 20 ? (eq === 'bb' ? t('bar ağırlığının altında') : t('plaka yok')) : t('boş bar') })
+      ? t('taraf başına: {x}', { x: plates.length ? plates.map((p) => fk(p)).join(' + ') : kg < barKg ? (eq === 'bb' ? t('bar ağırlığının altında') : t('plaka yok')) : t('boş bar') })
       : vis === 'db'
         ? itemName.startsWith('Tek ')
           ? t('tek el')
@@ -129,7 +132,9 @@ export const PixelWeightVisual: React.FC<Props> = ({ vis, eq, kg, kgPop, itemNam
         <span className={'num px-vis-num ' + kgPop}>{kgTxt}</span>
         {vis === 'bw' && kg <= 0 ? null : <span className="nm px-vis-unit">KG</span>}
       </div>
-      {sideTxt ? <div className="px-vis-sub">{sideTxt}</div> : <div className="px-vis-sub" />}
+      {onAskLoad ? (
+        <button type="button" id="set-load-type" className="px-vis-sub px-load-ask" onClick={onAskLoad}>{t('Ağırlık türünü seç ›')}</button>
+      ) : sideTxt ? <div className="px-vis-sub">{sideTxt}</div> : <div className="px-vis-sub" />}
     </div>
   );
 };

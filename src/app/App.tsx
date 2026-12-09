@@ -54,7 +54,7 @@ import '../styles/px-theme.css';
 import '../styles/modes.css';
 import { PxIcon } from './PxIcon';
 import { pixelFx, readFxSettings } from '../lib/native/fx';
-import { isHard, romF, setCredit, setTon, workSets } from '../lib/models/training';
+import { isHard, noLoad, romF, setCredit, setTon, styleTag, workSets } from '../lib/models/training';
 import { LiveStrip, ModeAmbient, ModeFrame, ModeTransition } from './ModeLayer';
 import { ErrorBoundary } from './ErrorBoundary';
 import { TrashBody, toTrash } from '../features/hesap/Trash';
@@ -666,7 +666,7 @@ function StartView({ st, startSession, newPlan, openSheet }) {
                               <strong>{sessionName(s)}</strong>
                               <small className="mono">{WD_SHORT[d.getDay()]} {hm(s.startedAt)}–{hm(s.endedAt || s.startedAt)} · {durTxt(ss.dur)}</small>
                               <small className="mono">{t('{n} set', { n: ss.n })} · {sessionSubTxt(ss)}{nn ? ' · ✎ ' + nn : ''}</small>
-                              {s.autoEnd ? <small className="hrow-auto">{t('Kendiliğinden bitirildi')}</small> : null}
+                              {s.autoEnd ? <small className="hrow-auto">⏱ {t('Zaman aşımı · OUTMOVE bitirdi')}</small> : null}
                             </span>
                             {f != null ? <span className="hrow-f mono" style={{ color: zoneOf(f).c, borderColor: zoneOf(f).c }}>{Math.round(f)}</span> : <span />}
                           </button>
@@ -851,11 +851,11 @@ function SetDetailBody({ set, idx, exId, name, onDelete, onClose }) {
     <div className="setd">
       <div className="setd-top">
         <span className="setd-n mono">{t('Set')} {idx + 1}</span>
-        <span className="setd-v mono" style={set.style ? { color: styleColor(set.style) } : undefined}>{set.style === 'drop' ? 'DROP' : nf(Number(set.kg)) + ' kg × ' + set.reps}{set.style && set.style !== 'drop' ? ' · ' + styleName(set.style) : ''}</span>
+        <span className="setd-v mono" style={set.style ? { color: styleColor(set.style) } : undefined}>{noLoad(set) ? styleTag(set) : nf(Number(set.kg)) + ' kg × ' + set.reps}{set.style && !noLoad(set) ? ' · ' + styleName(set.style) : ''}</span>
         <span className="setd-t mono">{hm(set.at)}</span>
       </div>
       {set.style ? <p className="sd-note" style={{ color: 'var(--mt)' }}>{t(STYLE_META[set.style].d)} · {t(STYLE_META[set.style].fx)}</p> : null}
-      {set.style === 'drop' ? null : <SetReplay set={set} bench={BENCH_IDS.includes(exId)} />}
+      {noLoad(set) ? null : <SetReplay set={set} bench={BENCH_IDS.includes(exId)} />}
       <div className="setd-grid">
         <div><small>RPE</small><b className="mono">{rpeLabel(set.rpe, set.rir)}</b></div>
         <div><small>{t('Kalan tekrar')}</small><b className="mono">{rirTxt(set.rir)}</b></div>
@@ -945,7 +945,7 @@ function SummaryBody({ session, st, put, del, openSheet, onDelete, onClose }) {
   return (
     <div className="summary2">
       <p className="sum-when mono"><Icon name="clock" size={13} /> {fullDate(session.startedAt)} · {hm(session.startedAt)}–{hm(session.endedAt || Date.now())}</p>
-      {session.autoEnd ? <p className="auto-end-note">{t('Kendiliğinden bitirildi: 15 dakika giriş olmadı. Bitiş saati son girişin saati.')}</p> : null}
+      {session.autoEnd ? <p className="auto-end-note">{t('Zaman aşımı: 15 dakika giriş olmadığı için antrenmanı OUTMOVE bitirdi. Bitiş saati son girişin saati.')}</p> : null}
       <div className="tiles">
         <Tile k={t('Süre')} v={durTxt(ss.dur)} unit="" />
         <Tile k={t('Set')} v={ss.n} unit="" sub={t('{n} zor set', { n: nf(Math.round(ss.hardN * 10) / 10) })} />
@@ -988,7 +988,7 @@ function SummaryBody({ session, st, put, del, openSheet, onDelete, onClose }) {
                         ? isoSetTxt(z)
                         : z.plyo
                           ? (z.timed ? plyoChip(z) : Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' + z.reps : t('{n} temas', { n: z.reps }))
-                          : z.style === 'drop' ? 'DROP' : nf(Number(z.kg)) + '×' + z.reps}
+                          : noLoad(z) ? styleTag(z) : nf(Number(z.kg)) + '×' + z.reps}
                     </span>
                     <i style={z.warm ? { background: '#4aa8ff', width: '100%', opacity: 0.6 } : z.skill ? { background: (SKILL_Q[z.q || 0] || SKILL_Q[0]).c, width: '100%' } : z.plyo ? { background: PLYO_Q[z.q || 0].c, width: '100%' } : { background: vlColor(z.vl), width: Math.max(10, z.vl * 100) + '%' }} />
                     <small className="mono">{hm(z.at)}</small>
@@ -1504,6 +1504,7 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
                 <span className="hrow-t">
                   <strong>{sessionName(s)}</strong>
                   <small className="mono">{durTxt(ss.dur)} · {t('{n} set', { n: ss.n })}</small>
+                  {s.autoEnd ? <small className="hrow-auto">⏱ {t('Zaman aşımı · OUTMOVE bitirdi')}</small> : null}
                 </span>
                 {f != null ? <span className="hrow-f mono" style={{ color: zoneOf(f).c, borderColor: zoneOf(f).c }}>{Math.round(f)}</span> : <span />}
               </button>
@@ -1623,7 +1624,7 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
             <button type="button" id="obs-done" className="tcard obs-week obs-load-b" onClick={() => openSheet('weekDone', {})}>
               <span className="obs-week-l">
                 <strong>{t('Yapılan')}</strong>
-                <small>{t('bu hafta {n} zor set', { n: weekDone.hard })}</small>
+                <small>{t('bu hafta {n} zor set', { n: nf(weekDone.hard) })}</small>
               </span>
               <PxIcon name="right" size={14} />
             </button>
@@ -1698,7 +1699,9 @@ function ItemSheetBody({ it: it0, idx, n, onChange, onMove, onRemove, onClose, o
   return (
     <div className="itemsheet">
       <FactChips ex={m} />
-      {m ? <button type="button" className="mod-link" onClick={() => openSheet('exercise', { exId: m.id })}><Icon name="info" size={13} /> {m.bio ? t('Biyomekanik ve geçmiş') : t('Hareket bilgisi ve geçmiş')}</button> : null}
+      {m ? <button type="button" className="mod-link" onClick={() => openSheet('exercise', { exId: m.id })}><Icon name="info" size={13} /> {m.bio ? t('Biyomekanik ve geçmiş') : t('Hareket bilgisi ve geçmiş')}</button> : (
+        <button type="button" id="item-ex-set" className="mod-link" onClick={() => openSheet('exercise', { exId: it.exId, name: it.name })}><Icon name="edit" size={13} /> {t('Hareket ayarları ve geçmiş')}</button>
+      )}
       <ItemEditor it={it} idx={idx} n={n} fx={fx} onChange={(nit) => { setIt(nit); onChange(nit); }} onMove={(d) => { onMove(d); onClose(); }} onRemove={() => { onRemove(); onClose(); }} />
       {/* V33 · değişiklikler anında kaydedilir; onay düğmesi pencereyi kapatır */}
       <button type="button" id="item-ok" className="btn primary full item-ok" onClick={onClose}>{t('Onayla')}</button>
@@ -1746,7 +1749,10 @@ function PickerBody({ custom, sessions, addCustom, onPick, onClose, low, openShe
                 {e.src === 'custom' ? <span className="badge own">{t('özel')}</span> : null}
               </span>
             </button>
-            {e.src === 'lib' ? <button type="button" className="nav-arrow info" aria-label={t('{x} bilgisi', { x: exName(e) })} onClick={() => openSheet('exercise', { exId: e.id })}><Icon name="info" size={16} /></button> : null}
+            {e.src === 'lib' ? <button type="button" className="nav-arrow info" aria-label={t('{x} bilgisi', { x: exName(e) })} onClick={() => openSheet('exercise', { exId: e.id })}><Icon name="info" size={16} /></button> : (
+              // V52 · özel hareketin ayarları (ağırlık türü, tür, ölçüm) buradan da düzenlenir
+              <button type="button" id={'cx-set-' + e.id} className="nav-arrow info" aria-label={t('{x} ayarları', { x: exName(e) })} onClick={() => openSheet('exercise', { exId: e.id, name: e.name })}><Icon name="edit" size={16} /></button>
+            )}
           </li>
         ))}
       </ul>
@@ -1814,7 +1820,7 @@ function WeekDoneBody({ st }) {
   return (
     <div className="plan2 week-done">
       <p className="wd-sum mono">
-        {t('{d} {m} – bugün', { d: d0.getDate(), m: MONTHS[d0.getMonth()] })} · {t('{n} antrenman', { n: w.n })} · <b>{t('{n} zor set', { n: w.hard })}</b>
+        {t('{d} {m} – bugün', { d: d0.getDate(), m: MONTHS[d0.getMonth()] })} · {t('{n} antrenman', { n: w.n })} · <b>{t('{n} zor set', { n: nf(w.hard) })}</b>
         {plan ? ' · ' + t('plan {n}', { n: nf(Math.round(planTotal)) }) : ''}
       </p>
       {w.contacts || w.attempts ? (
@@ -1928,7 +1934,7 @@ function ExerciseBody({ exId, name, st, put }) {
   const latKind = m && m.id === 'band-yana-acis' ? 'band' : m && m.id === 'kablo-yana-acis' ? 'cable' : 'db';
   const plyo = m && m.kind === 'plyo';
   const skill = m && m.kind === 'beceri';
-  const setTxt = (z) => (z.dur ? warmSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo && z.timed ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + t('{n} sn', { n: nf(Number(z.hold) || 0) }) : z.plyo ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps : (z.warm ? t('ısn') : z.style === 'drop' ? 'DROP' : nf(Number(z.kg)) + '×' + z.reps));
+  const setTxt = (z) => (z.dur ? warmSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo && z.timed ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + t('{n} sn', { n: nf(Number(z.hold) || 0) }) : z.plyo ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps : (z.warm ? t('ısn') : noLoad(z) ? styleTag(z) : nf(Number(z.kg)) + '×' + z.reps));
   return (
     <div className="exsheet">
       <FactChips ex={m} />

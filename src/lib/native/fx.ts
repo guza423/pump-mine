@@ -163,6 +163,24 @@ class PixelFxEngine {
   }
 
   /** V48 · Zar zor basılı tutulurken yükselen tık (adım 0–3); dolunca beyond kendi sesini çalar */
+  // V52 · süreli set sayacı: öteki seslerden çok kısık, farklı tını (kare dalga değil yumuşak sinüs), her 10 sn titreşim
+  timerStart(fx: FxSettings) {
+    this.unlock(fx);
+    this.blip(fx, 880, 0.08, 'sine', 0.012);
+    this.buzz(fx, 12);
+  }
+
+  timerTick(fx: FxSettings) {
+    this.blip(fx, 1319, 0.09, 'sine', 0.008);
+    this.buzz(fx, 40);
+  }
+
+  timerDone(fx: FxSettings) {
+    this.blip(fx, 1047, 0.12, 'sine', 0.014);
+    this.blip(fx, 1568, 0.16, 'sine', 0.014, 0.13);
+    this.buzz(fx, [60, 80, 60]);
+  }
+
   holdTick(fx: FxSettings, k: number) {
     this.blip(fx, 196 * Math.pow(1.26, k), 0.035, 'square', 0.03);
     this.buzz(fx, 4 + k * 3);

@@ -137,6 +137,8 @@ export const insights: Record<string, Entry> = {
   "Seçilen kaslar": "Selected muscles",
   "Altında:": "Underneath:",
   "Kasa dokun, birden çok seçebilirsin. Altında o kaslara vuran hareketler çıkar.": "Tap a muscle; you can pick several. Exercises that hit them show up below.",
+  "İki parmakla yakınlaştırıp gezdirebilirsin.": "Pinch to zoom, then drag to move around.",
+  "Yakınlaştırmayı sıfırla": "Reset zoom",
   "Listeden seç": "Pick from list",
   // V49 · elle 1RM
   "1RM’i elle yaz": "Enter 1RM manually",

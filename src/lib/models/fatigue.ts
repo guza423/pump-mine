@@ -2,7 +2,7 @@
 import { EX_LIB, PLYO_W, SKILL_W, FIGHT_RPE, isPlyo, isSkill, isWarmEx, isFight, fightSetTxt, skillSetTxt, isoSetTxt, plyoChip, sessionStats, bestE1, hasNum, nf } from "../../features/antrenman/core";
 import { weekProgram } from "../../features/plan/plans";
 import { addShares } from "../data/exlib";
-import { clamp, DROP_FAT, isDrop, isHard, setCredit, SPEED } from "./training";
+import { clamp, DROP_FAT, isDrop, isHard, noLoad, setCredit, SPEED, styleTag } from "./training";
 import { muscleName, pct, t } from "../../i18n";
 import { exName } from "../../i18n/names";
 const DAY_MS = 864e5;
@@ -131,7 +131,7 @@ export function weekDoneStats(sessions, now = Date.now()) {
       else if (isHard(x)) { addShares(muscles, it, setCredit(x)); hard += setCredit(x); }   // V46: ROM payı · V49: set tarzı
     }));
   });
-  return { muscles, n, hard, contacts, attempts, from };
+  return { muscles, n, hard: Math.round(hard * 10) / 10, contacts, attempts, from };   // V52: 25.199999… yazıyordu
 }
 export function logStats(sessions, endTs) {
   const from = endTs - 7 * DAY_MS;
@@ -376,7 +376,7 @@ export function prevPerf(sessions, item, beforeTs) {
     .find((x) => x.items.some((it) => (item.exId && it.exId === item.exId) || it.name === item.name));
   if (!s) return null;
   const it = s.items.find((i) => (item.exId && i.exId === item.exId) || i.name === item.name);
-  return it && it.sets.length ? it.sets.map((z) => z.fight ? fightSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo ? (z.timed ? plyoChip(z) : (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps) : z.style === 'drop' ? 'DROP' : nf(Number(z.kg)) + '×' + z.reps).join(', ') : null;
+  return it && it.sets.length ? it.sets.map((z) => z.fight ? fightSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo ? (z.timed ? plyoChip(z) : (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps) : noLoad(z) ? styleTag(z) : nf(Number(z.kg)) + '×' + z.reps).join(', ') : null;
 }
 
 // Antrenmana başlarken ve bitirirken yorgunluk (o günün uykusu dahil)

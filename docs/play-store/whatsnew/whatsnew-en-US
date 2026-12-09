@@ -1,7 +1,8 @@
-• Set style: hold STYLE on the set screen and slide to FOCUS, PUMP, LOAD or DROP. Each counts differently toward gain and fatigue.
-• Drop sets need no weight or reps.
+• Set style: hold STYLE and slide to FOCUS, PUMP, LOAD or DROP. PUMP and DROP need no weight or reps.
+• Timed sets: tap the clock to time your hold; stopping it saves the set.
+• Pinch to zoom the muscle map in Lab.
 • Enter your own 1RM in Insights › Exercise progress.
-• Deleted workouts stay in Account & settings › Trash for 30 days.
-• Tap a muscle in the workout summary to see where its sets came from.
+• Deleted workouts stay in Trash for 30 days.
+• The Smith machine bar now counts as 0 kg.
 • Warm-up sets no longer count as sets.
-• Fixed a crash when adding an exercise after using a custom one.
+• Fixed: exercise picker crash, Lab muscle list, weekly set total.

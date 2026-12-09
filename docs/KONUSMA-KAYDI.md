@@ -1152,3 +1152,26 @@ Direkt yap sen artık herşeyi anlattım başla"
 **Teşhis:** Hareket ekle penceresi (V42'den beri) yakında yapılan hareketleri en üste koyuyor. Özel hareketlerde (`customPick`) ekipman var ama zorluk profili (`prof`) yok; satır alt yazısı `exLine` `PROF[e.prof].k` okuyunca çöküyordu. Özel hareket ilk 40 satıra girince (yakında yapıldıysa) pencere her açılışta çöküyordu. Testte aynı hata birebir çıktı.
 **Yapılan:** **V51**: `exLine` profili yoksa atlıyor (kas · ekipman). Test: yakında yapılan özel kuvvet + özel izometrik hareketle plan › Hareket ekle açılır, hata kartı yok, özel hareket "özel" rozetiyle listede. Sürüm notuna düzeltme satırı. Aciliyet yüzünden push'tan sonra `test:layout` (yalnız metin değişti, CSS yok).
 - Commit: `a9ecc21`.
+
+### 2026-12-09 · Claude (claude.ai, PERFORMANCE projesi · Claude Code) · V52
+**Kullanıcı:** (üç ekran görüntüsü: Haftalık yük penceresinde "25.19999999999999 hard sets"; Lab › Kaslar anatomi figürü; Lab › Kaslar listesinde hareket adları harf harf alt alta) "tamam bak bi şimdi. hatalar bu . direkt resimden anlarsın zaten bariz hatalar. 3. resimde ordaki sayı saçma sapan uzamış . gitsin o . bide 2. resimde o kas anatomi şeması adam varya o zoom yapılabilsin iki parmakla ayrıca gezdirebilelim falan. . 1. resim malum. yazı bile yok .
+
+bide izometrik egzerzilerde yada süreye bağlı olan egzersizlerde pardon. bir de sayaş butonu koy saat şeklinde kişi seti kaç sn de yaptını bilebilsin. planlanan bir set ise sayaç geri doğru saysın quick bir set se sayaç ileri saysın . biri kronomtore biri sayaç . sayaç her 10 sn olunca titresin telefon. ve şuanki seslerden çok daha kısık bir bildirim sesi çıkarsın. başka bir ses tonu ile. sayacı durdurunca direkt seti de kaydemiş olucak tabiki ama basit ve sade bir şey olucak hızlı kullanım.
+
+smith machine olan hareketlerde hala smith machinanin boş ağırlığının 20 kg olması duruyor. smith machine boş ağırlı 0 kg dir. olay o zaten. bar ağırlığı yoktur.
+
+bide mesela kendim bir hareket ekledim zamanında sol col cable pull over diye. bu hareket ağırlık sitemi plaklar ve makara ile yapioz işte malum makinede ama hala eklenmemiş ve düzenleip ekleyeceğim yer yok o hareket için nasıl bir ağırlık oldunu.
+
+bide tıpkı drop set set stilinde olduğu gibi pump stilindede ağırlık ve tekrar önemli değil. aynı şekilde dropa benzio .
+
+bide şu var idman bitince ben unutup idmanı bitir yapmayıp kendisi eğer otomatik sonlandırırsa idmanı ozmn idmanı kendisinin sonlandırdığını ve zaman aşımına uğradını belirtsin idman kayıtlarında."
+**Yapılan:** **V52** (`docs/gorevler/V52-sayac-pump-smith-kas-yakinlastirma.md`):
+- Haftalık yük 25,2 yazar; Lab › Kaslar listesi tam genişlik (yerleşim kontrolüne dar metin kuralı).
+- Kas şeması: iki parmakla yakınlaştır, yakınken gezdir, ↺ / çift dokunuş sıfırlar.
+- Süreli setlerde saat düğmesi: planlıda geri, plansızda ileri; her 10 sn kısık sinüs tonu + titreşim; DURDUR seti kaydeder, ✕ iptal.
+- PUMP da kilo/tekrarsız (0,9 pay, tükenişe giden set yorgunluğu); eski kilolu PUMP setleri değişmedi.
+- Smith barı 0 kg.
+- Ağırlık türü seçilmemiş özel harekette set ekranında "Ağırlık türünü seç ›"; Hareket ekle ve plan düzenleyicide özel hareket ayarları.
+- Kendiliğinden biten idman: "⏱ Zaman aşımı · OUTMOVE bitirdi" (geçmiş, Gözlem gün paneli, özet). Bu özellik V32'den beri vardı; etiket netleşti ve gün paneline de eklendi.
+- Sürüm notu güncellendi; `release.yml` karakteri bayt değil karakter sayar.
+- Commit: `COMMIT`.

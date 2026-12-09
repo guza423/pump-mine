@@ -85,12 +85,19 @@ async function check(page, label, screen, { session = false, tablet = false, res
       const w = el.getBoundingClientRect().width;
       if (w < root.width * 0.7) errors.push(`${selector(el)}: pixel öğesi dar (${w.toFixed(1)} < ${(root.width * 0.7).toFixed(1)})`);
     }
+    // V52: metin sütunu ızgaranın dar sütununa düşüp harf harf alt alta dizilmesin (Lab › Kaslar listesi 10 px sütundaydı).
+    for (const el of document.querySelectorAll('strong, b, small, .labrow-t, .exr span')) {
+      if (!visible(el) || (el.textContent || '').trim().length < 6) continue;
+      const r = el.getBoundingClientRect();
+      const fs = parseFloat(getComputedStyle(el).fontSize) || 14;
+      if (r.width < fs * 2.5 && r.height > fs * 4) errors.push(`${selector(el)}: metin sütunu çok dar (${r.width.toFixed(1)} px, ${r.height.toFixed(0)} px yüksek)`);
+    }
     const tab = document.querySelector('.tabbar');
     const tr = tab?.getBoundingClientRect();
     if (!tr || tr.top < 0 || tr.bottom > innerHeight + 1 || tr.left < 0 || tr.right > innerWidth + 1) errors.push('.tabbar: tamamı ekranda değil');
     if (session) {
       // V13.1: dinlenme sürerken (büyük sayaç gizliyse) kaydet düğmesinin yerinde dinlenme çubuğu durur.
-      const button = document.querySelector('#log-set') || document.querySelector('.px .px-restbar');
+      const button = document.querySelector('#log-set') || document.querySelector('#tmr-stop') || document.querySelector('.px .px-restbar');
       const br = button?.getBoundingClientRect();
       if (!br || !visible(button) || br.top < 0 || br.bottom >= tr.top || br.left < 0 || br.right > innerWidth) {
         errors.push(`#log-set / .px-restbar: kaydırmadan görünmüyor (düğme ${br?.top.toFixed(1)}–${br?.bottom.toFixed(1)}, sekme ${tr?.top.toFixed(1)})`);
@@ -244,6 +251,13 @@ async function flow(viewport, scale = 1, tablet = false, safeArea = false) {
     await check(page, label, screen, { session: true });
     await page.keyboard.press('Delete');
     await page.locator('.px-drop-panel').waitFor({ state: 'detached' });
+    // V52 · PUMP da kilo ve tekrarsız: PUMP paneli
+    for (let k = 0; k < 2; k++) await page.keyboard.press('ArrowUp');
+    await page.locator('.px-drop-panel.pump').waitFor();
+    screen = 'seans-pump';
+    await check(page, label, screen, { session: true });
+    await page.keyboard.press('Delete');
+    await page.locator('.px-drop-panel').waitFor({ state: 'detached' });
     // V33 · ısınma seti, hedef tekrar aralığı penceresi
     await page.locator('#speed-warm').click();
     screen = 'seans-isinma-seti';
@@ -362,6 +376,13 @@ async function flow(viewport, scale = 1, tablet = false, safeArea = false) {
     await page.locator('#speed-3').click();
     screen = 'seans-izometrik';
     await check(page, label, screen, { session: true });
+    // V52 · süreli set sayacı: çalışırken ✕ + süre/DURDUR; iptal set yazmaz
+    await page.locator('#tmr-start').click();
+    await page.locator('#tmr-stop').waitFor();
+    screen = 'seans-sayac';
+    await check(page, label, screen, { session: true });
+    await page.locator('#tmr-cancel').click();
+    await page.locator('#log-set').waitFor();
     await page.locator('#log-set').click();
     await page.locator('#rest-big').waitFor();
     await page.getByRole('button', { name: 'GEÇ' }).click();

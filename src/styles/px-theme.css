@@ -1212,6 +1212,11 @@
 .pxt .ks-fig { display: flex; justify-content: center; padding: 6px 0 2px; animation: ksFlip 0.28s steps(4) both; transform-origin: 50% 50%; }
 .pxt .ks-svg { display: block; width: clamp(150px, calc((100dvh - 420px) * 0.457), 270px); height: auto; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 .pxt .ks-svg path { transition: fill 0.12s steps(2); }
+/* V52 · kas şeması yakınlaştırma: kutu figür kadar, taşan kısım kesilir; yakınken sayfa kaydırması figürde durur */
+.pxt .ks-zoom { position: relative; overflow: hidden; touch-action: pan-y; }
+.pxt .ks-zoom.on { touch-action: none; cursor: grab; outline: 2px solid var(--px-ln); outline-offset: 2px; }
+.pxt .ks-zoom-in { transform-origin: 0 0; will-change: transform; }
+.pxt .ks-zoom-reset { position: absolute; top: 4px; right: 4px; min-height: 0; height: 30px; padding: 0 8px; font-size: 12px; color: var(--px-gold); background: rgba(10, 8, 20, 0.82); border: 2px solid var(--px-gold); cursor: pointer; }
 @keyframes ksFlip { 0% { transform: scaleX(0.1); } 100% { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .pxt .ks-fig { animation: none; } .pxt .ks-svg path { transition: none; } }
 .pxt .ks-hint { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
@@ -1223,6 +1228,8 @@
 .pxt .ks-grp b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px; }
 .pxt .ks-grp-c { display: flex; flex-wrap: wrap; gap: 6px; }
 .pxt .ks-hits { white-space: normal; }
+/* V52: satırda yalnız metin var; .lablist.ex'in 10 px nokta sütununa düşüp harf harf alt alta diziliyordu */
+.pxt .lablist.ex.ks-list .labrow { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 360px) { .pxt .labseg button { font-size: 11.5px; letter-spacing: 0; padding-left: 2px; padding-right: 2px; } }
 
 /* V46 · Takvim: oklar sabit (ay adı ortada), Bugün düğmesi gün başlığında, günde 4+ işaret küçülür, hafta şeridinde 2 işaret */

@@ -14,7 +14,7 @@ export const STYLE_ORDER: SetStyle[] = ['focus', 'pump', 'load', 'drop'];
 /** Ad, kısa açıklama, etkisi ve rengi. Renkler birbirinden çok uzak; DROP tükeniş ötesi moru. "pump" Türkçede de pump. */
 export const STYLE_META: Record<SetStyle, { k: string; d: string; fx: string; c: string }> = {
   focus: { k: 'ODAK', d: 'Kası hissettim, her tekrar temiz ve sayılı', fx: 'Kas kazanımı ×1,1', c: '#1afff0' },
-  pump: { k: 'PUMP', d: 'Biraz hile, pump için', fx: 'Kazanım ×0,9 · 1RM’e girmez', c: '#c6ff1a' },
+  pump: { k: 'PUMP', d: 'Biraz hile, pump için', fx: '0,9 set payı · tükenişe kadar · kilo ve tekrar sayılmaz', c: '#c6ff1a' },
   load: { k: 'YÜK', d: 'Tek derdim ağırlığı kaldırmaktı', fx: '1RM için en temiz veri', c: '#ff7a1a' },
   drop: { k: 'DROP', d: 'Ağırlığı düşüre düşüre tamamen tükendim', fx: '2 set payı · tükeniş ötesi · kilo ve tekrar sayılmaz', c: '#c04dff' },
 };

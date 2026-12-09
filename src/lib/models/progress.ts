@@ -1,7 +1,7 @@
 // V32 · Hareket gelişimi: yapılmış her hareketin türüne göre seans seans performansı.
 // Saf işlevler; ekran `src/features/gozlem/ProgressSheets.tsx`.
 import { EX_LIB } from '../data/exlib';
-import { bestE1, e1Ok, e1rm } from './training';
+import { bestE1, e1Ok, e1rm, noLoad } from './training';
 import { dbMultiplier } from './session';
 
 const DAY = 864e5;
@@ -75,14 +75,14 @@ export function pointFor(kind: ProgKind, exId: string | null | undefined, name: 
   const p: ProgPoint = { t, sid, sets: sets.filter((s) => !s.warm).length };
   if (kind === 'e1') {
     const mult = dbMultiplier(exId, name);
-    const str = sets.filter((s) => !s.plyo && !s.skill && !s.warm && (s as { style?: string }).style !== 'drop');
+    const str = sets.filter((s) => !s.plyo && !s.skill && !s.warm && !noLoad(s as never));
     p.e1 = bestE1(str as never);
     p.ton = str.reduce((a, s) => a + (Number(s.kg) || 0) * (Number(s.reps) || 0) * mult, 0);
     const top = str.reduce<AnySet | null>((b, s) => (!b || Number(s.kg) > Number(b.kg) || (Number(s.kg) === Number(b.kg) && s.reps > b.reps) ? s : b), null);
     p.topKg = top ? Number(top.kg) || 0 : 0;
     p.topReps = top ? top.reps : 0;
   } else if (kind === 'reps') {
-    const str = sets.filter((s) => !s.plyo && !s.skill && !s.warm && (s as { style?: string }).style !== 'drop');
+    const str = sets.filter((s) => !s.plyo && !s.skill && !s.warm && !noLoad(s as never));
     // Tahmini tekrar kapasitesi = tekrar + kalan tekrar; yalnızca tükenişe yakın (RIR ≤ 4) ve tam açıklıklı setler.
     p.cap = str.filter((s) => (s.rom ?? 100) >= 90 && (s.rir ?? 9) <= 4).reduce((a, s) => Math.max(a, s.reps + (s.rir ?? 0)), 0);
     p.maxReps = str.reduce((a, s) => Math.max(a, Number(s.reps) || 0), 0);

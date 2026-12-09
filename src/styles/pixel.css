@@ -2627,3 +2627,38 @@
   0%, 50% { opacity: 1; }
   51%, 100% { opacity: 0.35; }
 }
+
+/* V52 · süreli set sayacı: saat düğmesi SET BİTTİ'nin solunda; çalışırken büyük süre + DURDUR (basınca set kaydedilir), ✕ iptal */
+.px .px-tmr-btn {
+  flex: 0 0 56px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: var(--pn2);
+  color: var(--gold);
+  cursor: pointer;
+  font-size: 20px;
+  font-weight: 700;
+  box-shadow: 0 -4px 0 0 var(--gold), 0 4px 0 0 var(--gold), -4px 0 0 0 var(--gold), 4px 0 0 0 var(--gold), 0 10px 0 0 var(--sh);
+}
+.px .px-tmr-btn:active { transform: translateY(5px); box-shadow: 0 -4px 0 0 var(--gold), 0 4px 0 0 var(--gold), -4px 0 0 0 var(--gold), 4px 0 0 0 var(--gold), 0 5px 0 0 var(--sh); }
+.px .px-tmr-btn.x { color: var(--mt); box-shadow: 0 -4px 0 0 var(--ln), 0 4px 0 0 var(--ln), -4px 0 0 0 var(--ln), 4px 0 0 0 var(--ln), 0 10px 0 0 var(--sh); }
+.px .px-timed { gap: 14px; }
+.px .go.px-tmr-run { gap: 12px; background: #1afff0; color: #06121a; box-shadow: 0 -4px 0 0 #1afff0, 0 4px 0 0 #1afff0, -4px 0 0 0 #1afff0, 4px 0 0 0 #1afff0, 0 10px 0 0 #0a7a73; }
+.px .go.px-tmr-run.over { background: var(--gold); box-shadow: 0 -4px 0 0 var(--gold), 0 4px 0 0 var(--gold), -4px 0 0 0 var(--gold), 4px 0 0 0 var(--gold), 0 10px 0 0 var(--fireD); }
+.px .px-tmr-t { font-size: 24px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.px .px-tmr-s { font-size: 12px; opacity: 0.8; }
+@container (max-height: 710px) { .px .px-tmr-btn { height: 52px; flex-basis: 52px; } .px .px-tmr-t { font-size: 20px; } }
+@container (max-height: 605px) { .px .px-tmr-btn { height: 46px; flex-basis: 46px; } .px .px-tmr-t { font-size: 16px; } .px .px-tmr-s { display: none; } }
+/* V52 · ağırlık türü seçilmemiş özel hareket: ağırlık görselinin alt satırı düğme */
+.px .px-load-ask { display: block; margin: 0 auto; border: 0; background: none; color: var(--gold); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; padding: 2px 6px; }
+/* V52 · PUMP paneli (DROP gibi kilo/tekrarsız): limon renk, damlalar */
+.px .px-drop-panel.pump { --dc: #c6ff1a; }
+.px .px-pump-drops { display: flex; align-items: flex-end; gap: 4px; height: 28px; }
+.px .px-pump-drops svg { animation: px-drop-step 1.2s steps(1, end) infinite; }
+.px .px-pump-drops svg:nth-child(2) { animation-delay: 0.2s; }
+.px .px-pump-drops svg:nth-child(3) { animation-delay: 0.4s; }
+@media (max-width: 360px) { .px .px-timed .go:not(.px-tmr-run) { font-size: 13px; } }

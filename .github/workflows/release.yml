@@ -106,7 +106,7 @@ jobs:
           for f in whatsnew-en-US whatsnew-tr-TR; do
             src="docs/play-store/whatsnew/$f"
             [ -s "$src" ] || { echo "::error::$src yok ya da boş"; exit 1; }
-            n=$(wc -m < "$src")
+            n=$(node -e "console.log([...require('fs').readFileSync(process.argv[1], 'utf8')].length)" "$src")   # bayt değil karakter
             [ "$n" -le 500 ] || { echo "::error::$src $n karakter (Play sınırı 500)"; exit 1; }
             cp "$src" "whatsnew/$f"
           done

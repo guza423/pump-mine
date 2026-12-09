@@ -8,7 +8,7 @@ import {
 } from './core';
 import { PxStair } from './PxDrag';
 import { dbMultiplier, freeEntry, isFree, sessionName } from '../../lib/models/session';
-import { setTon, workSets } from '../../lib/models/training';
+import { noLoad, setTon, styleTag, workSets } from '../../lib/models/training';
 import { customPick, exAttrsOf, readExAttrs, timedContacts, type ExAttrs } from '../../lib/data/exattrs';
 import { ExAttrsPicker } from './ExAttrsPicker';
 import { customsNoTwin, libTwinOf, searchAlias, twinRecency } from '../../lib/data/exlib';
@@ -21,9 +21,11 @@ import { clamp } from '../lab/Cns';
 import { useBack } from '../../app/back';
 import { pixelFx, readFxSettings } from '../../lib/native/fx';
 import { PixelWeightVisual } from './PixelWeightVisual';
-import { SetStylePicker, STYLE_META, styleColor, styleName } from './SetStylePicker';
+import { SetStylePicker, STYLE_META, StyleIcon, styleColor, styleName } from './SetStylePicker';
 import type { SetStyle } from '../../lib/models/training';
 import { HoldButton } from '../../app/HoldButton';
+import { PxIcon } from '../../app/PxIcon';
+import { mmss, timerMarks } from './setTimer';
 import {
   dragRate, eqConfig, eqLabel, loadConfig, fk, hms, P_ALL, P_UP, par, PX_ISO_EFFORT, PX_PLYO_Q, PX_SKILL_Q, PX_SPEED, PX_SPEED_COLORS, upTr,
 } from './pixelHelpers';
@@ -118,6 +120,11 @@ export const FreePixelSession: React.FC<Props> = ({
   const [beyond, setBeyond] = useState(false);
   // V49 · set tarzı (çekmeceden; her set boş başlar)
   const [setStyle, setSetStyle] = useState<SetStyle | null>(null);
+  // V52 · süreli sette sayaç: planlıda süre hedefinden geri, plansızda ileri sayar; durdurunca set kaydedilir
+  const [tmr, setTmr] = useState<null | { at: number; target: number }>(null);
+  const tmrRef = useRef(tmr);
+  tmrRef.current = tmr;
+  const [tmrNow, setTmrNow] = useState(0);
   const beyondT = useRef(0);
   // V48 · Zar zor basılı tutulurken dolan çubuk + yükselen tık: basılı tutulabildiği hissedilsin
   const [grindHold, setGrindHold] = useState<{ on: boolean; n: number } | null>(null);
@@ -274,6 +281,7 @@ export const FreePixelSession: React.FC<Props> = ({
     setHold(initHold);
     setWarm(false);
     setSetStyle(null);
+    setTmr(null);
     setRangeOpen(false);
     {
       const lastW = target.sets.filter((x: any) => x.dur).at(-1);
@@ -449,6 +457,9 @@ export const FreePixelSession: React.FC<Props> = ({
   const isWarmupEx = !!(itemLib && itemLib.kind === 'isinma');
   const isFightEx = !!(itemLib && itemLib.kind === 'dovus');
   const isIsoEx = !specialEx && !!exAt && (exAt.type === 'izometrik' || timedDyn);
+  // V52 · ağırlık türü hiç seçilmemiş özel hareket (V46 öncesi eklenenler): ağırlık görselinin altında "Ağırlık türünü seç"
+  const customDoc = item && !itemLib ? st.custom.find((c: any) => c.id === item.exId || c.name === item.name) : null;
+  const needLoad = !!customDoc && !customDoc.load && !readExAttrs(st.settings)[customDoc.id]?.load;
   const bwOk = canBodyweight(itemLib) || (!!exAt && exAt.load === 'bw');
   const cfg = specialEx || !exAt ? eqConfig(itemLib?.eq) : loadConfig(exAt.load, itemLib?.eq);
   cfgRef.current = cfg;
@@ -975,6 +986,9 @@ export const FreePixelSession: React.FC<Props> = ({
         : setStyle === 'drop'
         // V49 · DROP: kilo ve tekrar anlamsız (0); tükeniş ötesi, 2 set payı, yorgunluk 2 × tükeniş ötesi
         ? { kg: 0, reps: 0, lvl: 4, vl: PX_SPEED[4].vl, rpe: 10, rir: 0, rirEst: 0, rom: 100, style: 'drop', tags: [BEYOND_TAG], at: nowTs }
+        : setStyle === 'pump'
+        // V52 · PUMP da kilo ve tekrarsız: hileli tekrarlarla tükenişe kadar; 0,9 set payı, yorgunluk tükenişe giden set (RIR 0)
+        ? { kg: 0, reps: 0, lvl: 4, vl: PX_SPEED[4].vl, rpe: 10, rir: 0, rirEst: 0, rom: 100, style: 'pump', at: nowTs }
         : {
             kg: curVals.current.kg,
             reps: curVals.current.reps,
@@ -1065,6 +1079,43 @@ export const FreePixelSession: React.FC<Props> = ({
       setFly(null);
       if (sRef.current.rest && scrNow.current === 'log') setRestOpen(true);
     }, 900);
+  };
+
+  // V52 · süreli set sayacı. Başlayınca dinlenme biter; her 10 sn kısık ton + titreşim; durdurunca geçen süreyle set kaydedilir.
+  useEffect(() => {
+    if (!tmr) return;
+    let last = timerMarks(0, tmr.target);
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setTmrNow(now);
+      const m = timerMarks(Math.floor((now - tmr.at) / 1000), tmr.target);
+      if (m.over && !last.over) pixelFx.timerDone(fxRef.current);
+      else if (m.mark > last.mark) pixelFx.timerTick(fxRef.current);
+      last = m;
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [tmr]);
+  const startTimer = () => {
+    pixelFx.unlock(fxRef.current);
+    if (sRef.current.rest) skipRest();
+    setRestOpen(false);
+    const now = Date.now();
+    setTmrNow(now);
+    setTmr({ at: now, target: planned && !warm ? Math.max(0, Math.round(curVals.current.hold || 0)) : 0 });
+    pixelFx.timerStart(fxRef.current);
+  };
+  const stopTimer = () => {
+    const t0 = tmrRef.current;
+    if (!t0) return;
+    const el = Math.max(1, Math.round((Date.now() - t0.at) / 1000));
+    setTmr(null);
+    curVals.current.hold = el;
+    setHold(el);
+    logSet();
+  };
+  const cancelTimer = () => {
+    setTmr(null);
+    pixelFx.pickBack(fxRef.current);
   };
 
   const openNote = () => {
@@ -1415,8 +1466,8 @@ export const FreePixelSession: React.FC<Props> = ({
                             ? t('{n}d', { n: x.reps })
                             : x.plyo
                               ? plyoChip(x)
-                              : x.style === 'drop'
-                                ? 'DROP'
+                              : noLoad(x)
+                                ? styleTag(x)
                                 : `${fk(Number(x.kg))}×${x.reps}`;
                           return (
                             <span key={rIdx} className="chp nm" style={{ color: chipColor, ...(x.style && !x.warm ? { boxShadow: 'inset 0 -3px 0 0 ' + styleColor(x.style) } : {}) }}>{chipTxt}</span>
@@ -1763,7 +1814,11 @@ export const FreePixelSession: React.FC<Props> = ({
   const curSp = PX_SPEED[lvl];
   const rir = curSp.rir;
   // V34 · setin 1RM tahmini her zaman yazılır; güvenilir aralığın dışında ≈ ile ve soluk (gelişime girmez)
-  const dropOn = setStyle === 'drop' && !warm && !isIsoEx && !isPlyoEx && !isSkillEx && !isFightEx && !isWarmupEx;
+  // V52 · süreli sette sayaç düğmesi (geçmişe kayıtta yok)
+  const timedSet = (isIsoEx || timedPlyo) && !backfill;
+  const tm = tmr ? timerMarks(Math.max(0, Math.floor((tmrNow - tmr.at) / 1000)), tmr.target) : null;
+  // V52 · DROP ve PUMP: kilo, tekrar ve hız yerine tarz paneli
+  const dropOn = (setStyle === 'drop' || setStyle === 'pump') && !warm && !isIsoEx && !isPlyoEx && !isSkillEx && !isFightEx && !isWarmupEx;
   const e1L = warm || isIsoEx || dropOn ? null : setE1({ kg, reps, rir, rom });
   const e1okLive = !!(e1L && e1L.ok);
   const e1Live = e1L ? (e1L.ok ? '' : '≈') + fk(e1L.v) : '—';
@@ -1886,8 +1941,8 @@ export const FreePixelSession: React.FC<Props> = ({
                     ? t('{n}d', { n: x.reps }) + (Number(x.hold) > 0 ? '·' + x.hold + 's' : '')
                     : x.plyo
                       ? plyoChip(x)
-                      : x.style === 'drop'
-                        ? 'DROP'
+                      : noLoad(x)
+                        ? styleTag(x)
                         : `${fk(Number(x.kg))}×${x.reps}`;
                   const rightBadge = x.dur
                     ? String(x.z || 1)
@@ -1910,8 +1965,8 @@ export const FreePixelSession: React.FC<Props> = ({
                     ? t('Set {n}: {x}, RPE {rpe}. Ayrıntı için dokun.', { n: i + 1, x: isoChip(x), rpe: rightBadge })
                     : x.plyo
                       ? t('Set {n}: {x}. Ayrıntı', { n: i + 1, x: plyoSetTxt(x) })
-                      : x.style === 'drop'
-                        ? t('Set {n}: {x}. Ayrıntı', { n: i + 1, x: 'DROP' })
+                      : noLoad(x)
+                        ? t('Set {n}: {x}. Ayrıntı', { n: i + 1, x: styleTag(x) })
                         : t('Set {n}: {kg} kilo, {r} tekrar, RPE {rpe}. Ayrıntı için dokun.', { n: i + 1, kg: fk(Number(x.kg)), r: x.reps, rpe: rightBadge }) + (x.style ? ' · ' + styleName(x.style) : '');
 
                   return (
@@ -1950,7 +2005,7 @@ export const FreePixelSession: React.FC<Props> = ({
                       onClick={() => { setSelIdx(i); setConfirmDelSet(false); pixelFx.openSel(fxRef.current); }}
                     >
                       <span className="st-no">{t('SET')} {k + 1}</span>
-                      <span className="nm st-main">{x.iso ? isoChip(x) : x.skill ? t('{n}d', { n: x.reps }) : x.plyo ? plyoChip(x) : x.style === 'drop' ? 'DROP' : `${fk(Number(x.kg))}×${x.reps}`}</span>
+                      <span className="nm st-main">{x.iso ? isoChip(x) : x.skill ? t('{n}d', { n: x.reps }) : x.plyo ? plyoChip(x) : noLoad(x) ? styleTag(x) : `${fk(Number(x.kg))}×${x.reps}`}</span>
                       <span className="nm st-rpe" style={{ background: x.plyo ? PX_PLYO_Q[x.q || 0].c : x.skill ? PX_SKILL_Q[x.q || 0].c : PX_SPEED_COLORS[x.lvl ?? 1] }}>{x.skill ? PX_SKILL_Q[x.q || 0].k.slice(0, 3) : x.plyo ? (x.q === 0 ? '✓' : x.q === 1 ? '~' : '!') : rpeForSet(x)}</span>
                       {(x.tags && x.tags.length) || x.note ? <i className="st-attr" aria-hidden="true" /> : null}
                     </button>
@@ -2117,15 +2172,24 @@ export const FreePixelSession: React.FC<Props> = ({
             <React.Fragment>
               {dropOn ? (
                 /* V49 · DROP: ağırlık ve tekrar yok; set tükeniş ötesi ve 2 set payı sayılır */
+                setStyle === 'pump' ? (
+                  <div className="px-drop-panel pxb pump" role="note">
+                    <span className="px-pump-drops" aria-hidden="true"><StyleIcon s="pump" size={26} /><StyleIcon s="pump" size={20} /><StyleIcon s="pump" size={14} /></span>
+                    <b className="num">PUMP</b>
+                    <span>{t('Biraz hileyle, pump için tükenişe kadar')}</span>
+                    <small>{t('Kilo ve tekrar sayılmaz · tükenişe kadar · 0,9 set payı')}</small>
+                  </div>
+                ) : (
                 <div className="px-drop-panel pxb" role="note">
                   <span className="px-drop-stairs" aria-hidden="true"><i /><i /><i /><i /></span>
                   <b className="num">DROP</b>
                   <span>{t('Ağırlığı düşüre düşüre tamamen tükendin')}</span>
                   <small>{t('Kilo ve tekrar sayılmaz · tükeniş ötesi · 2 set payı')}</small>
                 </div>
+                )
               ) : (
               <React.Fragment>
-              <PixelWeightVisual vis={cfg.vis} eq={itemLib?.eq} kg={kg} kgPop={kgPop} itemName={item.name} />
+              <PixelWeightVisual vis={cfg.vis} eq={itemLib?.eq} kg={kg} kgPop={kgPop} itemName={item.name} onAskLoad={needLoad ? () => openSheet('exercise', { exId: customDoc.id, name: customDoc.name }) : undefined} />
 
               {/* Kilo barı */}
               <div className="px-kg-sec">
@@ -2422,7 +2486,7 @@ export const FreePixelSession: React.FC<Props> = ({
               <div className="px-ro-grid three">
                 <div className="ro">
                   <span className="ro-k">RPE</span>
-                  <span className="nm ro-v" style={{ color: warm ? 'var(--mt)' : 'var(--tx)' }}>{warm ? '–' : dropOn || (beyond && lvl === 4) ? '10+' : rir >= 5 ? '≤6' : String(10 - rir)}</span>
+                  <span className="nm ro-v" style={{ color: warm ? 'var(--mt)' : 'var(--tx)' }}>{warm ? '–' : setStyle === 'pump' && dropOn ? '10' : dropOn || (beyond && lvl === 4) ? '10+' : rir >= 5 ? '≤6' : String(10 - rir)}</span>
                 </div>
                 {/* V49 · 1RM kutusu yerine set tarzı (1RM: Insights › Hareket gelişimi) */}
                 <SetStylePicker value={warm ? null : setStyle} onChange={setSetStyle} fx={fxRef.current} disabled={warm} />
@@ -2467,8 +2531,30 @@ export const FreePixelSession: React.FC<Props> = ({
           <div className="px-spacer" />
 
           {/* Alt kaydet satırı */}
-          <div className="px-actions">
-            {rest && !restOpen ? (
+          <div className={'px-actions' + (timedSet ? ' px-timed' : '')}>
+            {timedSet ? (
+              tmr ? (
+                <button type="button" id="tmr-cancel" className="px-tmr-btn x" aria-label={t('Sayacı iptal et (set kaydedilmez)')} onClick={cancelTimer}>✕</button>
+              ) : (
+                <button type="button" id="tmr-start" className="px-tmr-btn" aria-label={planned && !warm ? t('Sayaç: hedeften geri say') : t('Kronometre: ileri say')} onClick={startTimer}>
+                  <PxIcon name="clock" size={22} />
+                </button>
+              )
+            ) : null}
+            {tmr && tm ? (
+              <button
+                ref={logBtnRef}
+                type="button"
+                id="tmr-stop"
+                className={'go px-tmr-run' + (tm.over ? ' over' : '') + (tmr.target ? ' down' : '')}
+                role="timer"
+                aria-label={t('Sayaç {x}: durdur ve seti kaydet', { x: tm.shown })}
+                onClick={stopTimer}
+              >
+                <span className="px-tmr-t">{tm.shown}</span>
+                <span className="px-tmr-s">{t('DURDUR')}</span>
+              </button>
+            ) : rest && !restOpen ? (
               <button type="button" className="px-restbar" onClick={openRest} aria-label={t('Dinlenme sürüyor: sayacı aç')}>
                 <span className="px-restbar-l">
                   <span className="lbl" style={{ color: 'var(--gold)' }}>{t('DİNLENİYOR')}</span>
@@ -2488,7 +2574,7 @@ export const FreePixelSession: React.FC<Props> = ({
                 {isWarmupEx ? t('ISINMA BİTTİ') : isFightEx ? t('RAUND {n} BİTTİ', { n: workN + 1 }) : warm ? t('ISINMA SETİ BİTTİ') : t('SET {n} BİTTİ', { n: workN + 1 })}
               </button>
             )}
-            {sets.length ? (
+            {sets.length && !tmr ? (
               <HoldButton id="ex-done" className="px-exdone" ms={500} tone="go" onHold={finishEx} aria-label={t('Hareketi bitir (yarım saniye basılı tut)')}>
                 {t('HAREKETİ BİTİR')}
               </HoldButton>
@@ -2522,8 +2608,8 @@ export const FreePixelSession: React.FC<Props> = ({
                     ? skillSetTxt(lastLogged)
                     : lastLogged.plyo
                       ? (Number(lastLogged.kg) ? '+' + fk(Number(lastLogged.kg)) + '×' : '') + (lastLogged.timed ? t('{n} sn', { n: Number(lastLogged.hold) || 0 }) : t('{n} temas', { n: lastLogged.reps }))
-                      : lastLogged.style === 'drop'
-                        ? 'DROP'
+                      : noLoad(lastLogged)
+                        ? styleTag(lastLogged)
                         : `${fk(Number(lastLogged.kg))} × ${lastLogged.reps}` + (lastLogged.style ? ' · ' + styleName(lastLogged.style) : '')}
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--mt)' }}>
@@ -2677,8 +2763,8 @@ export const FreePixelSession: React.FC<Props> = ({
                   return (
                     <React.Fragment>
                       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
-                        {sx.style === 'drop' ? (
-                          <span className="num" style={{ fontSize: 24, lineHeight: 1, color: styleColor('drop') || undefined }}>DROP</span>
+                        {noLoad(sx) ? (
+                          <span className="num" style={{ fontSize: 24, lineHeight: 1, color: styleColor(sx.style) || undefined }}>{styleTag(sx)}</span>
                         ) : (
                           <React.Fragment>
                             <span className="num" style={{ fontSize: 24, lineHeight: 1, color: 'var(--tx)' }}>{fk(Number(sx.kg))} × {sx.reps}</span>

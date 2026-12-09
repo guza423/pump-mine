@@ -169,8 +169,11 @@ export function par(n: number, a: string, b: string): string {
   return n === 0 ? '' : n % 2 ? a : b;
 }
 
-export function computeBarPlates(kg: number): number[] {
-  let side = Math.max(0, (kg - 20) / 2);
+/** V52 · boş barın ağırlığı: olimpik bar 20 kg; Smith barı makineye bağlı, dengelenmiş sayılır → 0 kg (girilen kilo = plakalar). */
+export const barKgOf = (eq?: string) => (eq === 'sm' ? 0 : 20);
+
+export function computeBarPlates(kg: number, barKg = 20): number[] {
+  let side = Math.max(0, (kg - barKg) / 2);
   const plates: number[] = [];
   [25, 20, 15, 10, 5, 2.5, 1.25].forEach((p) => {
     while (side >= p - 1e-9) {

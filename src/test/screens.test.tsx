@@ -987,7 +987,7 @@ describe('ana ekran akışları', () => {
     expect(done.fatigue).toMatchObject({ v: 2 });
     expect(container.querySelector('#idle-notice').textContent).toContain('kendiliğinden bitti');
     fireEvent.click(container.querySelector('#tab-antrenman'));
-    expect(await screen.findByText('Kendiliğinden bitirildi: 15 dakika giriş olmadı. Bitiş saati son girişin saati.')).toBeTruthy();
+    expect(await screen.findByText('Zaman aşımı: 15 dakika giriş olmadığı için antrenmanı OUTMOVE bitirdi. Bitiş saati son girişin saati.')).toBeTruthy();
   });
 
   it('set kaydı yoksa 15 dk sonra kayıt açılmaz: antrenman hazır durumuna döner', async () => {
@@ -1033,6 +1033,43 @@ describe('ana ekran akışları', () => {
     // sonraki set boş başlar
     expect(container.querySelector('#set-style').getAttribute('aria-label')).toContain('seçilmedi');
     expect(container.querySelector('[id^="kg-"]')).toBeTruthy();
+    expectHealthy();
+  });
+
+  it('V52 · PUMP da kilo ve tekrarsız kaydedilir; özel hareketin ağırlık türü set ekranından seçilir', async () => {
+    await db.exercises.put({ id: 'x-po', name: 'Sol kol Pull over cable', muscle: 'Sırt', createdAt: Date.now() - 864e5 });
+    const { container } = render(<App />);
+    const click = (selector) => fireEvent.click(container.querySelector(selector));
+    await waitFor(() => expect(container.querySelector('.skeleton')).toBeNull());
+    click('#tab-antrenman');
+    click('#free-session');
+    await waitFor(() => expect(container.querySelector('#ses-add-first')).toBeTruthy());
+    click('#ses-add-first');
+    fireEvent.change(container.querySelector('#ex-search'), { target: { value: 'pull over cable' } });
+    fireEvent.click([...container.querySelectorAll('.pk')].find((x) => x.textContent.includes('Sol kol Pull over cable')));
+    click('#pick-add');
+    await waitFor(() => expect(container.querySelector('.card-main')).toBeTruthy());
+    fireEvent.click(container.querySelector('.card-main'));
+    // ağırlık türü seçilmemiş özel hareket: görselin altında düğme → hareket ayarları
+    await waitFor(() => expect(container.querySelector('#set-load-type')).toBeTruthy());
+    click('#set-load-type');
+    await waitFor(() => expect(container.querySelector('#exs-load-stack')).toBeTruthy());
+    click('#exs-load-stack');
+    await waitFor(async () => expect((await db.exercises.get('x-po')).load).toBe('stack'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Kapat' }).at(-1));
+    await waitFor(() => expect(container.querySelector('#set-load-type')).toBeNull());
+    // PUMP: yukarı ok iki kez
+    const sty = container.querySelector('#set-style');
+    fireEvent.keyDown(sty, { key: 'ArrowUp' });
+    fireEvent.keyDown(sty, { key: 'ArrowUp' });
+    expect(container.querySelector('.px-drop-panel.pump')).toBeTruthy();
+    expect(container.querySelector('[id^="kg-"]')).toBeNull();
+    click('#log-set');
+    await waitFor(async () => {
+      const s = (await db.sessions.toArray())[0];
+      expect(s.items[0].sets[0]).toMatchObject({ style: 'pump', kg: 0, reps: 0, rir: 0 });
+    });
+    expect(container.querySelector('.st .st-main').textContent).toBe('PUMP');
     expectHealthy();
   });
 
@@ -1391,6 +1428,39 @@ describe('ana ekran akışları', () => {
     expect(container.querySelector('.st .st-main').textContent).toContain('31sn');
     expect(container.querySelector('.px-sets-sum').textContent).toContain('31 sn');
     expect(container.querySelector('.px-sets-sum').textContent).not.toContain('tonaj');
+  });
+  it('V52 · süreli sette sayaç: plansızda ileri sayar, durdurunca set geçen süreyle kaydedilir; ✕ kaydetmez', async () => {
+    const { container } = render(<App />);
+    const click = selector => fireEvent.click(container.querySelector(selector));
+    await waitFor(() => expect(container.querySelector('.skeleton')).toBeNull());
+    click('#tab-antrenman');
+    click('#free-session');
+    await waitFor(() => expect(container.querySelector('#ses-add-first')).toBeTruthy());
+    click('#ses-add-first');
+    fireEvent.change(container.querySelector('#ex-search'), { target: { value: 'izometrik curl supine' } });
+    fireEvent.click(container.querySelector('.pk'));
+    click('#pick-add');
+    await waitFor(() => expect(container.querySelector('.card-main')).toBeTruthy());
+    fireEvent.click(container.querySelector('.card-main'));
+    await waitFor(() => expect(container.querySelector('#tmr-start')).toBeTruthy());
+    expect(container.querySelector('#tmr-start').getAttribute('aria-label')).toBe('Kronometre: ileri say');
+    const t0 = Date.now();
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(t0);
+    click('#tmr-start');
+    expect(container.querySelector('#log-set')).toBeNull();
+    expect(container.querySelector('#tmr-stop .px-tmr-t').textContent).toBe('0:00');
+    // iptal: set yazılmaz, SET BİTTİ geri gelir
+    click('#tmr-cancel');
+    expect(container.querySelector('#log-set')).toBeTruthy();
+    click('#tmr-start');
+    now.mockReturnValue(t0 + 42_400);
+    click('#tmr-stop');
+    now.mockRestore();
+    let s;
+    await waitFor(async () => { s = (await db.sessions.toArray())[0]; expect(s.items[0].sets).toHaveLength(1); });
+    expect(s.items[0].sets[0]).toMatchObject({ iso: true, hold: 42 });
+    expect(container.querySelector('#tmr-stop')).toBeNull();
   });
   it('V43 · Lab › Kaslar: listeden kas seçilir, o kasa vuran hareketler pay sırasıyla çıkar; derin kas çip olur', async () => {
     const { container } = render(<App />);
