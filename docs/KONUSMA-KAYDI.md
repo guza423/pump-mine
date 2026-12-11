@@ -1190,3 +1190,7 @@ bide şu var idman bitince ben unutup idmanı bitir yapmayıp kendisi eğer otom
 **Teşhis:** Üretim onaylandı ama yayınlanmadı: yönetilen yayınlama açık, "yayınlanmaya hazır" kullanıcının "Değişiklikleri yayınla"ya basmasını bekliyor.
 **Cevap:** Bildirim panelini kapat › "Değişikliği yayınla" › birkaç saat (en çok ~1 gün) içinde mağazada. Yönetilen yayınlamayı kapatma önerildi.
 **Kayıt:** bu commit (`[skip ci]`).
+
+**Kullanıcı:** "Ya bir de sonunda linkin sonunda app performance training yazıyor. Daha güzel bir link yok mu ya? Outmove yazsın falan."
+**Cevap:** Play linkindeki paket adı kalıcı (değişirse yeni uygulama sayılır). Güzel link için kısa yönlendirme: TinyURL özel takma ad (`tinyurl.com/outmove`, boşsa) ya da ileride alan adı alınırsa `outmove.app` gibi.
+**Kayıt:** bu commit (`[skip ci]`).
