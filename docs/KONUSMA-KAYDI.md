@@ -1184,3 +1184,9 @@ bide şu var idman bitince ben unutup idmanı bitir yapmayıp kendisi eğer otom
 **Kullanıcı:** "Bundan sonraki her Update böyle mi beklicek"
 **Cevap:** Hayır: ilk inceleme en uzunu; geçmişi olan uygulamanın güncellemeleri genelde saatler–1-2 gün, yeni izin/büyük değişiklik 7 güne kadar. Dahili test yüklemeleri incelemesiz, kullanıcının test akışı aynı. Öneri: değişiklikleri biriktirip üretime 1-2 haftada bir gönder.
 **Kayıt:** bu commit (`[skip ci]`).
+
+### 2026-12-11 · Claude (claude.ai, PERFORMANCE projesi · Claude Code)
+**Kullanıcı:** (ekran görüntüsü: Yayın özeti, "Yönetilen yayınlama etkinleştirildi", "Yayınlanmaya hazır olan değişiklikler" › Üretim · 24 (1.0.1) "Tam kullanıma sunma işlemini başlat"; bildirim 11 Ara "Son uygulama güncellemeniz onaylandı ve yayınlanmaya hazır") "Yayınlandı diyor. Yine başka bir hesapla Play Store'a giriyorum. Yok çıkmıyor uygulama. Ben anlamadım ki dalga mı geçiyor ya?"
+**Teşhis:** Üretim onaylandı ama yayınlanmadı: yönetilen yayınlama açık, "yayınlanmaya hazır" kullanıcının "Değişiklikleri yayınla"ya basmasını bekliyor.
+**Cevap:** Bildirim panelini kapat › "Değişikliği yayınla" › birkaç saat (en çok ~1 gün) içinde mağazada. Yönetilen yayınlamayı kapatma önerildi.
+**Kayıt:** bu commit (`[skip ci]`).
