@@ -1214,4 +1214,4 @@ Bekliom"
 - Mobiliteye de hizmet eden 17 hareket etiketlendi; "Mobilite" filtresi ikisini birlikte gösterir (70).
 - İstenenler: Lu raise ve toe raise (tibialis raise) zaten vardı → etiketlendi, aramada bulunur, plakalı Lu raise eklendi; toe eversion, toe inversion, foot pumps mobilite; relevé ve pigeon-toed calf raise kuvvet + mobilite etiketi.
 - Bütün hareketlerin bilgisinde "Google'da ara: <ad>".
-- Commit: `COMMIT`.
+- Commit: `fddab39`.
