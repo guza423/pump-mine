@@ -1194,3 +1194,24 @@ bide şu var idman bitince ben unutup idmanı bitir yapmayıp kendisi eğer otom
 **Kullanıcı:** "Ya bir de sonunda linkin sonunda app performance training yazıyor. Daha güzel bir link yok mu ya? Outmove yazsın falan."
 **Cevap:** Play linkindeki paket adı kalıcı (değişirse yeni uygulama sayılır). Güzel link için kısa yönlendirme: TinyURL özel takma ad (`tinyurl.com/outmove`, boşsa) ya da ileride alan adı alınırsa `outmove.app` gibi.
 **Kayıt:** bu commit (`[skip ci]`).
+
+### 2026-12-12 · Claude (claude.ai, PERFORMANCE projesi · Claude Code) · V53
+**Kullanıcı:** "Bizim kütüphanede şimdi mobilite hareketleri falan ne durumda monilite olan hareketleride işaretleyelim mi? Ve bir sürü mobilite hareketi ekle. İstersek infoya basınca direkt google araması yapsın o hareket ismini tüm hareketlerin. 
+Ayrıca; 
+-lu raises
+-toe raises
+-toe EVERSIONS
+-toe INVERSIONS
+- foot pumps
+-releve calf raises 
+-pigeon to raises
+Bu Hareketletide ekle gerekli kategorilerde görünsün. Bunlar daha çok mobilite gibi bişi. Şuanki kategoriue uyuso onlarıda ekle. Uyguları ekle işte 
+
+Bekliom"
+**Durum:** Kütüphanede mobilite türü ve esneme/eklem hareketi yoktu; Lu raise, tibialis raise (toe raise) ve bantlı eversiyon kuvvette vardı.
+**Yapılan:** **V53** (`docs/gorevler/V53-mobilite-google-arama.md`):
+- Yeni tür **Mobilite** (53 hareket): tekrar ya da süre, kilo ve efor yok, zor sete/yorgunluğa/tonaja girmez; set ekranında süreliyse süre barı + sayaç.
+- Mobiliteye de hizmet eden 17 hareket etiketlendi; "Mobilite" filtresi ikisini birlikte gösterir (70).
+- İstenenler: Lu raise ve toe raise (tibialis raise) zaten vardı → etiketlendi, aramada bulunur, plakalı Lu raise eklendi; toe eversion, toe inversion, foot pumps mobilite; relevé ve pigeon-toed calf raise kuvvet + mobilite etiketi.
+- Bütün hareketlerin bilgisinde "Google'da ara: <ad>".
+- Commit: `COMMIT`.

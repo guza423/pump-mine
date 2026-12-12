@@ -387,6 +387,16 @@ async function flow(viewport, scale = 1, tablet = false, safeArea = false) {
     await page.locator('#rest-big').waitFor();
     await page.getByRole('button', { name: 'GEÇ' }).click();
     await page.getByRole('button', { name: 'Geri: antrenman listesi' }).click();
+    // V53 · mobilite: kilo ve efor yok; süreli olanda süre barı ve sayaç
+    await page.locator('#fx-add').click();
+    await page.locator('#ex-search').fill('güvercin esnetmesi');
+    await page.locator('.pk').filter({ hasText: 'Güvercin esnetmesi' }).first().click();
+    await page.locator('#pick-add').click();
+    await page.locator('.card-main').last().click();
+    await page.locator('.px-mob-stage').waitFor();
+    screen = 'seans-mobilite';
+    await check(page, label, screen, { session: true });
+    await page.getByRole('button', { name: 'Geri: antrenman listesi' }).click();
     // İDMANI BİTİR yarım saniye basılı tutulur (HoldButton)
     const fb = await page.locator('#finish-btn').boundingBox();
     await page.mouse.move(fb.x + fb.width / 2, fb.y + fb.height / 2);

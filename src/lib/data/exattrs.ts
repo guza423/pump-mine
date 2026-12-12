@@ -91,7 +91,8 @@ export function exAttrsOf(
       load: loadOfEq(lib.eq),
       type: typeOfKind(lib.kind) || 'kuvvet',
       // V47 · pliometrik de süreyle ölçülür (Hareket ayarlarından temasa çevrilebilir)
-      measure: lib.kind === 'izometrik' || lib.kind === 'plyo' ? 'sure' : 'tekrar',
+      // V53 · süreli mobilite (esneme, asılış) de süreyle girilir
+      measure: lib.kind === 'izometrik' || lib.kind === 'plyo' || (lib.kind === 'mobilite' && lib.h) ? 'sure' : 'tekrar',
     };
     if (!attrsEditable(lib)) return base;
     const o = overrides[lib.id] || {};

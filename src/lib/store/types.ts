@@ -67,6 +67,8 @@ export interface RecordedSet {
   /** V49 · set tarzı (set bitmeden çekmeceden; yoksa çarpan 1): focus ODAK ×1,1 kazanım · pump ×0,9, 1RM'e girmez ·
    *  load YÜK 1 · drop: kilo ve tekrar 0 ve anlamsız, tükeniş ötesi, 2 set payı, yorgunluk 2 × tükeniş ötesi. */
   style?: 'focus' | 'pump' | 'load' | 'drop';
+  /** V53 · mobilite seti: tekrar ya da süre (iso + hold); zor sete, yorgunluğa, tonaja ve 1RM'ye girmez */
+  mob?: boolean;
 }
 
 export interface FxSettings {

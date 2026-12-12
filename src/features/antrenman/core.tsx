@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { clamp, Icon, reducedMotion } from '../lab/Cns';
-import { EX_LIB, MUS_CODE, EQ, PLYO_INT, addShares, canBodyweight, warmFirst, WARMUP_ID } from '../../lib/data/exlib';
+import { EX_LIB, MUS_CODE, EQ, PLYO_INT, addShares, canBodyweight, timedLib, warmFirst, WARMUP_ID } from '../../lib/data/exlib';
 import { plyoTimed } from '../../lib/data/exattrs';
 import { e1Ok, bestE1, setE1, romF, setTon, isHard, setCredit, workSets } from '../../lib/models/training';
 import { dbMultiplier } from '../../lib/models/session';
@@ -38,7 +38,10 @@ const libById = (id) => (id ? LIB_MAP.get(id) : undefined);
 const isPlyo = (exId) => { const e = libById(exId); return !!(e && e.kind === 'plyo'); };
 const isSkill = (exId) => { const e = libById(exId); return !!(e && e.kind === 'beceri'); };
 // V42 · izometrik tutuş: planda tekrar yerine süre (sn) aralığı
-const isIso = (exId) => { const e = libById(exId); return !!(e && e.kind === 'izometrik'); };
+// V53 · süreli mobilite de saniyeyle planlanır
+const isIso = (exId) => timedLib(libById(exId));
+// V53 · mobilite: zor sete, yorgunluğa ve planlanan yüke girmez
+const isMob = (exId) => { const e = libById(exId); return !!(e && e.kind === 'mobilite'); };
 // V33 · antrenman öncesi ısınma (kardiyo): yalnızca süre ve yoğunluk skalası; yorgunluk, zor set, tonaj ve gelişime girmez.
 const isWarmEx = (exId) => { const e = libById(exId); return !!(e && e.kind === 'isinma'); };
 // Nabız skalası: sayı değil, konuşma testiyle tarif edilen 5 kademe (renkler pixel paletten, mavi → kırmızı).
@@ -234,6 +237,8 @@ function itemFromEx(ex) {
   if (lib && lib.kind === 'plyo') return plyoTimed(exId) ? { ...base, sets: 3, repMin: 20, repMax: 30, rpeMin: null, rpeMax: null } : { ...base, sets: 3, repMin: 5, repMax: 5, rpeMin: null, rpeMax: null };
   if (lib && lib.kind === 'olimpik') return { ...base, sets: 4, repMin: 2, repMax: 3, rpeMin: 7, rpeMax: 8 };
   if (lib && lib.kind === 'izometrik') return { ...base, sets: 3, repMin: 20, repMax: 30, rpeMin: 8, rpeMax: 9 };
+  // V53 · mobilite: 2 set, süreliyse 30–45 sn, değilse 8–10 tekrar (taraf başına); RPE yok
+  if (lib && lib.kind === 'mobilite') return lib.h ? { ...base, rest: ex.rest || 30, sets: 2, repMin: 30, repMax: 45, rpeMin: null, rpeMax: null } : { ...base, rest: ex.rest || 30, sets: 2, repMin: 8, repMax: 10, rpeMin: null, rpeMax: null };
   return { ...base, sets: 3, repMin: 8, repMax: 12, rpeMin: 7, rpeMax: 9 };
 }
 function repTxt(a, b) { return !hasNum(b) || Number(a) === Number(b) ? String(a) : a + '–' + b; }
@@ -577,6 +582,6 @@ export {
   blankProgram, sessionFromDay, itemFromEx,
   repTxt, rpeTxt, targetTxt, sessionStats, weeklyHard, nextPlanned,
   Stepper, ItemEditor, Lane, RepBars, SetReplay, firstOpen, entryFor, RestBar, NOTE_PRESETS, noteLabel,
-  isWarmEx, WARM_Z, WARM_Z_COLORS, warmSetTxt, isFight, FIGHT_Z, FIGHT_RPE, fightZ, fightSetTxt, fightDur, minTxt, SET_ATTRS, SET_CONDS, SET_FEEL, canBodyweight, warmFirst, WARMUP_ID,
+  isWarmEx, isMob, WARM_Z, WARM_Z_COLORS, warmSetTxt, isFight, FIGHT_Z, FIGHT_RPE, fightZ, fightSetTxt, fightDur, minTxt, SET_ATTRS, SET_CONDS, SET_FEEL, canBodyweight, warmFirst, WARMUP_ID,
   BEYOND_TAG, BEYOND_COLOR,
 };

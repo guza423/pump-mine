@@ -54,6 +54,7 @@ function Icon({ name, size = 16 }) {
     case 'pause': return <svg {...p}><path d="M8 5v14" /><path d="M16 5v14" /></svg>;
     case 'arrow': return <svg {...p}><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>;
     case 'clock': return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
+    case 'search': return <svg {...p}><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>;
     case 'edit': return <svg {...p}><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg>;
     case 'info': return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v6" /><path d="M12 7.5v.5" /></svg>;
     case 'plus': return <svg {...p}><path d="M12 5v14" /><path d="M5 12h14" /></svg>;

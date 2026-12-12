@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BackupContext } from '../lib/store/BackupContext';
 import { AccountChip, AccountBody, ConsentBody, PrivacyBody } from '../features/hesap/Account';
-import { addShares, customsNoTwin, exShare, itemShares, libTwinOf, searchAlias, twinRecency } from '../lib/data/exlib';
+import { addShares, customsNoTwin, exShare, itemShares, kindMatch, libTwinOf, searchAlias, twinRecency } from '../lib/data/exlib';
 import { addDetail, detName, detailSearch, exDetail } from '../lib/data/exdetail';
 import { PlanSym } from '../features/plan/PlanSym';
 import { daySymbol, planOrder, sessionSymbol } from '../features/plan/planSymbols';
@@ -283,12 +283,15 @@ function exDot(e) {
   if (!e) return null;
   if (e.kind === 'beceri') return <span className="sdot" title={t('Beceri')} />;
   if (e.kind === 'dovus') return <span className="sdot dv" title={t('Dövüş')} />;
+  if (e.kind === 'mobilite') return <span className="sdot mb" title={t('Mobilite')} />;
   return e.kind === 'plyo' ? <span className={'pdot i' + (e.int || 2)} title={t('Yoğunluk: {x}', { x: PLYO_INT[e.int || 2] })} /> : e.fat ? <span className={'fatdot f' + e.fat} title={t('Yorgunluk: {x}', { x: FAT[e.fat] })} /> : null;
 }
 function exLine(e) {
   if (!e.eq) return muscleName(e.muscle);
   if (e.kind === 'beceri') return muscleName(e.muscle) + ' · ' + EQ[e.eq] + ' · ' + t('beceri') + (e.h ? ' · ' + t('süre') : '');
   if (e.kind === 'dovus') return muscleName(e.muscle) + ' · ' + EQ[e.eq] + ' · ' + t('raund × süre');
+  // V53 · mobilite: tekrar ya da süre, kilo ve efor yok
+  if (e.kind === 'mobilite') return muscleName(e.muscle) + ' · ' + EQ[e.eq] + ' · ' + t('mobilite') + ' · ' + (e.h ? t('süre') : t('tekrar'));
   // V51: özel harekette (customPick) eq var, prof yok; PROF[undefined].k Hareket ekle penceresini çökertiyordu
   const tail = e.kind === 'plyo' ? t('yoğunluk {x}', { x: lower(PLYO_INT[e.int || 2].split(' ')[0]) }) : PROF[e.prof]?.k;
   return [muscleName(e.muscle), EQ[e.eq], tail].filter(Boolean).join(' · ');
@@ -306,18 +309,21 @@ function FactChips({ ex }) {
       <span className="fact" title={t('Bir zor set kaslara bu paylarla sayılır')}><b>{muscleName(ex.muscle)}</b>{shareTxt(ex)}</span>
       {ex.id && exDetail(ex).length ? <span className="fact det" title={t('Ayrıntılı kaslar')}>{exDetail(ex).map(([c, f]) => detName(c) + (f < 1 ? ' ' + fracTxt(f) : '')).join(', ')}</span> : null}
       {ex.eq ? <span className="fact">{EQ[ex.eq]}</span> : null}
-      {ex.kind && ex.kind !== 'kuvvet' ? <span className={'fact ' + (ex.kind === 'beceri' ? 'skill' : 'kind')}>{ex.kind === 'plyo' ? t('Pliometrik') : ex.kind === 'beceri' ? t('Beceri') : ex.kind === 'dovus' ? t('Dövüş · raund × süre') : ex.kind === 'isinma' ? t('Isınma') : ex.kind === 'izometrik' ? t('İzometrik · kilo × süre') : t('Olimpik')}</span> : null}
+      {ex.kind && ex.kind !== 'kuvvet' ? <span className={'fact ' + (ex.kind === 'beceri' ? 'skill' : 'kind')}>{ex.kind === 'plyo' ? t('Pliometrik') : ex.kind === 'beceri' ? t('Beceri') : ex.kind === 'dovus' ? t('Dövüş · raund × süre') : ex.kind === 'isinma' ? t('Isınma') : ex.kind === 'izometrik' ? t('İzometrik · kilo × süre') : ex.kind === 'mobilite' ? (ex.h ? t('Mobilite · süre') : t('Mobilite · tekrar')) : t('Olimpik')}</span> : null}
+      {ex.mob ? <span className="fact kind">{t('Mobiliteye de hizmet eder')}</span> : null}
       {ex.kind === 'beceri' && ex.h ? <span className="fact skill">{t('Süreyle tutulur')}</span> : null}
-      {ex.kind === 'plyo'
+      {ex.kind === 'mobilite'
+        ? <span className="fact">{t('Zor sete ve yorgunluğa girmez')}</span>
+        : ex.kind === 'plyo'
         ? <span className={'fact fat' + Math.min(3, ex.int || 2)}>{t('Yoğunluk: {x}', { x: PLYO_INT[ex.int || 2] })}</span>
         : <span className={'fact fat' + ex.fat}>{t('Yorgunluk: {x}', { x: FAT[ex.fat] })}</span>}
-      {ex.kind !== 'plyo' && ex.kind !== 'beceri' && ex.kind !== 'dovus' && ex.kind !== 'izometrik' && ex.prof ? <span className="fact prof" title={PROF[ex.prof].d}>{PROF[ex.prof].k}</span> : null}
+      {ex.kind !== 'plyo' && ex.kind !== 'beceri' && ex.kind !== 'dovus' && ex.kind !== 'izometrik' && ex.kind !== 'mobilite' && ex.prof ? <span className="fact prof" title={PROF[ex.prof].d}>{PROF[ex.prof].k}</span> : null}
     </div>
   );
 }
 // V33 · antrenman öncesi ısınma listelerin başında
 const LIB_WARM_FIRST = warmFirst(EX_LIB);
-const EX_KINDS = [['all', 'Tümü'], ['kuvvet', 'Kuvvet'], ['izometrik', 'İzometrik'], ['olimpik', 'Olimpik'], ['plyo', 'Pliometrik'], ['beceri', 'Beceri'], ['dovus', 'Dövüş'], ['isinma', 'Isınma']]; // etiketler gösterimde t() ile
+const EX_KINDS = [['all', 'Tümü'], ['kuvvet', 'Kuvvet'], ['izometrik', 'İzometrik'], ['olimpik', 'Olimpik'], ['plyo', 'Pliometrik'], ['beceri', 'Beceri'], ['dovus', 'Dövüş'], ['mobilite', 'Mobilite'], ['isinma', 'Isınma']]; // etiketler gösterimde t() ile
 function useExFilter(all, initGrp) {
   const [q, setQ0] = useState('');
   const [kind, setKind0] = useState('all');
@@ -329,11 +335,11 @@ function useExFilter(all, initGrp) {
   // Arama iki dilde de eşleşir: Türkçe ve İngilizce ad, kas ve ekipman.
   const hay = useMemo(() => new Map(all.map((e) => [e, normTr(e.name + ' ' + (e.en || '') + ' ' + searchAlias(e.id) + ' ' + e.muscle + ' ' + muscleName(e.muscle) + ' ' + (EQ[e.eq] || '') + ' ' + (e.id && e.en ? detailSearch(e) : ''))])), [all]);
   const base = toks.length ? all.filter((e) => toks.every((tok) => hay.get(e).includes(tok))) : all;
-  const byKind = base.filter((e) => kind === 'all' || (e.kind || 'kuvvet') === kind);
+  const byKind = base.filter((e) => kindMatch(e, kind));
   const list = byKind.filter((e) => (!grp || e.muscle === grp) && (!eq || e.eq === eq));
   const groups = MUSCLES.map((m) => [m, byKind.filter((e) => e.muscle === m && (!eq || e.eq === eq)).length]).filter((x) => x[1]);
   const eqs = Object.keys(EQ).map((k) => [k, byKind.filter((e) => e.eq === k && (!grp || e.muscle === grp)).length]).filter((x) => x[1]);
-  const kinds = EX_KINDS.map(([k, label]) => [k, t(label), k === 'all' ? base.length : base.filter((e) => (e.kind || 'kuvvet') === k).length]);
+  const kinds = EX_KINDS.map(([k, label]) => [k, t(label), base.filter((e) => kindMatch(e, k)).length]);
   return { q, setQ: wrap(setQ0), kind, setKind: wrap(setKind0), grp, setGrp: wrap(setGrp0), eq, setEq: wrap(setEq0), lim, more: () => setLim(lim + 60), list, groups, eqs, kinds };
 }
 function ExFilterBar({ f, idp, placeholder }) {
@@ -779,6 +785,22 @@ function SetDetailBody({ set, idx, exId, name, onDelete, onClose }) {
       </div>
     );
   }
+  // V53 · mobilite seti: tekrar ya da süre; hesaplara girmez
+  if (set.mob) {
+    return (
+      <div className="setd">
+        <div className="setd-top">
+          <span className="setd-n mono">{t('Set')} {idx + 1} · {t('Mobilite')}</span>
+          <span className="setd-v mono">{set.iso ? isoSetTxt(set) : t('{n} tkr', { n: set.reps })}</span>
+          <span className="setd-t mono">{hm(set.at)}</span>
+        </div>
+        <p className="sd-note">{t('Zor sete, yorgunluğa ve tonaja girmez')}</p>
+        {set.tags && set.tags.length ? <div className="chips-wrap">{set.tags.map((x) => <span key={x} className="fchip on">{t(x)}</span>)}</div> : null}
+        {set.note ? <p className="sd-note">{set.note}</p> : null}
+        {onDelete ? <HoldButton id="set-del" className="btn ghost sm danger-t setd-del" onHold={() => { onDelete(); onClose(); }}><Icon name="trash" size={13} /> {t('Seti sil')}</HoldButton> : null}
+      </div>
+    );
+  }
   if (set.skill) {
     const lib = libById(exId);
     const q = SKILL_Q[set.q || 0] || SKILL_Q[0];
@@ -984,13 +1006,15 @@ function SummaryBody({ session, st, put, del, openSheet, onDelete, onClose }) {
                         ? t('ısn')
                         : z.skill
                         ? skillSetTxt(z)
+                        : z.mob && !z.iso
+                        ? t('{n} tkr', { n: z.reps })
                         : z.iso
                         ? isoSetTxt(z)
                         : z.plyo
                           ? (z.timed ? plyoChip(z) : Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' + z.reps : t('{n} temas', { n: z.reps }))
                           : noLoad(z) ? styleTag(z) : nf(Number(z.kg)) + '×' + z.reps}
                     </span>
-                    <i style={z.warm ? { background: '#4aa8ff', width: '100%', opacity: 0.6 } : z.skill ? { background: (SKILL_Q[z.q || 0] || SKILL_Q[0]).c, width: '100%' } : z.plyo ? { background: PLYO_Q[z.q || 0].c, width: '100%' } : { background: vlColor(z.vl), width: Math.max(10, z.vl * 100) + '%' }} />
+                    <i style={z.warm ? { background: '#4aa8ff', width: '100%', opacity: 0.6 } : z.mob ? { background: '#6be3a4', width: '100%' } : z.skill ? { background: (SKILL_Q[z.q || 0] || SKILL_Q[0]).c, width: '100%' } : z.plyo ? { background: PLYO_Q[z.q || 0].c, width: '100%' } : { background: vlColor(z.vl), width: Math.max(10, z.vl * 100) + '%' }} />
                     <small className="mono">{hm(z.at)}</small>
                   </button>
                 ))}
@@ -1934,9 +1958,16 @@ function ExerciseBody({ exId, name, st, put }) {
   const latKind = m && m.id === 'band-yana-acis' ? 'band' : m && m.id === 'kablo-yana-acis' ? 'cable' : 'db';
   const plyo = m && m.kind === 'plyo';
   const skill = m && m.kind === 'beceri';
-  const setTxt = (z) => (z.dur ? warmSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo && z.timed ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + t('{n} sn', { n: nf(Number(z.hold) || 0) }) : z.plyo ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps : (z.warm ? t('ısn') : noLoad(z) ? styleTag(z) : nf(Number(z.kg)) + '×' + z.reps));
+  const setTxt = (z) => (z.dur ? warmSetTxt(z) : z.skill ? skillSetTxt(z) : z.mob && !z.iso ? t('{n} tkr', { n: z.reps }) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo && z.timed ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + t('{n} sn', { n: nf(Number(z.hold) || 0) }) : z.plyo ? (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps : (z.warm ? t('ısn') : noLoad(z) ? styleTag(z) : nf(Number(z.kg)) + '×' + z.reps));
+  // V53 · bütün hareketlerde (özel dahil) adıyla Google araması; tarayıcıda açılır
+  const gq = m ? exName(m) : name || (own && own.name) || '';
   return (
     <div className="exsheet">
+      {gq ? (
+        <a id="ex-google" className="btn ghost sm ex-google" href={'https://www.google.com/search?q=' + encodeURIComponent(gq)} target="_blank" rel="noopener noreferrer">
+          <Icon name="search" size={13} /> {t('Google’da ara: {x}', { x: gq })}
+        </a>
+      ) : null}
       <FactChips ex={m} />
       {attrs ? (
         <details className="ex-attrs" id="ex-attrs" open={!m}>
@@ -1945,7 +1976,7 @@ function ExerciseBody({ exId, name, st, put }) {
         </details>
       ) : null}
       {m && m.en ? <ExAltName m={m} /> : null}
-      {m && !plyo && !skill && m.prof ? <p className="ex-prof">{PROF[m.prof].d}.</p> : null}
+      {m && !plyo && !skill && m.kind !== 'mobilite' && m.prof ? <p className="ex-prof">{PROF[m.prof].d}.</p> : null}
       {m && m.not ? <p className="ex-tip"><Icon name="info" size={13} /> {t(m.not)}</p> : null}
       {skill ? (
         <p className="ex-skill-note">{t('Beceri dinçken öğrenilir: antrenmanın başında, kalite düşünce bırak.')}</p>
@@ -2004,9 +2035,9 @@ function GoalBody({ id, st, put, del, addCustom, onClose }) {
   const curPerfLib = libById(perf.exId);
   const recorded = st.sessions.filter(s => s.status === 'done').sort((a, b) => b.startedAt - a.startedAt)
     .flatMap(s => s.items.filter(it => bestE1(it.sets)).map(it => exMeta(it.exId, it.name)))
-    .filter(e => e && e.kind !== 'plyo' && e.kind !== 'beceri' && e.kind !== 'dovus');
-  const suggestedPerf = [...new Map([...recorded, ...EX_LIB.filter(e => e.kind !== 'plyo' && e.kind !== 'beceri' && e.kind !== 'isinma' && e.kind !== 'dovus' && e.fat >= 2)].map(e => [e.id, e])).values()];
-  const perfOpts = (toks.length ? EX_LIB.filter(e => e.kind !== 'plyo' && e.kind !== 'beceri' && e.kind !== 'isinma' && e.kind !== 'dovus' && toks.every(t => normTr(e.name + ' ' + e.en).includes(t))) : suggestedPerf).slice(0, 8);
+    .filter(e => e && e.kind !== 'plyo' && e.kind !== 'beceri' && e.kind !== 'dovus' && e.kind !== 'mobilite');
+  const suggestedPerf = [...new Map([...recorded, ...EX_LIB.filter(e => e.kind !== 'plyo' && e.kind !== 'beceri' && e.kind !== 'isinma' && e.kind !== 'dovus' && e.kind !== 'mobilite' && e.fat >= 2)].map(e => [e.id, e])).values()];
+  const perfOpts = (toks.length ? EX_LIB.filter(e => e.kind !== 'plyo' && e.kind !== 'beceri' && e.kind !== 'isinma' && e.kind !== 'dovus' && e.kind !== 'mobilite' && toks.every(t => normTr(e.name + ' ' + e.en).includes(t))) : suggestedPerf).slice(0, 8);
   const perfValid = !!perf.exId && Number(perf.base) > 0 && Number(perf.target) > Number(perf.base);
   const selectPerf = (e) => {
     const pts = e1Series(st.sessions, e.id, e.name);
@@ -2016,7 +2047,7 @@ function GoalBody({ id, st, put, del, addCustom, onClose }) {
   // Öğrenme seçenekleri (önce beceri hareketleri, sonra diğerleri, en fazla 8)
   const allSkillCandidates = useMemo(() => {
     const skills = EX_LIB.filter((e) => e.kind === 'beceri');
-    const others = EX_LIB.filter((e) => e.kind !== 'beceri' && e.kind !== 'isinma' && e.kind !== 'dovus');
+    const others = EX_LIB.filter((e) => e.kind !== 'beceri' && e.kind !== 'isinma' && e.kind !== 'dovus' && e.kind !== 'mobilite');
     const customs = customsNoTwin(st.custom || []).map((c) => ({ id: c.id, name: c.name, en: '', muscle: c.muscle, kind: 'kuvvet' }));
     return [...skills, ...others, ...customs];
   }, [st.custom]);

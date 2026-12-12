@@ -13,6 +13,7 @@
    Kurala uymayan satırda pay elle yazılır: 'H:.25' (ikincil kas listesindeki sıra ve kaslar değişmez). */
 import { byLang } from '../../i18n';
 import { V39_ROWS } from './exlib-v39';
+import { MOB_ROWS, MOB_TAG } from './exlib-mob';
 
 const MUS_CODE = { G: 'Göğüs', OO: 'Omuz (ön)', OY: 'Omuz (yan)', OA: 'Omuz (arka)', S: 'Sırt', T: 'Trapez', B: 'Bel', BI: 'Biceps', TR: 'Triceps', OK: 'Ön kol', K: 'Karın', Q: 'Quadriceps', H: 'Hamstring', KA: 'Kalça', AD: 'Adduktor', BA: 'Baldır', TI: 'Tibialis', BO: 'Boyun', TV: 'Tüm vücut' };
 // Etiketler gösterim içindir; dile göre değişir (V21). Kas adları (MUS_CODE) ise veri olarak Türkçe saklanır.
@@ -20,13 +21,15 @@ const EQ = byLang('eq', {
   tr: { bb: 'Barbell', db: 'Dumbbell', kb: 'Kettlebell', ez: 'EZ bar', tb: 'Trap bar', sm: 'Smith', cb: 'Kablo', mk: 'Makine', bw: 'Vücut ağırlığı', bd: 'Band', lm: 'Landmine', mb: 'Sağlık topu', pl: 'Plaka', sb: 'Özel bar', kz: 'Kızak', kt: 'Kutu / engel', sg: 'Strongman', dg: 'Diğer' },
   en: { bb: 'Barbell', db: 'Dumbbell', kb: 'Kettlebell', ez: 'EZ bar', tb: 'Trap bar', sm: 'Smith', cb: 'Cable', mk: 'Machine', bw: 'Bodyweight', bd: 'Band', lm: 'Landmine', mb: 'Medicine ball', pl: 'Plate', sb: 'Specialty bar', kz: 'Sled', kt: 'Box / hurdle', sg: 'Strongman', dg: 'Other' },
 });
-const KIND = byLang('kind', { tr: { k: 'Kuvvet', o: 'Olimpik', p: 'Pliometrik', b: 'Beceri', w: 'Isınma', d: 'Dövüş', s: 'İzometrik' }, en: { k: 'Strength', o: 'Olympic', p: 'Plyometric', b: 'Skill', w: 'Warm-up', d: 'Combat', s: 'Isometric' } });
+const KIND = byLang('kind', { tr: { k: 'Kuvvet', o: 'Olimpik', p: 'Pliometrik', b: 'Beceri', w: 'Isınma', d: 'Dövüş', s: 'İzometrik', m: 'Mobilite' }, en: { k: 'Strength', o: 'Olympic', p: 'Plyometric', b: 'Skill', w: 'Warm-up', d: 'Combat', m: 'Mobility', s: 'Isometric' } });
 const PLYO_INT = byLang('plyoint', { tr: ['', 'Düşük', 'Orta', 'Yüksek', 'Şok (reaktif)'], en: ['', 'Low', 'Moderate', 'High', 'Shock (reactive)'] });
-type Extra = { k?: 'o' | 'p' | 'b' | 'w' | 'd' | 's'; i?: 1 | 2 | 3 | 4; h?: 1; r?: number; bio?: 'bench' | 'rdl' | 'yanaacis'; not?: string };
+type Extra = { k?: 'o' | 'p' | 'b' | 'w' | 'd' | 's' | 'm'; i?: 1 | 2 | 3 | 4; h?: 1; r?: number; bio?: 'bench' | 'rdl' | 'yanaacis'; not?: string };
 export interface LibraryExercise {
   id: string; name: string; en: string; muscle: string; sec: string[];
-  eq: keyof typeof EQ; kind: 'kuvvet' | 'olimpik' | 'plyo' | 'beceri' | 'isinma' | 'dovus' | 'izometrik'; fat: 1 | 2 | 3;
+  eq: keyof typeof EQ; kind: 'kuvvet' | 'olimpik' | 'plyo' | 'beceri' | 'isinma' | 'dovus' | 'izometrik' | 'mobilite'; fat: 1 | 2 | 3;
   prof: 'a' | 'u' | 'o' | 'd'; rest: number; int?: 1 | 2 | 3 | 4; h?: 1;
+  /** V53 · başka türde olup mobiliteye de hizmet eder (Mobilite filtresinde görünür) */
+  mob?: true;
   bio?: Extra['bio']; not?: string;
 }
 export type Row = [string, string, string, keyof typeof MUS_CODE, string, keyof typeof EQ, 1 | 2 | 3, LibraryExercise['prof'], Extra?];
@@ -569,16 +572,19 @@ const EX_ROWS: Row[] = [
   /* V47 · kullanıcının yaptığı hareket, kütüphanede hep durur: sırtüstü, eller ve topuklar yerde, kalça açık tutuş.
      Arka zincir (bel dikleştiricileri, kalça, hamstring) + omuz ekstansiyonu (arka omuz) ve kilitli dirsek (triceps). */
   ['ters-plank', 'Ters plank', 'Reverse plank', 'B', 'KA,H,OA:.25,TR:.25', 'bw', 1, 'd', { k: 's' }],
+  /* ---------- V53 · mobilite: exlib-mob.ts ---------- */
+  ...MOB_ROWS,
 ];
 const EX_LIB: LibraryExercise[] = EX_ROWS.map(([id, name, en, mus, sec, eq, fat, prof, x]) => {
   const o = x || {};
-  const kind = o.k === 'o' ? 'olimpik' : o.k === 'p' ? 'plyo' : o.k === 'b' ? 'beceri' : o.k === 'w' ? 'isinma' : o.k === 'd' ? 'dovus' : o.k === 's' ? 'izometrik' : 'kuvvet';
-  const rest = o.r || (kind === 'dovus' ? 60 : kind === 'beceri' ? 90 : kind === 'plyo' ? ((o.i || 2) >= 4 ? 180 : 120) : kind === 'olimpik' ? 150 : fat === 3 ? 180 : fat === 2 ? 120 : 75);
+  const kind = o.k === 'o' ? 'olimpik' : o.k === 'p' ? 'plyo' : o.k === 'b' ? 'beceri' : o.k === 'w' ? 'isinma' : o.k === 'd' ? 'dovus' : o.k === 's' ? 'izometrik' : o.k === 'm' ? 'mobilite' : 'kuvvet';
+  const rest = o.r || (kind === 'mobilite' ? 30 : kind === 'dovus' ? 60 : kind === 'beceri' ? 90 : kind === 'plyo' ? ((o.i || 2) >= 4 ? 180 : 120) : kind === 'olimpik' ? 150 : fat === 3 ? 180 : fat === 2 ? 120 : 75);
   const e: LibraryExercise = { id, name, en, muscle: MUS_CODE[mus], sec: sec ? sec.split(',').map((c) => MUS_CODE[c.split(':')[0] as keyof typeof MUS_CODE]) : [], eq, kind, fat, prof, rest };
   if (o.i) e.int = o.i;
   if (o.h) e.h = o.h;
   if (o.bio) e.bio = o.bio;
   if (o.not) e.not = o.not;
+  if (MOB_TAG.has(id)) e.mob = true;
   return e;
 });
 
@@ -631,6 +637,18 @@ const SEARCH_ALIAS: Record<string, string> = {
   'makas-sicrama': 'jump lunge',
   'dizden-sicrama': 'kneel to squat jump kneeling squat jump',
   'bant-rotasyonel-row': 'atletik rotasyon band row',
+  // V53
+  'tibialis-raise': 'toe raise toe raises ayak ucu kaldırma',
+  'lu-raise': 'lu raises',
+  'plaka-lu-raise': 'lu raises',
+  'ice-donuk-calf': 'pigeon toe raises pigeon toed calf raises',
+  'releve-calf': 'releve calf raises',
+  'ayak-eversiyon': 'toe eversion ankle eversion',
+  'ayak-inversiyon': 'toe inversion ankle inversion',
+  'ayak-pompasi': 'ankle pumps',
+  'kedi-deve': 'cat cow',
+  'cocuk-pozu': 'childs pose',
+  'dunyanin-en-iyi': 'worlds greatest stretch',
 };
 const searchAlias = (id: string) => SEARCH_ALIAS[id] || '';
 
@@ -681,4 +699,10 @@ function twinRecency(last: Map<string, number>, custom: { id: string; name: stri
   return out;
 }
 
+/** V53 · tür filtresi: "Mobilite" mobilite türünü ve mobiliteye de hizmet eden (mob) hareketleri gösterir. */
+const kindMatch = (e: { kind?: string; mob?: boolean }, k: string) =>
+  k === 'all' || (k === 'mobilite' ? e.kind === 'mobilite' || !!e.mob : (e.kind || 'kuvvet') === k);
+/** V53 · süreyle girilen kütüphane hareketi: izometrik ya da süreli (h) mobilite. */
+const timedLib = (e?: Pick<LibraryExercise, 'kind' | 'h'> | null) => !!e && (e.kind === 'izometrik' || (e.kind === 'mobilite' && !!e.h));
+export { kindMatch, timedLib };
 export { EX_LIB, MUS_CODE, EQ, KIND, PLYO_INT, canBodyweight, WARMUP_ID, warmFirst, exShare, itemShares, addShares, searchAlias, libTwinOf, customsNoTwin, twinRecency };

@@ -1,27 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { EX_LIB, MUS_CODE, EQ, exShare, itemShares, addShares, searchAlias, libTwinOf, customsNoTwin, twinRecency } from './exlib';
+import { EX_LIB, MUS_CODE, EQ, exShare, itemShares, addShares, searchAlias, libTwinOf, customsNoTwin, twinRecency, kindMatch, timedLib } from './exlib';
+import { exAttrsOf } from './exattrs';
 import { DET, DET_BY_GROUP, exDetail, addDetail } from './exdetail';
 import referenceSource from '../../../reference/v09/exlib.js?raw';
 
 describe('hareket kütüphanesi', () => {
-  it('438 referans kaydını değiştirmeden taşır; 28 beceri, ısınma, V35, V39, V42 ve V47 eklemeleri (toplam 799)', () => {
+  it('438 referans kaydını değiştirmeden taşır; 28 beceri, ısınma, V35, V39, V42, V47 ve V53 eklemeleri (toplam 855)', () => {
     const reference = JSON.parse(new Function(referenceSource + ';return JSON.stringify(EX_LIB)')());
     // V42: saf tutuşlar izometrik türüne taşındı; kimlik, ad, kas ve dinlenme aynı kalır
     const MOVED = new Set(['duvar-oturusu', 'copenhagen-plank', 'dead-hang', 'plank', 'agirlikli-plank', 'yan-plank', 'hollow-hold']);
-    expect(EX_LIB.slice(0, 438).map(ex => (MOVED.has(ex.id) ? { ...ex, kind: 'kuvvet' } : ex))).toEqual(reference);
+    // V53: mobiliteye de hizmet edenler `mob` etiketi taşır (referansta yok)
+    expect(EX_LIB.slice(0, 438).map(({ mob, ...ex }) => (void mob, MOVED.has(ex.id) ? { ...ex, kind: 'kuvvet' } : ex))).toEqual(reference);
     expect(EX_LIB.filter(ex => MOVED.has(ex.id)).every(ex => ex.kind === 'izometrik')).toBe(true);
-    expect(EX_LIB).toHaveLength(799);
+    expect(EX_LIB).toHaveLength(855);
     // V39 öncesi 470 kaydın sırası değişmez (eski kimlikler aynı yerde)
     expect(EX_LIB[469].id).toBe('capraz-squat-jump');
-    expect(['kuvvet', 'olimpik', 'plyo', 'beceri', 'isinma', 'dovus', 'izometrik'].map(kind => EX_LIB.filter(ex => ex.kind === kind).length)).toEqual([560, 56, 91, 31, 1, 28, 32]);
+    expect(['kuvvet', 'olimpik', 'plyo', 'beceri', 'isinma', 'dovus', 'izometrik', 'mobilite'].map(kind => EX_LIB.filter(ex => ex.kind === kind).length)).toEqual([563, 56, 91, 31, 1, 28, 32, 53]);
     expect(EX_LIB.find(ex => ex.id === 'smith-izometrik-curl')).toMatchObject({ kind: 'izometrik', eq: 'sm', muscle: 'Biceps', rest: 90 });
     expect(EX_LIB.find(ex => ex.id === 'smith-izometrik-ters-curl')).toMatchObject({ kind: 'izometrik', eq: 'sm', muscle: 'Ön kol' });
   });
 
   it('benzersiz kimlik, ad ve geçerli kas/ekipman kullanır', () => {
-    expect(new Set(EX_LIB.map(ex => ex.id)).size).toBe(799);
-    expect(new Set(EX_LIB.map(ex => ex.name.toLocaleLowerCase('tr'))).size).toBe(799);
-    expect(new Set(EX_LIB.map(ex => ex.en.toLowerCase())).size).toBe(799);
+    expect(new Set(EX_LIB.map(ex => ex.id)).size).toBe(855);
+    expect(new Set(EX_LIB.map(ex => ex.name.toLocaleLowerCase('tr'))).size).toBe(855);
+    expect(new Set(EX_LIB.map(ex => ex.en.toLowerCase())).size).toBe(855);
     const muscles = Object.values(MUS_CODE);
     expect(muscles).toHaveLength(19);
     for (const ex of EX_LIB) {
@@ -130,5 +132,26 @@ describe('hareket kütüphanesi', () => {
     const merged = twinRecency(last, custom);
     expect(merged.get('ters-plank')).toBe(500);
     expect(last.has('ters-plank')).toBe(false);
+  });
+  it('V53 · mobilite türü ve etiketi; istenen ayak ve omuz hareketleri', () => {
+    const mob = EX_LIB.filter((ex) => ex.kind === 'mobilite');
+    expect(mob).toHaveLength(53);
+    expect(mob.every((ex) => ex.rest === 30 && ex.fat === 1)).toBe(true);
+    // süreli (esneme, asılış) ve tekrarlı (CARs, geçiş, sallama) ayrımı
+    expect(EX_LIB.find((ex) => ex.id === 'guvercin-esnetme')).toMatchObject({ kind: 'mobilite', h: 1, muscle: 'Kalça' });
+    expect(EX_LIB.find((ex) => ex.id === 'kalca-90-90')?.h).toBeUndefined();
+    expect(timedLib(EX_LIB.find((ex) => ex.id === 'kanepe-esnetme'))).toBe(true);
+    expect(exAttrsOf('kanepe-esnetme', '').measure).toBe('sure');
+    expect(exAttrsOf('kalca-cars', '').measure).toBe('tekrar');
+    // istenenler: eversiyon, inversiyon, ayak pompası mobilite; relevé ve içe dönük calf raise kuvvet + mobilite etiketi
+    for (const id of ['ayak-eversiyon', 'ayak-inversiyon', 'ayak-pompasi']) expect(EX_LIB.find((ex) => ex.id === id)?.kind).toBe('mobilite');
+    for (const id of ['releve-calf', 'ice-donuk-calf', 'plaka-lu-raise', 'lu-raise', 'tibialis-raise']) expect(EX_LIB.find((ex) => ex.id === id)).toMatchObject({ kind: 'kuvvet', mob: true });
+    // Mobilite filtresi türü ve etiketlileri birlikte gösterir; diğer filtreler değişmez
+    const inMob = EX_LIB.filter((ex) => kindMatch(ex, 'mobilite'));
+    expect(inMob.length).toBe(53 + EX_LIB.filter((ex) => ex.mob).length);
+    expect(EX_LIB.filter((ex) => kindMatch(ex, 'kuvvet')).length).toBe(563);
+    // arama: "toe raise" tibialis raise'i, "pigeon toe" içe dönük calf raise'i bulur
+    expect(searchAlias('tibialis-raise')).toContain('toe raise');
+    expect(searchAlias('ice-donuk-calf')).toContain('pigeon');
   });
 });

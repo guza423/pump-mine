@@ -11,6 +11,7 @@ import { backStack } from '../app/back';
 import { dateKey } from '../features/plan/plans';
 import { LEGAL_KEY, readAcceptance } from '../legal/acceptance';
 import { LEGAL } from '../legal/meta';
+import { sessionStats } from '../features/antrenman/core';
 
 const native = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(), checkPermissions: vi.fn(), requestPermissions: vi.fn() }));
 vi.mock('@capacitor/core', async importOriginal => {
@@ -1462,6 +1463,54 @@ describe('ana ekran akışları', () => {
     expect(s.items[0].sets[0]).toMatchObject({ iso: true, hold: 42 });
     expect(container.querySelector('#tmr-stop')).toBeNull();
   });
+  it('V53 · mobilite: kilo ve efor yok; süreli olan süreyle, tekrarlı olan tekrarla kaydedilir, zor sete girmez; bilgide Google araması', async () => {
+    const { container } = render(<App />);
+    const click = selector => fireEvent.click(container.querySelector(selector));
+    await waitFor(() => expect(container.querySelector('.skeleton')).toBeNull());
+    click('#tab-antrenman');
+    click('#free-session');
+    await waitFor(() => expect(container.querySelector('#ses-add-first')).toBeTruthy());
+    click('#ses-add-first');
+    // Mobilite filtresi
+    fireEvent.click(screen.getByRole('tab', { name: 'Mobilite' }));
+    fireEvent.change(container.querySelector('#ex-search'), { target: { value: 'güvercin esnetmesi' } });
+    fireEvent.click(container.querySelector('.pk'));
+    fireEvent.change(container.querySelector('#ex-search'), { target: { value: 'kalça 90/90' } });
+    fireEvent.click(container.querySelector('.pk'));
+    click('#pick-add');
+    await waitFor(() => expect(container.querySelectorAll('.card-main').length).toBe(2));
+    fireEvent.click(container.querySelectorAll('.card-main')[0]);
+    await waitFor(() => expect(container.querySelector('.px-mob-stage')).toBeTruthy());
+    // süreli: süre barı + sayaç; kilo barı, efor, set tarzı yok
+    expect(container.querySelector('[id^="hold-"]')).toBeTruthy();
+    expect(container.querySelector('#tmr-start')).toBeTruthy();
+    expect(container.querySelector('[id^="kg-"]')).toBeNull();
+    expect(container.querySelector('#speed-warm')).toBeNull();
+    expect(container.querySelector('#set-style')).toBeNull();
+    click('#log-set');
+    await waitFor(async () => { const s = (await db.sessions.toArray())[0]; expect(s.items[0].sets).toHaveLength(1); });
+    let s = (await db.sessions.toArray())[0];
+    expect(s.items[0].sets[0]).toMatchObject({ mob: true, iso: true, hold: 30, kg: 0, rir: 9 });
+    // tekrarlı: tekrar barı, aralık düğmesi yok
+    fireEvent.click(await screen.findByRole('button', { name: 'GEÇ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Geri: antrenman listesi' }));
+    await waitFor(() => expect(container.querySelectorAll('.card-main').length).toBe(2));
+    fireEvent.click(container.querySelectorAll('.card-main')[1]);
+    await waitFor(() => expect(container.querySelector('.px-rep-bar')).toBeTruthy());
+    expect(container.querySelector('#rep-range')).toBeNull();
+    expect(container.querySelector('[id^="hold-"]')).toBeNull();
+    click('#log-set');
+    await waitFor(async () => { s = (await db.sessions.toArray())[0]; expect(s.items[1].sets).toHaveLength(1); });
+    expect(s.items[1].sets[0]).toMatchObject({ mob: true, reps: 10, kg: 0 });
+    expect(s.items[1].sets[0].iso).toBeUndefined();
+    expect(sessionStats(s)).toMatchObject({ n: 2, hard: [], hardN: 0, tonnage: 0 });
+    // hareket bilgisi: Google araması
+    fireEvent.click(container.querySelector('.px-head-btn'));
+    await waitFor(() => expect(container.querySelector('#ex-google')).toBeTruthy());
+    expect(container.querySelector('#ex-google').getAttribute('href')).toContain('google.com/search?q=');
+    expectHealthy();
+  });
+
   it('V43 · Lab › Kaslar: listeden kas seçilir, o kasa vuran hareketler pay sırasıyla çıkar; derin kas çip olur', async () => {
     const { container } = render(<App />);
     const click = selector => fireEvent.click(container.querySelector(selector));

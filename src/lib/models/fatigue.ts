@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { EX_LIB, PLYO_W, SKILL_W, FIGHT_RPE, isPlyo, isSkill, isWarmEx, isFight, fightSetTxt, skillSetTxt, isoSetTxt, plyoChip, sessionStats, bestE1, hasNum, nf } from "../../features/antrenman/core";
+import { EX_LIB, PLYO_W, SKILL_W, FIGHT_RPE, isPlyo, isSkill, isWarmEx, isFight, isMob, fightSetTxt, skillSetTxt, isoSetTxt, plyoChip, sessionStats, bestE1, hasNum, nf } from "../../features/antrenman/core";
 import { weekProgram } from "../../features/plan/plans";
 import { addShares } from "../data/exlib";
 import { clamp, DROP_FAT, isDrop, isHard, noLoad, setCredit, SPEED, styleTag } from "./training";
@@ -106,7 +106,7 @@ export function planStats(program) {
   (program ? program.days : []).forEach((d) => {
     const mult = d.weekday == null && Array.isArray(d.weekdays) && d.weekdays.length ? d.weekdays.length : 1;
     d.items.forEach((it) => {
-      if (isPlyo(it.exId) || isSkill(it.exId) || isWarmEx(it.exId) || isFight(it.exId) || 10 - rpeMid(it.rpeMin, it.rpeMax) > 4) return;
+      if (isPlyo(it.exId) || isSkill(it.exId) || isWarmEx(it.exId) || isFight(it.exId) || isMob(it.exId) || 10 - rpeMid(it.rpeMin, it.rpeMax) > 4) return;
       addShares(muscles, it, Number(it.sets || 0) * mult);
       sets += Number(it.sets || 0) * mult;
     });
@@ -331,7 +331,7 @@ export function simulatePlan(p) {
     if (lib && lib.kind === 'plyo') return a + Number(it.sets || 0) * repMid(it.repMin, it.repMax) * PLYO_W[lib.int || 2];
     if (lib && lib.kind === 'beceri') return a + Number(it.sets || 0) * repMid(it.repMin, it.repMax) * SKILL_W[lib.fat || 1];
     if (lib && lib.kind === 'dovus') return a + Number(it.sets || 0) * fightW({ dur: Number(it.dur) || 3, z: Number(it.z) || 3 }, lib);
-    if (lib && lib.kind === 'isinma') return a;
+    if (lib && (lib.kind === 'isinma' || lib.kind === 'mobilite')) return a;
     const r = 10 - rpeMid(it.rpeMin, it.rpeMax);
     return r > 4 ? a : a + Number(it.sets || 0) * proxW(r) * costW(it.exId, it.name);
   }, 0);
@@ -376,7 +376,7 @@ export function prevPerf(sessions, item, beforeTs) {
     .find((x) => x.items.some((it) => (item.exId && it.exId === item.exId) || it.name === item.name));
   if (!s) return null;
   const it = s.items.find((i) => (item.exId && i.exId === item.exId) || i.name === item.name);
-  return it && it.sets.length ? it.sets.map((z) => z.fight ? fightSetTxt(z) : z.skill ? skillSetTxt(z) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo ? (z.timed ? plyoChip(z) : (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps) : noLoad(z) ? styleTag(z) : nf(Number(z.kg)) + '×' + z.reps).join(', ') : null;
+  return it && it.sets.length ? it.sets.map((z) => z.fight ? fightSetTxt(z) : z.skill ? skillSetTxt(z) : z.mob && !z.iso ? t('{n} tkr', { n: z.reps }) : z.iso && !z.warm ? isoSetTxt(z) : z.plyo ? (z.timed ? plyoChip(z) : (Number(z.kg) ? '+' + nf(Number(z.kg)) + '×' : '') + z.reps) : noLoad(z) ? styleTag(z) : nf(Number(z.kg)) + '×' + z.reps).join(', ') : null;
 }
 
 // Antrenmana başlarken ve bitirirken yorgunluk (o günün uykusu dahil)
@@ -392,7 +392,7 @@ export const setRpe = (x) => {
   if (x.lvl != null && SPEED[x.lvl]) return SPEED[x.lvl].rpe;
   return Number.isFinite(Number(x.rir)) && x.rir != null ? clamp(10 - Number(x.rir), 1, 10) : null;
 };
-const effortSet = (x) => !x.plyo && !x.skill && !x.fight && !x.warm;
+const effortSet = (x) => !x.plyo && !x.skill && !x.fight && !x.warm && !x.mob;
 export function periodMetrics(list, days) {
   let dur = 0, sets = 0, hard = 0, ton = 0, rpe = 0, rset = 0, rir = 0, riset = 0, contacts = 0;
   list.forEach((s) => {
