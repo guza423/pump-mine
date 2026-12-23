@@ -1326,3 +1326,24 @@
 .px .px-mob-stage b { color: #6be3a4; font-size: 16px; }
 .px .px-mob-stage span { font-size: 13px; line-height: 1.35; color: var(--tx); }
 .px .px-mob-stage small { font-size: 12px; color: var(--mt); }
+/* V54 · haftalık yük: hafta gezinme ve kademeli bar (1–5 korur, 5–10 büyütür, 10–20 en iyi, 20+ yüksek) */
+.pxt .wd-nav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; }
+.pxt .wd-arrow { width: 44px; height: 40px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--px-ln); background: var(--px-pn2); color: var(--px-tx); cursor: pointer; padding: 0; }
+.pxt .wd-arrow:disabled { opacity: 0.35; cursor: default; }
+.pxt .wd-arrow:not(:disabled):active { transform: translateY(2px); }
+.pxt .wd-range { text-align: center; font-size: 13px; font-weight: 700; color: var(--px-tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pxt .mbar-z.keep { background: rgba(122, 199, 192, 0.16); }
+.pxt .mbar-z.grow { background: repeating-linear-gradient(90deg, rgba(168, 224, 95, 0.2) 0 2px, transparent 2px 6px); }
+.pxt .mbars.tiered .mbar.keep .mbar-f { background: #7ac7c0; }
+.pxt .mbars.tiered .mbar.grow .mbar-f { background: #a8e05f; }
+.pxt .mbars.tiered .mbar.ok .mbar-f { background: var(--ok); }
+.pxt .mbars.tiered .mbar.high .mbar-f { background: var(--px-gold); }
+.pxt .mbar-c.keep b, .pxt .mbar-tier.keep, .pxt .mbar-s.keep { color: #7ac7c0; }
+.pxt .mbar-c.grow b, .pxt .mbar-tier.grow, .pxt .mbar-s.grow { color: #a8e05f; }
+.pxt .mbar-tier.ok { color: var(--ok); }
+.pxt .mbars.tiered .mbar-c.high b, .pxt .mbar-tier.high, .pxt .mbars.tiered .mbar-s.high { color: var(--px-gold); }
+.pxt .mbar-tier { font-size: 11px; font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; }
+/* V54 · özet: plansız antrenmanın takvim sembolü (rastgele değiştir) */
+.pxt .sum-when-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pxt .sum-when-row .sum-when { margin: 0; min-width: 0; }
+.pxt .sum-sym { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; min-height: 0; height: 30px; padding: 0 8px; border: 2px dashed var(--px-ln); background: transparent; color: var(--px-mt); cursor: pointer; }

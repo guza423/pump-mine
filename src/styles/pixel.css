@@ -2663,3 +2663,10 @@
 .px .px-pump-drops svg:nth-child(3) { animation-delay: 0.4s; }
 @media (max-width: 430px) { .px .px-timed .go:not(.px-tmr-run) { font-size: 14px; } }
 @media (max-width: 360px) { .px .px-timed .go:not(.px-tmr-run) { font-size: 13px; } }
+/* V54 · sayaç hazırlığı (−5 … −1): sayılmaz, altın; 0'da turkuaza döner */
+.px .go.px-tmr-run.prep { background: var(--pn2); color: var(--gold); box-shadow: 0 -4px 0 0 var(--gold), 0 4px 0 0 var(--gold), -4px 0 0 0 var(--gold), 4px 0 0 0 var(--gold), 0 10px 0 0 var(--sh); }
+.px .go.px-tmr-run.prep .px-tmr-t { animation: px-tmr-beat 1s steps(2, end) infinite; }
+@keyframes px-tmr-beat { 50% { opacity: 0.55; } }
+/* V54 · plansız antrenmanın takvim sembolü (süren idman başlığında, göze batmadan) */
+.px .px-ses-sym { flex: 0 0 auto; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; padding: 0; border: 2px dashed var(--ln); background: transparent; cursor: pointer; }
+.px .px-ses-sym:active { transform: translateY(2px); }

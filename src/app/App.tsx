@@ -5,7 +5,7 @@ import { AccountChip, AccountBody, ConsentBody, PrivacyBody } from '../features/
 import { addShares, customsNoTwin, exShare, itemShares, kindMatch, libTwinOf, searchAlias, twinRecency } from '../lib/data/exlib';
 import { addDetail, detName, detailSearch, exDetail } from '../lib/data/exdetail';
 import { PlanSym } from '../features/plan/PlanSym';
-import { daySymbol, planOrder, sessionSymbol } from '../features/plan/planSymbols';
+import { daySymbol, planOrder, randomFreeSymbol, sessionSymbol } from '../features/plan/planSymbols';
 import { LegalGate } from '../legal/LegalGate';
 import { LegalDoc } from '../legal/LegalDoc';
 import { appDocId, appDocTitle } from '../legal/appDocs';
@@ -33,7 +33,7 @@ import { isFree, sessionName } from '../lib/models/session';
 import { useAndroidBack, useBack } from './back';
 import { FreePixelSession } from '../features/antrenman/FreePixelSession';
 import { PixelSummaryScreen } from '../features/antrenman/PixelSummaryScreen';
-import { planStats, logStats, proxW, costW, loadScore, hoursToFresh, decayK, setLoads, sleepInfo, sleepPts, fatigueAt, steadyWeek, simFromLogs, simFromPlan, simulatePlan, fatigueRecs, e1Series, prevPerf, sessionFatigue, periodMetrics, historyWarnings, periodFatigue, FATIGUE_SPANS, sleepNights, weekDoneStats } from '../lib/models/fatigue';
+import { planStats, logStats, proxW, costW, loadScore, hoursToFresh, decayK, setLoads, sleepInfo, sleepPts, fatigueAt, steadyWeek, simFromLogs, simFromPlan, simulatePlan, fatigueRecs, e1Series, prevPerf, sessionFatigue, periodMetrics, historyWarnings, periodFatigue, FATIGUE_SPANS, sleepNights, weekDoneStats, weekStartTs, WEEK_TIERS, tierOf } from '../lib/models/fatigue';
 import { exerciseIndex, RECENT_DAYS } from '../lib/models/progress';
 import { ProgressListBody, ProgressDetailBody } from '../features/gozlem/ProgressSheets';
 import { useSessionDrag } from '../features/gozlem/useSessionDrag';
@@ -165,16 +165,22 @@ function Ring({ score, zone, size = 76, label, pixel = false }) {
   );
 }
 const MBAR_ST = byLang('mbar', { tr: { none: 'yok', low: 'az', ok: 'iyi', high: 'fazla' }, en: { none: 'none', low: 'low', ok: 'good', high: 'high' } });
+/* V54 · haftalık kademe (kas başına zor set): 1–5 korur, 5–10 büyütür, 10–20 en iyi, 20+ yüksek.
+   Haftada 1 set bile genç yetişkinde kas kütlesini korur (Bickel ve ark. 2011, 1/9 hacim 32 hafta; Spiering ve ark. 2021);
+   büyüme <5, 5–9, 10+ set olarak artar (Schoenfeld ve ark. 2017); 20'nin üstünde artış sürer ama azalarak (Pelland ve ark. 2026).
+   Kullanıcı: "bir set bile kası korur, demoralize edecek bir şey yazmayalım". */
+const MBAR_TIER = byLang('mbartier', { tr: { none: 'yok', keep: 'korur', grow: 'büyütür', ok: 'en iyi', high: 'yüksek' }, en: { none: 'none', keep: 'maintains', grow: 'grows', ok: 'best', high: 'high' } });
 // lo–hi: taralı hedef şeridi (haftalık 10–20; V46: tek antrenman 3–15)
 // V48 · count: sağ sütunda durum yazısı yerine kaç zor set yapıldığı (durum rengiyle) ve varsa altında planlanan
 // V49 · onPick: satıra (set sayısına) basınca o kasın setlerinin nereden geldiği açılır (idman özeti)
-function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan, lo = 10, hi = 20, noNum = false, count = false, onPick = null, picked = null }) {
+function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan, lo = 10, hi = 20, noNum = false, count = false, onPick = null, picked = null, tiers = false }) {
   const names = list || Object.keys(muscles).sort((a, b) => (muscles[b] || 0) - (muscles[a] || 0));
   return (
-    <div className={'mbars' + (compact ? ' compact' : '') + (status ? ' with-st' : '') + (plan ? ' with-plan' : '') + (noNum ? ' no-num' : '') + (count ? ' with-count' : '')}>
+    <div className={'mbars' + (compact ? ' compact' : '') + (status ? ' with-st' : '') + (plan ? ' with-plan' : '') + (noNum ? ' no-num' : '') + (count ? ' with-count' : '') + (tiers ? ' tiered' : '')}>
       {names.map((m) => {
         const n = muscles[m] || 0;
-        const st = n === 0 ? 'none' : n < lo ? 'low' : n > hi ? 'high' : 'ok';
+        const st = tiers ? tierOf(n) : n === 0 ? 'none' : n < lo ? 'low' : n > hi ? 'high' : 'ok';
+        const stTxt = tiers ? MBAR_TIER[st] : MBAR_ST[st];
         const p = plan ? plan[m] || 0 : 0;
         return (
           <div
@@ -184,19 +190,26 @@ function MuscleBars({ muscles, list, max = 24, compact, mark, status, plan, lo =
           >
             <span className="mbar-m">{muscleName(m)}{mark && mark[m] ? <em className="mbar-hit">+{nf(mark[m])}</em> : null}</span>
             <div className="mbar-t">
+              {tiers ? (
+                <React.Fragment>
+                  <span className="mbar-z keep" style={{ left: (WEEK_TIERS.keep / max) * 100 + '%', width: ((WEEK_TIERS.grow - WEEK_TIERS.keep) / max) * 100 + '%' }} />
+                  <span className="mbar-z grow" style={{ left: (WEEK_TIERS.grow / max) * 100 + '%', width: ((WEEK_TIERS.ok - WEEK_TIERS.grow) / max) * 100 + '%' }} />
+                </React.Fragment>
+              ) : null}
               <span className="mbar-z" style={{ left: (lo / max) * 100 + '%', width: ((hi - lo) / max) * 100 + '%' }} />
               <span className="mbar-f" style={{ width: Math.min(100, (n / max) * 100) + '%' }} />
               {p ? <span className="mbar-p" style={{ left: 'calc(' + Math.min(100, (p / max) * 100) + '% - 2px)' }} /> : null}
             </div>
             {count ? (
-              <span className={'mbar-c ' + st} aria-label={t('{n} zor set', { n: nf(n) }) + (p ? ' · ' + t('plan {n}', { n: nf(p) }) : '') + ' · ' + MBAR_ST[st]}>
+              <span className={'mbar-c ' + st} aria-label={t('{n} zor set', { n: nf(n) }) + (p ? ' · ' + t('plan {n}', { n: nf(p) }) : '') + ' · ' + stTxt}>
                 <b className="mono">{t('{n} set', { n: nf(n) })}</b>
+                {tiers && n > 0 ? <small className={'mbar-tier ' + st}>{stTxt}</small> : null}
                 {p ? <small className="mono">{t('plan {n}', { n: nf(p) })}</small> : null}
               </span>
             ) : (
               <React.Fragment>
                 {noNum ? null : <span className="mbar-n mono">{plan ? nf(n) + '/' + nf(p) : nf(n)}</span>}
-                {status ? <span className={'mbar-s ' + st}>{MBAR_ST[st]}</span> : null}
+                {status ? <span className={'mbar-s ' + st}>{stTxt}</span> : null}
               </React.Fragment>
             )}
           </div>
@@ -964,9 +977,23 @@ function SummaryBody({ session, st, put, del, openSheet, onDelete, onClose }) {
     put('settings', { key: 'goals', value: next });
     if (st.settings.some((x) => x.key === 'goal')) del('settings', 'goal');
   };
+  // V54 · plansız antrenmanın takvim sembolü: dokun → kurallar içinde rastgele başka şekil + renk
+  const freeSym = isFree(session) ? sessionSymbol(session, [], isSkillHeavySession(session)) : null;
+  const reSym = () => {
+    put('sessions', { ...session, sym: randomFreeSymbol(freeSym) });
+    pixelFx.unlock(readFxSettings(st.settings));
+    pixelFx.styleSet(readFxSettings(st.settings), false);
+  };
   return (
     <div className="summary2">
-      <p className="sum-when mono"><Icon name="clock" size={13} /> {fullDate(session.startedAt)} · {hm(session.startedAt)}–{hm(session.endedAt || Date.now())}</p>
+      <div className="sum-when-row">
+        <p className="sum-when mono"><Icon name="clock" size={13} /> {fullDate(session.startedAt)} · {hm(session.startedAt)}–{hm(session.endedAt || Date.now())}</p>
+        {freeSym ? (
+          <button type="button" id="sum-sym" className="sum-sym" aria-label={t('Takvim sembolünü değiştir (rastgele)')} title={t('Takvim sembolünü değiştir (rastgele)')} onClick={reSym}>
+            <PlanSym sym={freeSym} size={14} /><Icon name="reset" size={12} />
+          </button>
+        ) : null}
+      </div>
       {session.autoEnd ? <p className="auto-end-note">{t('Zaman aşımı: 15 dakika giriş olmadığı için antrenmanı OUTMOVE bitirdi. Bitiş saati son girişin saati.')}</p> : null}
       <div className="tiles">
         <Tile k={t('Süre')} v={durTxt(ss.dur)} unit="" />
@@ -1325,7 +1352,9 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
       const markers = [];
       daySessions.forEach((s) => {
         const skill = isSkillHeavySession(s);
-        markers.push({ type: 'done', sym: sessionSymbol(s, symOrder, skill), key: s.dayId || (skill ? 'free-skill' : 'free'), label: s.dayId ? sessionName(s) : null });
+        // V54 · elle seçilmiş plansız sembolü kendi anahtarıyla (açıklamada ayrı satır)
+        const own = !s.dayId && s.sym ? 'free:' + s.sym.shape + s.sym.color : null;
+        markers.push({ type: 'done', sym: sessionSymbol(s, symOrder, skill), key: s.dayId || own || (skill ? 'free-skill' : 'free'), label: s.dayId ? sessionName(s) : null });
       });
       dayPlans.forEach(({ day: pDay }) => {
         const doneForPlan = daySessions.some((s) => s.dayId === pDay.id);
@@ -1350,7 +1379,7 @@ function GozlemScreen({ st, put, openSheet, startSession, editPlan }) {
       c.markers.forEach((mk) => {
         if (mk.type === 'missed') missed = true;
         if (mk.type === 'missed' || seen.has(mk.key)) return;
-        const label = mk.key === 'free' ? t('Plansız antrenman') : mk.key === 'free-skill' ? t('Plansız beceri antrenmanı') : mk.label;
+        const label = mk.key === 'free' || String(mk.key).startsWith('free:') ? t('Plansız antrenman') : mk.key === 'free-skill' ? t('Plansız beceri antrenmanı') : mk.label;
         seen.set(mk.key, { sym: mk.sym, label });
       });
     });
@@ -1824,38 +1853,58 @@ function PlanBody({ getProgram, st, openSheet }) {
         </div>
       ) : null}
       <span className="st-k">{t('Kas başına haftalık zor set')}</span>
-      <MuscleBars muscles={ps.muscles} list={names} />
-      <p className="chart-note">{t('Taralı alan haftada 10–20 set: hipertrofi için sık önerilen aralık. RPE hedefi 6’nın altındaki setler sayılmaz.')}</p>
+      <MuscleBars muscles={ps.muscles} list={names} tiers />
+      <p className="chart-note">{t('Taralı alan haftada 10–20 set: hipertrofi için sık önerilen aralık. RPE hedefi 6’nın altındaki setler sayılmaz.')} {t('Açık şeritler: 1–5 korur, 5–10 büyütür.')}</p>
       <div className="recs2">{recs.slice(0, 3).map((x, i) => <p key={i}>{x}</p>)}</div>
     </div>
   );
 }
 
 // V32 · Bu hafta yapılan yük (Pazartesi'den şu ana): kas başına zor set; plan varsa her kasta planlanan da işaretlenir.
+// V54 · ‹ › ile önceki / sonraki haftalar (geçmiş hafta Pazartesi–Pazar); bar kademeli: 1–5 korur, 5–10 büyütür, 10–20 en iyi.
 function WeekDoneBody({ st }) {
   const now = Date.now();
-  const w = weekDoneStats(st.sessions, now);
-  const twp = thisWeekProgram(st.programs, now);
+  const [off, setOff] = useState(0);
+  const ws0 = weekStartTs(now);
+  const wsAt = (k) => { const d = new Date(ws0); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * k).getTime(); };
+  const end = off === 0 ? now : wsAt(off + 1) - 1;
+  const w = weekDoneStats(st.sessions, end);
+  const twp = thisWeekProgram(st.programs, off === 0 ? now : wsAt(off));
   const plan = twp.days.length ? planStats(twp).muscles : null;
+  // en eski kayıttan geriye gidilmez
+  const first = st.sessions.reduce((a, s) => (s.status === 'done' && !s.ready && s.startedAt < a ? s.startedAt : a), now);
+  const canPrev = wsAt(off - 1) + 7 * 864e5 > weekStartTs(first);
   const names = Array.from(new Set([...MAIN_MUSCLES, ...Object.keys(w.muscles), ...(plan ? Object.keys(plan) : [])]))
     .sort((a, b) => (w.muscles[b] || 0) - (w.muscles[a] || 0) || ((plan && plan[b]) || 0) - ((plan && plan[a]) || 0));
   const planTotal = plan ? Object.values(plan).reduce((a, n) => a + n, 0) : 0;
   const d0 = new Date(w.from);
+  const d1 = new Date(end);
+  const range = off === 0
+    ? t('{d} {m} – bugün', { d: d0.getDate(), m: MONTHS[d0.getMonth()] })
+    : off === -1
+      ? t('Geçen hafta') + ' · ' + d0.getDate() + ' ' + MONTHS[d0.getMonth()] + ' – ' + d1.getDate() + ' ' + MONTHS[d1.getMonth()]
+      : d0.getDate() + ' ' + MONTHS[d0.getMonth()] + ' – ' + d1.getDate() + ' ' + MONTHS[d1.getMonth()];
   return (
     <div className="plan2 week-done">
+      <div className="wd-nav">
+        <button type="button" id="wd-prev" className="wd-arrow" aria-label={t('Önceki hafta')} disabled={!canPrev} onClick={() => setOff((o) => o - 1)}><Icon name="left" size={16} /></button>
+        <span className="wd-range mono" aria-live="polite">{range}</span>
+        <button type="button" id="wd-next" className="wd-arrow" aria-label={t('Sonraki hafta')} disabled={off >= 0} onClick={() => setOff((o) => Math.min(0, o + 1))}><Icon name="right" size={16} /></button>
+      </div>
       <p className="wd-sum mono">
-        {t('{d} {m} – bugün', { d: d0.getDate(), m: MONTHS[d0.getMonth()] })} · {t('{n} antrenman', { n: w.n })} · <b>{t('{n} zor set', { n: nf(w.hard) })}</b>
+        {t('{n} antrenman', { n: w.n })} · <b>{t('{n} zor set', { n: nf(w.hard) })}</b>
         {plan ? ' · ' + t('plan {n}', { n: nf(Math.round(planTotal)) }) : ''}
       </p>
       {w.contacts || w.attempts ? (
         <p className="wd-sum mono">{[w.contacts ? t('{n} temas', { n: w.contacts }) : null, w.attempts ? t('{n} deneme', { n: w.attempts }) : null].filter(Boolean).join(' · ')}</p>
       ) : null}
-      <span className="st-k">{t('Kas başına zor set · bu hafta')}</span>
+      <span className="st-k">{off === 0 ? t('Kas başına zor set · bu hafta') : t('Kas başına zor set · o hafta')}</span>
       {/* V46: "7/21" sütunu kaldırıldı (anlaşılmıyordu). V48: sağda açıkça kaç set yapıldığı, plan varsa altında plan sayısı */}
-      <MuscleBars muscles={w.muscles} list={names} plan={plan} count />
-      <p className="chart-note">{plan
-        ? t('Çizgi bu haftanın planı, taralı alan haftada 10–20 zor set. Zor set: bitişe 4 tekrar ya da daha az kala biten set.')
-        : t('Taralı alan haftada 10–20 zor set: kas gelişimi için sık önerilen aralık. Zor set: bitişe 4 tekrar ya da daha az kala biten set.')}</p>
+      <MuscleBars muscles={w.muscles} list={names} plan={plan} count tiers />
+      <p className="chart-note">
+        {plan ? t('Çizgi o haftanın planı.') + ' ' : ''}
+        {t('Koyu yeşil şerit haftada 10–20 zor set: büyüme için en iyi aralık. 5–10 da büyütür; haftada 1 zor set bile kası korur. Zor set: bitişe 4 tekrar ya da daha az kala biten set.')}
+      </p>
     </div>
   );
 }

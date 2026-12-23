@@ -6,6 +6,7 @@ Hangi AI olursa olsun: önce `git pull --rebase origin main`, sonra `AGENTS.md`'
 Şu an bekleyen kod görevi yok. Play Store hazırlığı (V27) bitti; kalan adımlar kullanıcıda (`docs/PROJE.md` › Açık işler › Play Store). Dil geçişi (V21–V25) ve çok dil hazırlığı (V26) bitti; yeni dil eklemek için `AGENTS.md` › Dil › "Yeni dil ekleme".
 
 ## Tamamlanan
+- [V54 · Haftalık yükte geçmiş haftalar ve kademeli bar, plansıza rastgele takvim sembolü, sayaçta 5 sn hazırlık ve ayırt edilir sesler](docs/gorevler/V54-haftalik-gecmis-kademe-sembol-hazirlik.md): 2026-12-23 · `COMMIT` · Claude doğrudan
 - [V53 · Mobilite türü ve etiketi, 53 mobilite hareketi, istenen ayak/omuz hareketleri, bilgide Google araması](docs/gorevler/V53-mobilite-google-arama.md): 2026-12-12 · `fddab39` · Claude doğrudan
 - [V52 · Süreli set sayacı, PUMP kilo/tekrarsız, Smith 0 kg, özel hareketin ağırlık türü, kas şeması yakınlaştırma, zaman aşımı etiketi, iki görünüm hatası](docs/gorevler/V52-sayac-pump-smith-kas-yakinlastirma.md): 2026-12-09 · `96e1373` · Claude doğrudan
 - V51 · ACİL: Hareket ekle penceresi (plan oluştur, plana hareket ekle, bugüne plan ekle) yakında yapılan özel harekette "Cannot read properties of undefined (reading 'k')" ile çöküyordu; `exLine` özel harekette `prof` aramıyor, test eklendi: 2026-12-09 · `a9ecc21` · Claude doğrudan

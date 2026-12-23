@@ -56,6 +56,29 @@ class PixelFxEngine {
     }
   }
 
+  /** V54 · frekans kayması: sayaç seslerini öteki (kare dalga) seslerden ayırır. */
+  glide(fx: FxSettings, f0: number, f1: number, dur: number, type: OscillatorType = 'sine', vol = 0.03, delay = 0) {
+    if (!fx.sound || !this.ac) return;
+    try {
+      const ac = this.ac;
+      const t = ac.currentTime + delay;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    } catch {
+      /* ses desteklenmiyorsa geç */
+    }
+  }
+
   buzz(fx: FxSettings, pattern: number | number[]) {
     if (!fx.haptic) return;
     try {
@@ -163,11 +186,24 @@ class PixelFxEngine {
   }
 
   /** V48 · Zar zor basılı tutulurken yükselen tık (adım 0–3); dolunca beyond kendi sesini çalar */
-  // V52 · süreli set sayacı: öteki seslerden çok kısık, farklı tını (kare dalga değil yumuşak sinüs), her 10 sn titreşim
+  /* V52/V54 · süreli set sayacı. Her olayın kendi tınısı var, öteki (kare dalga) seslerle ve birbirleriyle karışmaz:
+     hazırlık = aşağı kayan yumuşak üçgen · son 3 sn = kısa tahta tıkırtısı · BAŞLA = yukarı kayan ıslık + uzun titreşim ·
+     her 10 sn = çok kısık sinüs çan · hedef doldu = üç notalı çan arpeji. */
   timerStart(fx: FxSettings) {
     this.unlock(fx);
-    this.blip(fx, 880, 0.08, 'sine', 0.012);
+    this.glide(fx, 520, 260, 0.14, 'triangle', 0.022);
     this.buzz(fx, 12);
+  }
+
+  timerCount(fx: FxSettings) {
+    this.blip(fx, 740, 0.045, 'triangle', 0.024);
+    this.buzz(fx, 8);
+  }
+
+  timerGo(fx: FxSettings) {
+    this.glide(fx, 620, 1560, 0.24, 'sine', 0.04);
+    this.glide(fx, 930, 2340, 0.24, 'sine', 0.012);
+    this.buzz(fx, 180);
   }
 
   timerTick(fx: FxSettings) {
@@ -176,9 +212,10 @@ class PixelFxEngine {
   }
 
   timerDone(fx: FxSettings) {
-    this.blip(fx, 1047, 0.12, 'sine', 0.014);
-    this.blip(fx, 1568, 0.16, 'sine', 0.014, 0.13);
-    this.buzz(fx, [60, 80, 60]);
+    this.blip(fx, 784, 0.12, 'sine', 0.016);
+    this.blip(fx, 988, 0.12, 'sine', 0.016, 0.12);
+    this.blip(fx, 1319, 0.2, 'sine', 0.016, 0.24);
+    this.buzz(fx, [60, 80, 60, 80, 60]);
   }
 
   holdTick(fx: FxSettings, k: number) {

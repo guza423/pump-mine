@@ -519,4 +519,6 @@ export const workout: Record<string, Entry> = {
   "BU SET": "THIS SET",
   "{n} tkr": "{n} reps",
   "Google’da ara: {x}": "Search Google: {x}",
+  "Hazırlan: {n} sn sonra başlar. Dokun: iptal": "Get ready: starts in {n} s. Tap to cancel",
+  "HAZIRLAN": "GET READY",
 };

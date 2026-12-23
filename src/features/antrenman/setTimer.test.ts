@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mmss, timerMarks } from './setTimer';
+import { mmss, PREP_S, timerMarks, timerView } from './setTimer';
 
 // sayaç her saniye çalışsa hangi saniyelerde tık / hedef işareti olur
 const run = (target: number, until: number) => {
@@ -28,5 +28,13 @@ describe('V52 · süreli set sayacı', () => {
   it('biçim', () => {
     expect(mmss(0)).toBe('0:00');
     expect(mmss(599.9)).toBe('9:59');
+  });
+  it('V54 · 5 sn hazırlık: −5 … −1, sonra 0:00’dan sayar; hazırlık sayılmaz', () => {
+    expect(PREP_S).toBe(5);
+    expect(timerView(-5000, 0)).toMatchObject({ prep: true, shown: '−5' });
+    expect(timerView(-4001, 0).shown).toBe('−5');
+    expect(timerView(-1, 0).shown).toBe('−1');
+    expect(timerView(0, 0)).toMatchObject({ prep: false, shown: '0:00' });
+    expect(timerView(12_300, 45)).toMatchObject({ prep: false, shown: '0:33' });
   });
 });

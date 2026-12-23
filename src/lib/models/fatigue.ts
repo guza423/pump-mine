@@ -133,6 +133,9 @@ export function weekDoneStats(sessions, now = Date.now()) {
   });
   return { muscles, n, hard: Math.round(hard * 10) / 10, contacts, attempts, from };   // V52: 25.199999… yazıyordu
 }
+/** V54 · haftalık kademe (kas başına zor set): 1–5 korur, 5–10 büyütür, 10–20 en iyi, 20+ yüksek (kaynaklar App › MuscleBars). */
+export const WEEK_TIERS = { keep: 1, grow: 5, ok: 10, high: 20 };
+export const tierOf = (n: number) => (n <= 0 ? 'none' : n < WEEK_TIERS.grow ? 'keep' : n < WEEK_TIERS.ok ? 'grow' : n > WEEK_TIERS.high ? 'high' : 'ok');
 export function logStats(sessions, endTs) {
   const from = endTs - 7 * DAY_MS;
   const muscles = {};

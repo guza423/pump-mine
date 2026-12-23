@@ -25,7 +25,9 @@ import { SetStylePicker, STYLE_META, StyleIcon, styleColor, styleName } from './
 import type { SetStyle } from '../../lib/models/training';
 import { HoldButton } from '../../app/HoldButton';
 import { PxIcon } from '../../app/PxIcon';
-import { mmss, timerMarks } from './setTimer';
+import { PlanSym } from '../plan/PlanSym';
+import { randomFreeSymbol, sessionSymbol } from '../plan/planSymbols';
+import { PREP_S, timerView } from './setTimer';
 import {
   dragRate, eqConfig, eqLabel, loadConfig, fk, hms, P_ALL, P_UP, par, PX_ISO_EFFORT, PX_PLYO_Q, PX_SKILL_Q, PX_SPEED, PX_SPEED_COLORS, upTr,
 } from './pixelHelpers';
@@ -1092,17 +1094,21 @@ export const FreePixelSession: React.FC<Props> = ({
   };
 
   // V52 · süreli set sayacı. Başlayınca dinlenme biter; her 10 sn kısık ton + titreşim; durdurunca geçen süreyle set kaydedilir.
+  // V54: önce 5 sn hazırlık (−5 … −1, son üç saniye tıkırtı), 0'da BAŞLA sesi + titreşim, sonra asıl sayım
   useEffect(() => {
     if (!tmr) return;
-    let last = timerMarks(0, tmr.target);
+    let last = timerView(Date.now() - tmr.at, tmr.target);
     const id = window.setInterval(() => {
       const now = Date.now();
       setTmrNow(now);
-      const m = timerMarks(Math.floor((now - tmr.at) / 1000), tmr.target);
-      if (m.over && !last.over) pixelFx.timerDone(fxRef.current);
+      const m = timerView(now - tmr.at, tmr.target);
+      if (m.prep) {
+        if (last.prep && m.left !== last.left && (m.left || 0) <= 3) pixelFx.timerCount(fxRef.current);
+      } else if (last.prep) pixelFx.timerGo(fxRef.current);
+      else if (m.over && !last.over) pixelFx.timerDone(fxRef.current);
       else if (m.mark > last.mark) pixelFx.timerTick(fxRef.current);
       last = m;
-    }, 200);
+    }, 100);
     return () => window.clearInterval(id);
   }, [tmr]);
   const startTimer = () => {
@@ -1111,12 +1117,14 @@ export const FreePixelSession: React.FC<Props> = ({
     setRestOpen(false);
     const now = Date.now();
     setTmrNow(now);
-    setTmr({ at: now, target: planned && !warm ? Math.max(0, Math.round(curVals.current.hold || 0)) : 0 });
+    setTmr({ at: now + PREP_S * 1000, target: planned && !warm ? Math.max(0, Math.round(curVals.current.hold || 0)) : 0 });
     pixelFx.timerStart(fxRef.current);
   };
   const stopTimer = () => {
     const t0 = tmrRef.current;
     if (!t0) return;
+    // hazırlıkta durdurmak = iptal (set başlamadı, kaydedilmez)
+    if (Date.now() < t0.at) { cancelTimer(); return; }
     const el = Math.max(1, Math.round((Date.now() - t0.at) / 1000));
     setTmr(null);
     curVals.current.hold = el;
@@ -1350,7 +1358,15 @@ export const FreePixelSession: React.FC<Props> = ({
         <div className="px-scr">
           <div className="px-head px-ses-head">
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span className="px-ses-title" style={{ fontSize: 21, fontWeight: 700, letterSpacing: '0.04em', lineHeight: 1.1 }}>{planned ? upTr(sessionName(s)) : upper(t('Plansız antrenman'))}</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                <span className="px-ses-title" style={{ fontSize: 21, fontWeight: 700, letterSpacing: '0.04em', lineHeight: 1.1 }}>{planned ? upTr(sessionName(s)) : upper(t('Plansız antrenman'))}</span>
+                {/* V54 · plansızın takvim sembolü: dokun → rastgele başka şekil + renk */}
+                {!planned ? (
+                  <button type="button" id="ses-sym" className="px-ses-sym" aria-label={t('Takvim sembolünü değiştir (rastgele)')} onClick={() => { const cur = sessionSymbol(s, []); mutate((ns) => { ns.sym = randomFreeSymbol(cur); }); pixelFx.styleSet(fxRef.current, false); }}>
+                    <PlanSym sym={sessionSymbol(s, [])} size={12} />
+                  </button>
+                ) : null}
+              </span>
               <span className="px-ses-meta">
                 <span className="px-ses-date">{sesDate}</span>
                 {backfill ? (
@@ -1830,7 +1846,7 @@ export const FreePixelSession: React.FC<Props> = ({
   // V34 · setin 1RM tahmini her zaman yazılır; güvenilir aralığın dışında ≈ ile ve soluk (gelişime girmez)
   // V52 · süreli sette sayaç düğmesi (geçmişe kayıtta yok)
   const timedSet = (isIsoEx || timedPlyo) && !backfill;
-  const tm = tmr ? timerMarks(Math.max(0, Math.floor((tmrNow - tmr.at) / 1000)), tmr.target) : null;
+  const tm = tmr ? timerView(tmrNow - tmr.at, tmr.target) : null;
   // V52 · DROP ve PUMP: kilo, tekrar ve hız yerine tarz paneli
   const dropOn = (setStyle === 'drop' || setStyle === 'pump') && !isMobEx && !warm && !isIsoEx && !isPlyoEx && !isSkillEx && !isFightEx && !isWarmupEx;
   const e1L = warm || isIsoEx || dropOn ? null : setE1({ kg, reps, rir, rom });
@@ -2594,13 +2610,13 @@ export const FreePixelSession: React.FC<Props> = ({
                 ref={logBtnRef}
                 type="button"
                 id="tmr-stop"
-                className={'go px-tmr-run' + (tm.over ? ' over' : '') + (tmr.target ? ' down' : '')}
+                className={'go px-tmr-run' + (tm.prep ? ' prep' : '') + (tm.over ? ' over' : '') + (tmr.target ? ' down' : '')}
                 role="timer"
-                aria-label={t('Sayaç {x}: durdur ve seti kaydet', { x: tm.shown })}
+                aria-label={tm.prep ? t('Hazırlan: {n} sn sonra başlar. Dokun: iptal', { n: tm.left }) : t('Sayaç {x}: durdur ve seti kaydet', { x: tm.shown })}
                 onClick={stopTimer}
               >
                 <span className="px-tmr-t">{tm.shown}</span>
-                <span className="px-tmr-s">{t('DURDUR')}</span>
+                <span className="px-tmr-s">{tm.prep ? t('HAZIRLAN') : t('DURDUR')}</span>
               </button>
             ) : rest && !restOpen ? (
               <button type="button" className="px-restbar" onClick={openRest} aria-label={t('Dinlenme sürüyor: sayacı aç')}>

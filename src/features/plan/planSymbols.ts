@@ -51,10 +51,22 @@ export function daySymbol(dayId: string | null | undefined, order: string[]): Pl
   return symbolAt(i >= 0 ? i : hash(dayId));
 }
 
-/** Biten antrenmanın sembolü: plandan geldiyse planın, değilse plansız kare. */
-export function sessionSymbol(s: Pick<Session, 'dayId'>, order: string[], skillHeavy = false): PlanSymbol {
+/** Biten antrenmanın sembolü: plandan geldiyse planın; plansızsa kullanıcının seçtiği (V54) ya da plansız kare. */
+export function sessionSymbol(s: Pick<Session, 'dayId'> & { sym?: PlanSymbol | null }, order: string[], skillHeavy = false): PlanSymbol {
   if (s.dayId) return daySymbol(s.dayId, order);
+  if (s.sym && s.sym.shape && s.sym.color) return s.sym;
   return skillHeavy ? FREE_SKILL_SYMBOL : FREE_SYMBOL;
+}
+
+/* V54 · Plansız antrenmanın sembolü elle değiştirilebilir (özet ya da süren idman, gizli düğme): her basışta rastgele
+   başka bir şekil + renk, kurallar içinde: şekiller kare + plan şekilleri, renkler plansız limon + plan renkleri + beceri
+   mavisi (anlamlı renkler — kırmızı kaçırıldı, altın bugün, yeşil yapıldı — hiç gelmez). Aynısı arka arkaya gelmez. */
+export const FREE_SHAPES: SymShape[] = ['square', ...PLAN_SHAPES];
+export const FREE_COLORS = [FREE_SYMBOL.color, ...PLAN_COLORS, FREE_SKILL_SYMBOL.color];
+export function randomFreeSymbol(prev?: PlanSymbol | null, rnd: () => number = Math.random): PlanSymbol {
+  const all = FREE_SHAPES.flatMap((shape) => FREE_COLORS.map((color) => ({ shape, color })));
+  const pool = all.filter((x) => !prev || x.shape !== prev.shape || x.color !== prev.color);
+  return pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))];
 }
 
 /** 8×8 pixel şekiller ('#' dolu). */

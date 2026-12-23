@@ -139,6 +139,8 @@ export interface Session {
   autoEnd?: { at: number; last: number };
   /** V49 · çöp kutusuna atıldığı an: 30 gün durur, Ayarlar › Çöp kutusu'ndan geri getirilir; hiçbir hesaba girmez. */
   trashedAt?: number;
+  /** V54 · plansız antrenmanın takvim sembolü (rastgele seçildi); yoksa plansız kare */
+  sym?: { shape: string; color: string } | null;
   items: SessionItem[];
 }
 

@@ -158,4 +158,12 @@ export const insights: Record<string, Entry> = {
   "{n} pay": "{n} credit",
   "Ana kas 1, yardımcı ½, dengeleyici ¼ set sayılır. Pay: yarım ROM yarım set; set tarzı ODAK ×1,1 · PUMP ×0,9 · DROP 2.": "Main muscle counts 1 set, secondary ½, stabilizer ¼. Credit: half ROM is half a set; set style FOCUS ×1.1 · PUMP ×0.9 · DROP 2.",
   "Taralı şerit tek antrenmanda kas başına 3–15 zor set. Yardımcı kaslar yarım, dengeleyiciler çeyrek set sayılır. Kasa basınca setlerin nereden geldiği açılır.": "The shaded band is 3–15 hard sets per muscle in one workout. Secondary muscles count half, stabilizers a quarter. Tap a muscle to see where its sets come from.",
+  "Geçen hafta": "Last week",
+  "Önceki hafta": "Previous week",
+  "Sonraki hafta": "Next week",
+  "Kas başına zor set · o hafta": "Hard sets per muscle · that week",
+  "Çizgi o haftanın planı.": "The marker is that week's plan.",
+  "Koyu yeşil şerit haftada 10–20 zor set: büyüme için en iyi aralık. 5–10 da büyütür; haftada 1 zor set bile kası korur. Zor set: bitişe 4 tekrar ya da daha az kala biten set.": "The dark green band is 10–20 hard sets a week, the best range for growth. 5–10 still builds muscle, and even 1 hard set a week maintains it. Hard set: a set ended 4 or fewer reps short of failure.",
+  "Açık şeritler: 1–5 korur, 5–10 büyütür.": "Light bands: 1–5 maintains, 5–10 grows.",
+  "Takvim sembolünü değiştir (rastgele)": "Change calendar symbol (random)",
 };

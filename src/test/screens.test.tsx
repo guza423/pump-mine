@@ -12,6 +12,7 @@ import { dateKey } from '../features/plan/plans';
 import { LEGAL_KEY, readAcceptance } from '../legal/acceptance';
 import { LEGAL } from '../legal/meta';
 import { sessionStats } from '../features/antrenman/core';
+import { weekStartTs } from '../lib/models/fatigue';
 
 const native = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(), checkPermissions: vi.fn(), requestPermissions: vi.fn() }));
 vi.mock('@capacitor/core', async importOriginal => {
@@ -1450,12 +1451,20 @@ describe('ana ekran akışları', () => {
     now.mockReturnValue(t0);
     click('#tmr-start');
     expect(container.querySelector('#log-set')).toBeNull();
-    expect(container.querySelector('#tmr-stop .px-tmr-t').textContent).toBe('0:00');
+    // V54: önce 5 sn hazırlık (sayılmaz); hazırlıkta durdurmak iptal eder
+    expect(container.querySelector('#tmr-stop .px-tmr-t').textContent).toBe('−5');
+    expect(container.querySelector('#tmr-stop').textContent).toContain('HAZIRLAN');
+    now.mockReturnValue(t0 + 2_000);
+    click('#tmr-stop');
+    expect(container.querySelector('#log-set')).toBeTruthy();
+    expect((await db.sessions.toArray())[0].items[0].sets).toHaveLength(0);
     // iptal: set yazılmaz, SET BİTTİ geri gelir
+    now.mockReturnValue(t0);
+    click('#tmr-start');
     click('#tmr-cancel');
     expect(container.querySelector('#log-set')).toBeTruthy();
     click('#tmr-start');
-    now.mockReturnValue(t0 + 42_400);
+    now.mockReturnValue(t0 + 5_000 + 42_400);
     click('#tmr-stop');
     now.mockRestore();
     let s;
@@ -1509,6 +1518,69 @@ describe('ana ekran akışları', () => {
     await waitFor(() => expect(container.querySelector('#ex-google')).toBeTruthy());
     expect(container.querySelector('#ex-google').getAttribute('href')).toContain('google.com/search?q=');
     expectHealthy();
+  });
+
+  it('V54 · haftalık yükte önceki haftalara gidilir; bar kademeli (1 set "korur")', async () => {
+    const now = Date.now();
+    const ws = weekStartTs(now);
+    const set = (o = {}) => ({ kg: 60, reps: 8, rir: 2, lvl: 2, vl: 0.2, rpe: null, rom: 100, at: now, ...o });
+    const ses = (id, at, n, exId, muscle) => ({ id, programId: null, programName: '', dayId: null, dayName: '', startedAt: at, endedAt: at + 3600e3, status: 'done',
+      items: [{ id: id + 'i', exId, name: exId, muscle, note: '', target: { sets: n, repMin: 8, repMax: 12, kg: null, rpeMin: null, rpeMax: null, rest: 90 }, sets: Array.from({ length: n }, () => set({ at: at + 60e3 })) }] });
+    // bu hafta: göğse 1 set; geçen hafta: göğse 12 set; iki hafta önce: 6 set
+    await db.sessions.bulkPut([
+      ses('a', Math.min(now - 60e3, ws + 3600e3), 1, 'pec-deck', 'Göğüs'),
+      ses('b', ws - 3 * 864e5, 12, 'pec-deck', 'Göğüs'),
+      ses('c', ws - 10 * 864e5, 6, 'pec-deck', 'Göğüs'),
+    ]);
+    const { container } = render(<App />);
+    await waitFor(() => expect(container.querySelector('.skeleton')).toBeNull());
+    fireEvent.click(container.querySelector('#tab-gozlem'));
+    await waitFor(() => expect(container.querySelector('#obs-done')).toBeTruthy());
+    fireEvent.click(container.querySelector('#obs-done'));
+    const sheet = await screen.findByRole('dialog', { name: 'Yapılan haftalık yük' });
+    const chest = () => [...sheet.querySelectorAll('.mbar')].find((r) => r.textContent.includes('Göğüs'));
+    expect(chest().textContent).toContain('1 set');
+    expect(chest().textContent).toContain('korur');
+    expect(sheet.querySelector('#wd-next').disabled).toBe(true);
+    fireEvent.click(sheet.querySelector('#wd-prev'));
+    await waitFor(() => expect(chest().textContent).toContain('12 set'));
+    expect(chest().textContent).toContain('en iyi');
+    expect(sheet.querySelector('.wd-range').textContent).toContain('Geçen hafta');
+    fireEvent.click(sheet.querySelector('#wd-prev'));
+    await waitFor(() => expect(chest().textContent).toContain('6 set'));
+    expect(chest().textContent).toContain('büyütür');
+    // en eski kayıttan geriye gidilmez
+    expect(sheet.querySelector('#wd-prev').disabled).toBe(true);
+    fireEvent.click(sheet.querySelector('#wd-next'));
+    fireEvent.click(sheet.querySelector('#wd-next'));
+    await waitFor(() => expect(chest().textContent).toContain('1 set'));
+    expect(sheet.querySelector('#wd-next').disabled).toBe(true);
+  });
+
+  it('V54 · plansız antrenmanın takvim sembolü özetten ve süren idmandan rastgele değişir', async () => {
+    const now = Date.now();
+    await db.sessions.put({ id: 'fs', programId: null, programName: '', dayId: null, dayName: 'Plansız antrenman', startedAt: now - 7200e3, endedAt: now - 3600e3, status: 'done',
+      items: [{ id: 'fi', exId: 'pec-deck', name: 'pec-deck', muscle: 'Göğüs', note: '', target: { sets: 1, repMin: 8, repMax: 12, kg: null, rpeMin: null, rpeMax: null, rest: 90 }, sets: [{ kg: 40, reps: 10, rir: 2, lvl: 2, vl: 0.2, rpe: null, rom: 100, at: now - 5000e3 }] }] });
+    const { container } = render(<App />);
+    await waitFor(() => expect(container.querySelector('.skeleton')).toBeNull());
+    fireEvent.click(container.querySelector('#tab-gozlem'));
+    await waitFor(() => expect(container.querySelector('#day-panel .hrow')).toBeTruthy());
+    fireEvent.click(container.querySelector('#day-panel .hrow'));
+    await waitFor(() => expect(container.querySelector('#sum-sym')).toBeTruthy());
+    fireEvent.click(container.querySelector('#sum-sym'));
+    let sym1;
+    await waitFor(async () => { sym1 = (await db.sessions.get('fs')).sym; expect(sym1).toBeTruthy(); });
+    fireEvent.click(container.querySelector('#sum-sym'));
+    await waitFor(async () => { const sym2 = (await db.sessions.get('fs')).sym; expect(sym2).toBeTruthy(); expect(sym2.shape + sym2.color).not.toBe(sym1.shape + sym1.color); });
+    // takvim açıklamasında da plansız antrenman satırı var
+    fireEvent.click(within(screen.getAllByRole('dialog').at(-1)).getAllByRole('button', { name: 'Kapat' }).at(-1));
+    await waitFor(() => expect(container.querySelector('.cal-legend')?.textContent).toContain('Plansız antrenman'));
+    // süren plansız idmanda da başlıkta
+    fireEvent.click(container.querySelector('#tab-antrenman'));
+    fireEvent.click(container.querySelector('#free-session'));
+    await waitFor(() => expect(container.querySelector('#ses-sym')).toBeTruthy());
+    fireEvent.click(container.querySelector('#ses-sym'));
+    await waitFor(async () => expect((await db.sessions.toArray()).find((x) => x.status === 'active').sym).toBeTruthy());
   });
 
   it('V43 · Lab › Kaslar: listeden kas seçilir, o kasa vuran hareketler pay sırasıyla çıkar; derin kas çip olur', async () => {
