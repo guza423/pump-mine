@@ -1223,4 +1223,4 @@ Bekliom"
 - Plansız antrenmanın takvim sembolü: özette ve süren idmanda gizli düğme, her basış rastgele başka şekil + renk.
 - Sayaç: 5 sn hazırlık (−5 … −1, sayılmaz), 0'da BAŞLA sesi + titreşim; sesler ayrı tınılarda.
 - Sürüm notu güncellendi (üretimdeki 24'ten bu yana olanlar).
-- Commit: `COMMIT`.
+- Commit: `df779be`.
